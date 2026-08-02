@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">ERP application icon</title>
+  <desc id="desc">A blue rounded-square icon with four connected operational modules.</desc>
+  <defs>
+    <linearGradient id="background" x1="64" y1="48" x2="448" y2="464" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#0F2B78"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="146" y1="126" x2="375" y2="382" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity=".98"/>
+      <stop offset="1" stop-color="#DCEBFF" stop-opacity=".92"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="11" flood-color="#071B50" flood-opacity=".27"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <path d="M80 364C151 423 329 436 432 336v64c0 18-14 32-32 32H112c-18 0-32-14-32-32z" fill="#0A2466" opacity=".35"/>
+  <g fill="none" stroke="#A8CBFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" opacity=".88">
+    <path d="M180 182h152M180 330h152M180 182v148M332 182v148"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect x="134" y="134" width="92" height="92" rx="25" fill="url(#panel)"/>
+    <rect x="286" y="134" width="92" height="92" rx="25" fill="url(#panel)"/>
+    <rect x="134" y="286" width="92" height="92" rx="25" fill="url(#panel)"/>
+    <rect x="286" y="286" width="92" height="92" rx="25" fill="url(#panel)"/>
+  </g>
+  <g fill="#1D4ED8">
+    <rect x="159" y="158" width="42" height="12" rx="6"/>
+    <rect x="159" y="180" width="30" height="12" rx="6" opacity=".64"/>
+    <path d="M332 154a26 26 0 1 0 0 52 26 26 0 0 0 0-52zm-7 13h14v14h14v14h-14v14h-14v-14h-14v-14h14z"/>
+    <path d="M179 306c-14 0-25 11-25 25v20h50v-20c0-14-11-25-25-25zm0-19a17 17 0 1 0 0 34 17 17 0 0 0 0-34z"/>
+    <path d="M309 308h46v13h-46zm0 24h46v13h-46zm0 24h30v13h-30z"/>
+  </g>
+  <circle cx="256" cy="256" r="28" fill="#FBBF24" stroke="#FFF7D6" stroke-width="8"/>
+  <path d="M244 256h24M256 244v24" stroke="#7C4A03" stroke-width="8" stroke-linecap="round"/>
+</svg>
