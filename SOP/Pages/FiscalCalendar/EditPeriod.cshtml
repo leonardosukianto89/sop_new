@@ -1,0 +1,37 @@
+@page "{id:guid}"
+@model SOP.Pages.FiscalCalendar.EditPeriodModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = $"Edit {Model.PeriodCode}";
+}
+
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/FiscalCalendar/Index">@T["Fiscal Calendar"]</a> &gt; <a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id">@Model.FiscalYear.Code</a> &gt; <a asp-page="/FiscalCalendar/Period" asp-route-id="@Model.Period.Id">@Model.PeriodCode</a> @T["> Edit"]</span>
+    <h1>@T["Edit Fiscal Period"]</h1>
+    <p>@T["Period hanya dapat diedit realtime saat Fiscal Year masih Draft."]</p>
+</div>
+
+<div class="master-form" data-autosave="@(Model.CanAutosave ? "true" : "false")"
+     data-resource="@PermissionResources.FiscalPeriod"
+     data-entity-id="@Model.Period.Id"
+     data-version="@Model.Period.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/FiscalCalendar/Period" asp-route-id="@Model.Period.Id" class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T[Model.CanAutosave ? "Menghubungkan" : "Terkunci"]</span>
+        </div>
+        <span>@T["Version"] <span data-version-label>@Model.Period.Version</span></span>
+    </div>
+    <section class="content-card form-section">
+        <h2>@T["Fiscal Period"]</h2>
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode"]</label><input value="@Model.PeriodCode" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Fiscal Year"]</label><input value="@Model.FiscalYear.Code" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Period No"]</label><input value="@Model.Period.PeriodNo" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Nama"]</label><input value="@Model.Period.Name" data-field="period.name" class="form-control" disabled="@(!Model.CanAutosave)" /></div>
+            <div class="field-group"><label>@T["Start Date"]</label><input value="@Model.Period.StartDate.ToString("yyyy-MM-dd")" type="date" data-field="period.startDate" class="form-control" disabled="@(!Model.CanAutosave)" /></div>
+            <div class="field-group"><label>@T["End Date"]</label><input value="@Model.Period.EndDate.ToString("yyyy-MM-dd")" type="date" data-field="period.endDate" class="form-control" disabled="@(!Model.CanAutosave)" /></div>
+            <div class="field-group"><label>@T["Status"]</label><input value="@Model.Period.Status" disabled class="form-control" /></div>
+        </div>
+    </section>
+</div>

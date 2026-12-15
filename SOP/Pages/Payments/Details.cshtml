@@ -1,0 +1,52 @@
+@page
+@using SOPMODEL.Entities.Finance
+@model SOP.Pages.Payments.DetailsModel
+@{ ViewData["Title"] = T["Rincian Pembayaran"]; }
+<div class="page-heading"><span class="breadcrumb">Payment &gt; @Model.Payment.Number &gt; Rincian</span><h1>Rincian Pembayaran @Model.Payment.Number</h1><p>Tanggal bayar @Model.Payment.TransactionDate · @Model.Payment.Direction · @Model.Payment.Status</p></div>
+<div class="action-bar"><a asp-page="/Payments/Overview" asp-route-id="@Model.PaymentId" asp-route-type="payment" class="btn btn-outline">@T["Kembali"]</a>
+<a asp-page="/Payments/Withholding" asp-route-paymentId="@Model.PaymentId" class="btn btn-outline">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "Pajak potong" : "Withholding")</a>
+@if (Model.CanEdit && Model.Payment.Status == PaymentStatuses.Draft) { <a asp-page="/Payments/AddAllocation" asp-route-paymentId="@Model.PaymentId" class="btn btn-primary">@T["Tambah Nota"]</a> }</div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Nota"]</th><th>@T["Tgl Nota"]</th><th>@T["Jumlah"]</th><th>@T["Biaya"]</th><th>@T["Jumlah + Biaya"]</th><th>@T["Diskon"]</th><th>@T["Write-off"]</th><th>@T["No. Urut"]</th><th>@T["Jenis / Referensi"]</th><th>@T["Nomor"]</th><th></th></tr></thead><tbody>
+@foreach (var line in Model.Lines)
+{
+<tr><td>@line.Invoice</td><td>@line.InvoiceDate</td><td>@line.Amount.ToString("N2")</td><td>@line.Fee.ToString("N2")</td><td>@((line.Amount + line.Fee).ToString("N2"))</td><td>@line.Discount.ToString("N2")</td><td>@line.WriteOff.ToString("N2")</td><td>@line.Sequence</td><td>@line.Method</td><td>@line.Reference</td><td>
+@if (Model.CanEdit && Model.Payment.Status == PaymentStatuses.Draft)
+{
+<a asp-route-paymentId="@Model.PaymentId" asp-route-allocationId="@line.Id">@T["Edit"]</a>
+<form method="post" asp-page-handler="Delete"><input type="hidden" name="PaymentId" value="@Model.PaymentId" /><input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="allocationId" value="@line.Id" /><button class="btn btn-outline" type="submit">@T["Hapus"]</button></form>
+}
+</td></tr>
+}
+</tbody></table></div><p>Jumlah pembayaran: @Model.Payment.Amount.ToString("N2") · Biaya: @Model.Payment.FeeAmount.ToString("N2") · Kas: @Model.Payment.CashAmount.ToString("N2") · Terpakai: @Model.Payment.AppliedAmount.ToString("N2")</p>
+<p>@T["Payment fees are borne by the company: reduce cash receipts or increase disbursements; they do not settle the invoice."]</p></section>
+@if (Model.AllocationId.HasValue && Model.CanEdit && Model.Payment.Status == PaymentStatuses.Draft)
+{
+<form method="post" asp-page-handler="Edit"><input type="hidden" asp-for="PaymentId" /><input type="hidden" asp-for="AllocationId" /><input type="hidden" name="Version" value="@Model.Version" />
+<section class="content-card form-section"><h2>@T["Edit Rincian Nota"]</h2><div class="form-grid">
+<label>@T["Jumlah"]<input asp-for="Input.Amount" type="number" min="0.0001" step="0.0001" /></label><label>@T["Biaya"]<input asp-for="Input.FeeAmount" type="number" min="0" step="0.0001" /></label>
+<label>@T["Diskon"]<input asp-for="Input.DiscountAmount" type="number" min="0" step="0.0001" /></label><label>@T["Write-off"]<input asp-for="Input.WriteOffAmount" type="number" min="0" step="0.0001" /></label>
+<label>@T["No. Urut"]<input asp-for="Input.SequenceReference" maxlength="80" /></label><label>@T["Jenis / Referensi"]<input asp-for="Input.MethodReference" maxlength="80" /></label><label>@T["Nomor"]<input asp-for="Input.ReferenceNumber" maxlength="100" /></label><label>@T["Keterangan"]<textarea asp-for="Input.Note" maxlength="500"></textarea></label>
+</div><button class="btn btn-primary">@T["Simpan Rincian"]</button></section></form>
+}
+<section class="content-card table-card"><h2>@T["Giro / Instrumen"]</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Nomor"]</th><th>@T["Terbit"]</th><th>@T["Jatuh tempo"]</th><th>@T["Jumlah"]</th><th>@T["Status"]</th><th>@T["Setor"]</th><th>@T["Cair"]</th><th>@T["Tolak"]</th><th></th></tr></thead><tbody>
+@foreach (var item in Model.Instruments)
+{
+<tr><td>@item.InstrumentNumber</td><td>@item.IssueDate</td><td>@item.DueDate</td><td>@item.Amount.ToString("N2")</td><td>@T[item.Status]</td><td>@item.DepositedDate</td><td>@item.ClearedDate</td><td>@item.BouncedDate</td><td>
+@if (Model.CanEdit && Model.Payment.Status is not PaymentStatuses.Posted and not PaymentStatuses.Cancelled and not PaymentStatuses.Reversed && item.Status is not PaymentInstrumentStatuses.Cleared and not PaymentInstrumentStatuses.Cancelled)
+{
+<form method="post" asp-page-handler="Status"><input type="hidden" name="PaymentId" value="@Model.PaymentId" /><input type="hidden" name="Version" value="@Model.Version" /><input type="hidden" name="instrumentId" value="@item.Id" /><select name="status">
+@if (item.Status == PaymentInstrumentStatuses.Received) { <option value="Deposited">@T["Setor"]</option> }
+@if (item.Status == PaymentInstrumentStatuses.Deposited) { <option value="Cleared">@T["Cair"]</option><option value="Bounced">@T["Tolak"]</option> }
+<option value="Cancelled">@T["Batal"]</option></select><input type="date" name="date" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" required /><input name="reason" placeholder="@T["Alasan"]" maxlength="500" /><button class="btn btn-outline">@T["Ubah Status"]</button></form>
+}
+</td></tr>
+}
+</tbody></table></div></section>
+@if (Model.CanEdit && Model.Payment.Status == PaymentStatuses.Draft)
+{
+<form method="post" asp-page-handler="AddInstrument"><input type="hidden" asp-for="PaymentId" /><input type="hidden" name="Version" value="@Model.Version" /><section class="content-card form-section"><h2>@T["Tambah Giro"]</h2><div class="form-grid">
+<label>@T["Nomor"]<input asp-for="Instrument.Number" maxlength="100" required /></label><label>@T["Bank"]<select asp-for="Instrument.BankId"><option value="">—</option>@foreach (var bank in Model.Banks) { <option value="@bank.Id">@bank.Name</option> }</select></label>
+<label>@T["Tanggal Terbit"]<input asp-for="Instrument.IssueDate" type="date" /></label><label>@T["Jatuh tempo"]<input asp-for="Instrument.DueDate" type="date" /></label><label>@T["Jumlah"]<input asp-for="Instrument.Amount" type="number" step="0.0001" min="0.0001" required /></label><label>@T["Keterangan"]<textarea asp-for="Instrument.Note" maxlength="500"></textarea></label>
+</div><button class="btn btn-primary">@T["Tambah Giro"]</button></section></form>
+}

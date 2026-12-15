@@ -1,0 +1,35 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.ServiceAssignments.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Service Assignment"];
+}
+
+@if (Model.Parent is not null)
+{
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Service &gt; Case &gt; @Model.Parent.CaseNumber &gt; Work Order &gt; @Model.Parent.Number &gt; Assignment</span>
+            <h1>@T["Tambah Service Assignment"]</h1>
+            <p>@Model.Parent.Number · @Model.Parent.Subject</p>
+        </div>
+        <a asp-page="/WorkOrders/Overview" asp-route-id="@Model.Parent.Id" class="btn btn-secondary">@T["Kembali ke Work Order"]</a>
+    </div>
+
+    <section class="content-card">
+        <form method="post" class="form-grid">
+            <input type="hidden" asp-for="WorkOrderId" />
+            <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+            <label>@T["Status Awal"]<input value="@ServiceAssignmentStatuses.Assigned" readonly /></label>
+            <label>@T["Technician"]<select asp-for="Input.TechnicianUserId" asp-items="Model.TechnicianOptions"></select></label>
+            <label>@T["Role"]<select asp-for="Input.Role" asp-items="Model.RoleOptions"></select></label>
+            <label class="form-span-2">@T["Instructions"]<textarea asp-for="Input.Instructions" maxlength="2000" rows="5" placeholder="@T["Scope dan instruksi kerja untuk technician"]"></textarea></label>
+            <label>@T["Scheduled Start"]<input asp-for="Input.ScheduledStart" type="datetime-local" /></label>
+            <label>@T["Scheduled End"]<input asp-for="Input.ScheduledEnd" type="datetime-local" /></label>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">@T["Simpan Assignment"]</button>
+                <a asp-page="/WorkOrders/Overview" asp-route-id="@Model.Parent.Id" class="btn btn-secondary">@T["Batal"]</a>
+            </div>
+        </form>
+    </section>
+}

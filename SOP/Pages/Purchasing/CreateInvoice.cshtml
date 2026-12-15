@@ -1,0 +1,74 @@
+@page
+@using SOPMODEL.Entities.Purchasing
+@model SOP.Pages.Purchasing.CreateInvoiceModel
+@inject SOPDB.Persistence.ApplicationDbContext UnitDatabase
+@{
+    ViewData["Title"] = T["Buat Supplier Invoice"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Purchasing/Overview" asp-route-type="order" asp-route-id="@Model.PurchaseOrderId">@Model.PurchaseOrderNumber</a>
+        @T["> Supplier Invoice"]
+    </span>
+    <div class="title-line"><h1>@T["Buat Supplier Invoice"]</h1></div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.PurchaseOrderId" />
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    @if (Model.TaxOptions.Count > 0)
+    {
+        <details class="content-card"><summary>@T["Advanced"]</summary>
+            <label><input asp-for="Input.UseTaxCodes" /> @T["Calculate invoice tax using Tax Codes"]</label>
+            <label>@T["Tax Codes"]<select asp-for="Input.TaxCodeIds" asp-items="Model.TaxOptions" multiple size="4"></select></label>
+            <p>@T["Tax Codes apply to invoice lines before freight. The approved rate follows the invoice date."]</p>
+        </details>
+    }
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <label>@T["Status Hasil"]<input value="Otomatis: @SupplierInvoiceStatuses.Matched / @SupplierInvoiceStatuses.Draft" readonly /></label>
+            <label>@T["Supplier Invoice No"]<input asp-for="Input.SupplierInvoiceNumber" /></label>
+            <label>@T["Invoice Date"]<input asp-for="Input.InvoiceDate" type="date" /></label>
+            <label>@T["Due date"]<input asp-for="Input.DueDate" type="date" /></label>
+            <label>@T["Freight"]<input asp-for="Input.FreightAmount" type="number" step="0.01" /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note"></textarea></label>
+        </div>
+    </section>
+    <section class="content-card form-section">
+        <div class="section-heading"><h2>@T["Line yang sudah diterima"]</h2></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>@T["Pilih"]</th><th>@T["Product"]</th><th>@T["Sisa Invoice"]</th><th>@T["Quantity"]</th><th>@T["Unit Price"]</th><th>@T["Tax"]</th><th>@T["Serial / IMEI"]</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td><input asp-for="Input.Lines[i].IsSelected" /></td>
+                            <td>
+                                @Model.Input.Lines[i].Label
+                                <input type="hidden" asp-for="Input.Lines[i].PurchaseOrderLineId" />
+                                <input type="hidden" asp-for="Input.Lines[i].Label" />
+                                <input type="hidden" asp-for="Input.Lines[i].RemainingQuantity" />
+                            </td>
+                            <td>@Model.Input.Lines[i].RemainingQuantity.ToString("N2")</td>
+                            <td><input asp-for="Input.Lines[i].Quantity" type="number" step="0.000001" /></td>
+                            <td><input asp-for="Input.Lines[i].UnitPrice" type="number" step="0.01" /></td>
+                            <td><input asp-for="Input.Lines[i].TaxAmount" type="number" step="0.01" /></td>
+                            <td>@{ var choices = await SOP.Services.SerialUnitChoices.ForPurchaseLineAsync(UnitDatabase, Model.Input.Lines[i].PurchaseOrderLineId); }
+                            @if (choices.Required) { <select asp-for="Input.Lines[i].SerialUnitIds" asp-items="choices.Items" multiple size="3"></select> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Purchasing/Overview" asp-route-type="order" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Buat Supplier Invoice"]</button>
+    </div>
+</form>

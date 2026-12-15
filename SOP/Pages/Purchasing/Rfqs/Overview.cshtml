@@ -1,0 +1,129 @@
+@page
+@model SOP.Pages.Purchasing.Rfqs.OverviewModel
+@{
+    ViewData["Title"] = Model.Document.Number;
+    if (Model.Print) { Layout = null; }
+}
+@if (Model.Print)
+{
+    @:<!doctype html><html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName"><head><meta charset="utf-8"><title>@Model.Document.Number</title><link rel="stylesheet" href="/css/site.css"><link rel="stylesheet" href="/css/rfq-print.css"></head><body>
+}
+<div class="page-heading"><span class="breadcrumb"><a asp-page="Index">RFQ</a> / @Model.Document.Number</span><h1>@Model.Document.Number <span class="status-pill">@T[Model.Document.Status]</span></h1>
+    <transaction-organization entity="PurchaseRfq" entity-id="@Model.Id" /></div>
+@if (Model.Message is not null) { <p class="alert" role="status">@SOP.Localization.UiText.Message(Model.Message)</p> }
+@if (!Model.Commercial) { <p>@T["Commercial details are hidden or masked for this account. Ask an authorized purchasing account to continue."]</p> }
+else
+{
+    @if (!Model.Print)
+    {
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="items">@T["Item"] <span>@Model.Sources.Count</span></button>
+            <button type="button" data-tab-target="bids">@T["Supplier Bid List"] <span>@Model.Responses.Count</span></button>
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+        </nav>
+    }
+    <div data-tab-panel="overview">
+    <section class="content-card form-section"><h2>@Model.Document.Title</h2><p>@T["Approved PR → RFQ → Supplier responses → Comparison and approval → Purchase Order"]</p><p><strong>@T[Model.NextStep]</strong></p>
+        <p>@T["Response deadline"]: @Model.Document.ResponseDeadline.ToString("yyyy-MM-dd") · @T["Base Currency"]: @Model.Comparison!.BaseCurrency</p>
+        <p>@T["Stock, cash and journals remain unchanged by sourcing. A PO commits only its selected PR quantities; receipt and invoice follow their normal approval flows."]</p>
+        <div class="action-bar rfq-screen-only">
+            @if (Model.CanIssue) { <form method="post" asp-page-handler="Issue" asp-route-id="@Model.Id"><input type="hidden" asp-for="ExpectedVersion" /><input type="hidden" asp-for="IdempotencyKey" /><button class="btn btn-primary" type="submit">@T["Issue RFQ"]</button></form> }
+            @if (Model.CanRecord) { <a asp-page="Response" asp-route-id="@Model.Id" class="btn @(Model.Responses.Count == 0 ? "btn-primary" : "btn-outline")">@T["Record supplier response"]</a> }
+            @if (!Model.Print) { <a asp-page="Overview" asp-route-id="@Model.Id" asp-route-print="true" target="_blank" class="btn btn-outline">@T["Print comparison"]</a> }
+            @if (Model.CanExport) { <a asp-page-handler="Export" asp-route-id="@Model.Id" asp-route-format="CSV" class="btn btn-outline">CSV</a><a asp-page-handler="Export" asp-route-id="@Model.Id" asp-route-format="XLSX" class="btn btn-outline">XLSX</a> }
+        </div>
+        @if (Model.WorkflowId.HasValue) { <p>@T["Assigned approvers"]: @string.Join(", ", Model.Approvers.Select(x => x.Login)) <a asp-page="/Workflow/Inbox" asp-route-id="@Model.WorkflowId">@T["Approval Inbox"]</a></p> }
+    </section>
+    </div>
+    <div data-tab-panel="items">
+    <section class="content-card form-section"><h2>@T["Source PR quantities"]</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Source PR"]</th><th>@T["Line"]</th><th>@T["Uom"]</th><th>@T["Requested"]</th><th>@T["Ordered"]</th><th>@T["PR remaining"]</th><th>@T["Required Date"]</th></tr></thead><tbody>
+        @foreach (var line in Model.Sources) { <tr><td><a asp-page="/Purchasing/Overview" asp-route-id="@line.RequestId" asp-route-type="request">@line.RequestNumber</a></td><td>@line.Line · @T[Model.ProductCodes.GetValueOrDefault(line.Id, "Restricted product")]</td><td>@line.Uom</td><td>@line.Requested.ToString("N6")</td><td>@line.Ordered.ToString("N6")</td><td>@line.SourceRemaining.ToString("N6")</td><td>@line.RequiredDate.ToString("yyyy-MM-dd")</td></tr> }
+    </tbody></table></div></section>
+    @if (Model.CanSelect && !Model.Print)
+    {
+        <form method="post" asp-page-handler="Select" asp-route-id="@Model.Id" class="content-card form-section"><h2>@T["Select supplier for approval"]</h2><input type="hidden" asp-for="ExpectedVersion" /><input type="hidden" asp-for="IdempotencyKey" />
+            <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Item"]</th><th>@T["Supplier response"]</th><th>@T["Selection reason"]</th></tr></thead><tbody>
+            @for (var i = 0; i < Model.ItemAwards.Count; i++)
+            {
+                var source = Model.Sources.Single(x => x.Id == Model.ItemAwards[i].RfqLineId);
+                <tr><td>@source.Line · @Model.ProductCodes.GetValueOrDefault(source.Id, "Restricted product")<input type="hidden" asp-for="ItemAwards[i].RfqLineId" /></td>
+                <td><select asp-for="ItemAwards[i].BidId" required><option value="">@T["Select"]</option>
+                @foreach (var row in Model.Responses.Where(x => x.Comparison.Comparable))
+                {
+                    var offer = row.Comparison.Lines.Single(x => x.RfqLineId == source.Id);
+                    <option value="@row.Id">@row.SupplierCode · @offer.QuotedUnitPrice @row.Comparison.CurrencyCode / @offer.QuotedUom · @offer.LeadTimeDays @T["days"]</option>
+                }
+                </select></td><td><textarea asp-for="ItemAwards[i].Reason" required maxlength="2000"></textarea></td></tr>
+            }
+            </tbody></table></div>
+            <label>@T["Selection reason"]<textarea asp-for="Reason" required maxlength="2000"></textarea></label>
+            <button type="submit" class="btn btn-primary">@T["Submit supplier selection"]</button>
+        </form>
+    }
+    @if (Model.Document.SelectedBidId.HasValue)
+    {
+        <section class="content-card form-section"><h2>@T["Selected suppliers by item"]</h2><table class="data-table"><thead><tr><th>@T["Item"]</th><th>@T["Supplier"]</th><th>@T["Selection reason"]</th></tr></thead><tbody>
+        @foreach (var source in Model.Sources)
+        {
+            var winner = Model.Responses.FirstOrDefault(x => x.Id == Model.AwardBid(source.Id));
+            <tr><td>@source.Line · @Model.ProductCodes.GetValueOrDefault(source.Id, "Restricted product")</td><td>@winner?.SupplierCode</td><td>@(Model.CanSeeSelectionNotes ? Model.Awards.FirstOrDefault(x => x.RfqLineId == source.Id)?.Reason ?? Model.Document.SelectionReason : "")</td></tr>
+        }
+        </tbody></table></section>
+    }
+    @if ((Model.CanApprove || Model.CanReject || Model.CanRevise) && !Model.Print)
+    {
+        <form method="post" asp-page-handler="Decision" asp-route-id="@Model.Id" class="content-card form-section"><h2>@T["Approval decision"]</h2><input type="hidden" asp-for="ExpectedVersion" /><input type="hidden" asp-for="ExpectedWorkflowVersion" /><input type="hidden" asp-for="IdempotencyKey" /><label>@T["Reason"]<textarea asp-for="Reason" maxlength="2000"></textarea></label>
+            @if (Model.CanApprove) { <button class="btn btn-primary" type="submit" name="decision" value="Approved">@T["Approve supplier selection"]</button> }
+            @if (Model.CanReject) { <button class="btn btn-outline" type="submit" name="decision" value="Rejected">@T["Reject"]</button> }
+            @if (Model.CanRevise) { <button class="btn btn-outline" type="submit" name="decision" value="RevisionRequested">@T["Request revision"]</button> }
+        </form>
+    }
+    @if (Model.CanOrder && !Model.Print)
+    {
+        <section class="content-card form-section"><h2>@T["Create PO per supplier"]</h2><div class="action-bar">
+        @foreach (var row in Model.Responses.Where(r => Model.Sources.Any(x => x.Requested > x.Ordered && Model.AwardBid(x.Id) == r.Id)))
+        {
+            <a asp-page="Overview" asp-route-id="@Model.Id" asp-route-orderBidId="@row.Id" asp-fragment="items" class="btn @(Model.OrderBidId == row.Id ? "btn-primary" : "btn-outline")">@row.SupplierCode · @row.Number</a>
+        }
+        </div></section>
+        <form method="post" asp-page-handler="Order" asp-route-id="@Model.Id" class="content-card form-section"><h2>@T["Create PO from awarded quantities"]</h2><p>@T["Freight is charged once on the first PO. Later POs inherit only their remaining line amounts."]</p><input type="hidden" asp-for="ExpectedVersion" /><input type="hidden" asp-for="IdempotencyKey" /><div class="form-grid"><label>@T["Order Date"]<input type="date" asp-for="OrderDate" /></label><label>@T["Required Date"]<input type="date" asp-for="RequiredDate" /></label></div><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Select"]</th><th>@T["Source PR"]</th><th>@T["Quantity"]</th></tr></thead><tbody>
+            @for (var i = 0; i < Model.OrderLines.Count; i++) { var source = Model.Sources.First(x => x.SourceId == Model.OrderLines[i].SourceId);<tr><td><input asp-for="OrderLines[i].Selected" /></td><td>@source.RequestNumber · @source.Line · @source.Uom<input type="hidden" asp-for="OrderLines[i].SourceId" /><input type="hidden" asp-for="OrderLines[i].Version" /></td><td><input asp-for="OrderLines[i].Quantity" type="number" min="0" step="0.000001" /></td></tr> }
+        </tbody></table></div><button class="btn btn-primary" type="submit">@T["Create Purchase Order"]</button></form>
+    }
+    @if (Model.Orders.Count > 0) { <section class="content-card form-section"><h2>@T["Linked purchase orders"]</h2>@foreach (var order in Model.Orders) { <p><a asp-page="/Purchasing/Overview" asp-route-id="@order.Id" asp-route-type="order">@order.Number</a> · @T[order.Status]</p> }</section> }
+    </div>
+    <div data-tab-panel="bids">
+    <section class="content-card form-section" id="comparison"><h2>@T["Supplier comparison"]</h2><p>@T["Only complete, valid responses covering the same base quantities are comparable. Delivery and payment terms remain part of the selection decision."]</p><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Supplier response"]</th><th>@T["Supplier"]</th><th>@T["Net / Tax / Freight"]</th><th>@T["Total quoted"]</th><th>@T["Total in base currency"]</th><th>@T["Payment Term"]</th><th>@T["Valid Until"]</th><th>@T["Assessment"]</th></tr></thead><tbody>
+    @foreach (var row in Model.Responses)
+    {
+        var bid = row.Comparison;
+        <tr data-bid-id="@row.Id"><td><a asp-page="Bid" asp-route-id="@Model.Id" asp-route-supplierBidId="@row.Id" asp-fragment="items">@row.Number</a> · @T["Revision"] @row.Revision<br />@row.Reference</td><td>@row.SupplierCode</td><td>@bid.NetAmount.ToString("N2") / @bid.TaxAmount.ToString("N2") / @bid.FreightAmount.ToString("N2")</td><td>@bid.TotalAmount.ToString("N2") @bid.CurrencyCode</td><td>@bid.TotalBaseAmount.ToString("N2") @Model.Comparison.BaseCurrency<br /><small>@T["Exchange Rate"] @bid.ExchangeRateToBase · @row.RateDate.ToString("yyyy-MM-dd")</small></td><td>@bid.PaymentTerms</td><td>@bid.ValidUntil.ToString("yyyy-MM-dd")</td><td>
+            @if (Model.Sources.Any(x => Model.AwardBid(x.Id) == row.Id)) { <strong>@T["Selected"]</strong><br /> }
+            @if (Model.Comparison.LowestComparableBidId == row.Id) { <span>@T["Lowest comparable total"]</span><br /> }
+            @T[bid.Comparable ? "Comparable" : "Not comparable"] · @T[bid.MeetsRequiredDates ? "On time" : "Delivery tradeoff"]
+            @foreach (var issue in bid.Issues) { <p>@T[issue]</p> }
+        </td></tr>
+    }
+    </tbody></table></div>
+    @if (Model.Print)
+    {
+    @foreach (var row in Model.Responses)
+    {
+        <details open="@Model.Print"><summary>@row.Number · @T["Advanced"]</summary><p>@row.Note</p><table class="data-table"><thead><tr><th>@T["Line"]</th><th>@T["Requested / Offered base qty"]</th><th>@T["Quoted unit price"]</th><th>@T["Base unit price"]</th><th>@T["Lead time days"]</th></tr></thead><tbody>
+        @foreach (var line in row.Comparison.Lines.Where(x => Model.Sources.Any(source => source.Id == x.RfqLineId))) { <tr><td>@Model.Sources.First(x => x.Id == line.RfqLineId).Line</td><td>@line.RequestedBaseQuantity / @line.OfferedBaseQuantity</td><td>@line.QuotedUnitPrice @row.Comparison.CurrencyCode / @line.QuotedUom</td><td>@line.BaseUnitPrice @Model.Comparison.BaseCurrency</td><td>@line.LeadTimeDays</td></tr> }
+        </tbody></table></details>
+    }
+    }
+    @if (Model.CanSeeSelectionNotes && !string.IsNullOrWhiteSpace(Model.Document.SelectionReason)) { <p><strong>@T["Selection reason"]:</strong> @Model.Document.SelectionReason</p> }
+    </section>
+
+    </div>
+    @if (!Model.Print)
+    {
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "purchase-rfq", recordId = Model.Id })
+    }
+    <details class="content-card form-section" open="@Model.Print"><summary>@T["Decision history"]</summary>@foreach (var history in Model.History) { <p>@history.At.ToString("yyyy-MM-dd HH:mm:ss 'UTC'") · @history.Action · @T["Version"] @history.Version · @history.Actor<br />@history.Reason</p> }</details>
+}
+@if (Model.Print) { @:</body></html>
+}

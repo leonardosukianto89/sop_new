@@ -1,0 +1,50 @@
+@page
+@model SOP.Pages.Workflow.IndexModel
+@{
+    ViewData["Title"] = T["Workflow"];
+}
+
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Konfigurasi > Workflow"]</span><h1>@T["Workflow Approval"]</h1><p>@T["Workflow lintas resource dengan version, safe condition, dan approver dinamis."]</p></div>
+    @if (Model.CanCreate) { <a asp-page="/Workflow/Create" class="btn btn-primary">@T["＋ Tambah Workflow"]</a> }
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="@Model.PageSize">
+    <div class="table-card-heading"><div><h2>@T["Daftar Workflow"]</h2><p>@T["Klik kode untuk membuka version dan step."]</p></div><span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span></div>
+    <div class="table-filter-bar"><div class="search-input"><span>⌕</span><input type="search" data-list-filter placeholder="@T["Filter kode, nama, resource, event, status"]" /></div></div>
+    <bulk-delete-toolbar kind="workflow" form-id="bulk-delete-workflow"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr>
+            <bulk-delete-header kind="workflow" form-id="bulk-delete-workflow" />
+            <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="2">@T["Resource/Event"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="3">@T["Latest"] <span></span></button></th>
+            <th>@T["Published"]</th><th>@T["Version"]</th><th class="action-cell">@T["Aksi"]</th>
+        </tr></thead>
+        <tbody>
+            <tr data-list-empty hidden><td colspan="7"><div class="empty-state"><strong>@T["Workflow tidak ditemukan"]</strong></div></td></tr>
+            @foreach (var item in Model.Items)
+            {
+                <tr data-list-row>
+                    <record-delete-cell kind="workflow" record-id="@item.Id"
+                                        form-id="bulk-delete-workflow"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td><a asp-page="/Workflow/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">@item.Code</code></a></td>
+                    <td><strong>@item.Name</strong></td>
+                    <td>@item.Resource<br /><small>@item.EventCode</small></td>
+                    <td><span class="status-pill status-active">@item.LatestStatus</span></td>
+                    <td>@(item.PublishedVersion.HasValue ? $"v{item.PublishedVersion}" : "—")</td>
+                    <td>@item.VersionCount</td>
+                    <td class="action-cell">
+                        <record-actions kind="workflow" record-id="@item.Id" show-delete="false"
+                                        edit-page="/Workflow/Overview"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table></div>
+    <nav class="pagination-bar"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+</section>

@@ -1,0 +1,95 @@
+@page
+@model SOP.Pages.FinanceReferences.CreateExchangeRateModel
+@{
+    ViewData["Title"] = T[Model.Heading];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/FinanceReferences/Index">@T["Exchange Rate"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T[Model.IsCorrection ? "Correction" : "New Exchange Rate"]</strong>
+        </span>
+        <div class="title-line"><h1>@T[Model.Heading]</h1></div>
+        <p>@T[Model.IsCorrection ? "The existing rate remains immutable. Changes create a new version." : "Create a manual daily rate against the company's base currency."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.SupersedesRateId" />
+    <input type="hidden" asp-for="Input.ExpectedVersion" />
+    @if (Model.IsCorrection)
+    {
+        <input type="hidden" asp-for="Input.CurrencyId" />
+        <input type="hidden" asp-for="Input.RateDate" />
+    }
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T[Model.IsCorrection ? "Create Correction Version" : "Create Exchange Rate"]</button>
+            <a asp-page="@(Model.IsCorrection ? "/FinanceReferences/Overview" : "/FinanceReferences/Index")"
+               asp-route-id="@Model.Input.SupersedesRateId" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">Manual · Base @Model.BaseCurrencyLabel</div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Informasi Rate"]</h2><p>@T["Same-currency selalu implicit 1 dan tidak disimpan."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.CurrencyId">@T["Foreign Currency"] <b>*</b></label>
+                @if (Model.IsCorrection)
+                {
+                    <select asp-for="Input.CurrencyId" class="form-control" disabled>
+                        @foreach (var currency in Model.Currencies)
+                        {
+                            <option value="@currency.Id">@currency.Code · @currency.Name</option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    <select asp-for="Input.CurrencyId" class="form-control">
+                        <option value="">@T["Pilih Currency"]</option>
+                        @foreach (var currency in Model.Currencies)
+                        {
+                            <option value="@currency.Id">@currency.Code · @currency.Name</option>
+                        }
+                    </select>
+                }
+                <span asp-validation-for="Input.CurrencyId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label>@T["Base Currency"]</label>
+                <input value="@Model.BaseCurrencyLabel" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.RateDate">@T["Tanggal Rate"] <b>*</b></label>
+                @if (Model.IsCorrection)
+                {
+                    <input asp-for="Input.RateDate" class="form-control"
+                           type="date" disabled />
+                }
+                else
+                {
+                    <input asp-for="Input.RateDate" class="form-control"
+                           type="date" />
+                }
+                <span asp-validation-for="Input.RateDate" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Rate">@T["Rate"] <b>*</b></label>
+                <input asp-for="Input.Rate" class="form-control" type="number"
+                       min="0.000000000001" step="any" inputmode="decimal" />
+                <span asp-validation-for="Input.Rate" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan Koreksi / Internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.InternalNote" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

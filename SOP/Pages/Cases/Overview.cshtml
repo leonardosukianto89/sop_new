@@ -1,0 +1,201 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.Cases.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Case";
+}
+
+@if (Model.Item is not null)
+{
+    var canCaseActions = Model.CanEdit && !ServiceCaseStatuses.IsTerminal(Model.Item.Status);
+
+    <p class="muted-text">@T["Timezone"]: @Model.CompanyTimezone</p>
+
+<div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Service &gt; Case &gt; @Model.Item.Number</span>
+            <h1><code class="inline-code">@Model.Item.Number</code> @Model.Item.Subject</h1>
+    <transaction-organization entity="ServiceCase" entity-id="@Model.Id" />
+            <p>@Model.Item.BusinessPartnerCode · @Model.Item.Priority · @Model.Item.Status</p>
+        </div>
+        <a asp-page="/Cases/Index" class="btn btn-secondary">@T["Kembali"]</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root>
+        <div class="action-bar">
+            <div class="action-bar-left">
+                <span class="status-pill status-active">@Model.Item.Status</span>
+                <span>@Model.Item.Priority priority</span>
+            </div>
+            <div class="action-bar-meta">SERVICE - Version @Model.Item.Version</div>
+        </div>
+
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            @if (Model.CanViewWorkOrder)
+            {
+                <button type="button" data-tab-target="work-orders">@T["Work Order"] <span>@Model.WorkOrders.Count</span></button>
+            }
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="CASE" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canCaseActions)
+        {
+            <dialog id="case-edit-dialog" class="modal-dialog" aria-labelledby="case-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="case-edit-title">@T["Edit Case"]</h2><p>@T["Perbarui detail laporan, kontak, priority, dan target resolusi."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Business Partner"]<select asp-for="EditBusinessPartnerId" asp-items="Model.BusinessPartnerOptions"></select></label>
+                        <label>@T["Subject"]<input asp-for="EditSubject" maxlength="200" /></label>
+                        <label>@T["Description"]<textarea asp-for="EditDescription" maxlength="4000" rows="4"></textarea></label>
+                        <label>@T["Priority"]<select asp-for="EditPriority" asp-items="Model.PriorityOptions"></select></label>
+                        <label>@T["Origin"]<select asp-for="EditOrigin" asp-items="Model.OriginOptions"></select></label>
+                        <label>@T["Contact Name"]<input asp-for="EditContactName" maxlength="150" /></label>
+                        <label>@T["Contact Email"]<input asp-for="EditContactEmail" type="email" maxlength="254" /></label>
+                        <label>@T["Contact Phone"]<input asp-for="EditContactPhone" maxlength="50" /></label>
+                        <label>@T["Target Resolution"]<input asp-for="EditTargetResolutionAt" type="datetime-local" /></label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Simpan Perubahan"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="case-status-dialog" class="modal-dialog" aria-labelledby="case-status-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="case-status-title">@T["Ubah Status Case"]</h2><p>@T["Perubahan mengikuti lifecycle Case dan tercatat di audit."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Status" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Status Berikutnya"]<select asp-for="NewStatus" asp-items="Model.StatusOptions"></select></label>
+                        <label>@T["Resolution / Closure Note"]<textarea asp-for="ResolutionNote" maxlength="2000" rows="4" placeholder="@T["Wajib untuk Resolved, Closed, atau Cancelled"]"></textarea></label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Ubah Status"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="case-owner-dialog" class="modal-dialog" aria-labelledby="case-owner-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="case-owner-title">@T["Transfer Owner"]</h2><p>@T["Pindahkan penanggung jawab Case ke user aktif lain."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="TransferOwner" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Owner Baru"]<select asp-for="NewOwnerUserId" asp-items="Model.OwnerOptions"></select></label>
+                        <label>@T["Alasan"]<textarea asp-for="TransferReason" maxlength="500" rows="3"></textarea></label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Transfer Owner"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div><h2>@T["Detail Case"]</h2><p>@Model.Item.Description</p></div>
+                @if (canCaseActions)
+                {
+                    <div class="table-heading-actions">
+                        <button type="button" class="btn btn-primary" data-dialog-target="case-edit-dialog">@T["Edit"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="case-status-dialog">@T["Ubah Status"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="case-owner-dialog">@T["Transfer Owner"]</button>
+                    </div>
+                }
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div>
+                        <dt>@T[field.Label]</dt>
+                        <dd>
+                            @if (field.Page is not null && field.Id.HasValue)
+                            {
+                                <a asp-page="@field.Page" asp-route-type="@field.Type" asp-route-id="@field.Id">@field.Value</a>
+                            }
+                            else
+                            {
+                                @field.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </section>
+        @if (Model.CanViewWorkOrder)
+        {
+            <section id="work-orders" class="content-card table-card relation-list-section"
+                     data-tab-panel="work-orders" data-list-root data-page-size="@Model.PageSize" hidden>
+                <div class="section-heading">
+                    <div>
+                        <h2>@T["Work Order"]</h2>
+                        <p>@T["Work Order merupakan pekerjaan service yang diturunkan langsung dari Case ini."]</p>
+                    </div>
+                    <div class="table-heading-actions">
+                        <span class="result-count"><span data-list-count>@Model.WorkOrders.Count</span> @T["record"]</span>
+                        @if (Model.CanCreateWorkOrder && ServiceCaseStatuses.OpenStatuses.Contains(Model.Item.Status))
+                        {
+                            <a asp-page="/WorkOrders/Create" asp-route-caseId="@Model.Item.Id" class="btn btn-primary">@T["＋ Tambah Work Order"]</a>
+                        }
+                    </div>
+                </div>
+                <div class="table-filter-bar">
+                    <div class="search-input"><span>@T["Filter"]</span><input type="search" data-list-filter placeholder="@T["Filter Work Order"]" /></div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th><button type="button" class="sort-button" data-list-sort="0">@T["Nomor"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="1">@T["Subject"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="2">@T["Type"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="3">@T["Status"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="4">@T["Priority"]</button></th>
+                            <th>@T["Branch"]</th>
+                            <th>@T["Owner"]</th>
+                            <th>@T["Schedule"]</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr data-list-empty hidden><td colspan="8"><div class="empty-state"><strong>@T["Belum ada Work Order"]</strong><span>@T["Buat Work Order dari Case ini."]</span></div></td></tr>
+                        @foreach (var row in Model.WorkOrders)
+                        {
+                            <tr data-list-row>
+                                <td><a asp-page="/WorkOrders/Overview" asp-route-id="@row.Id"><code class="inline-code">@row.Number</code></a></td>
+                                <td><strong>@row.Subject</strong></td>
+                                <td>@row.WorkType</td>
+                                <td>@row.Status</td>
+                                <td>@row.Priority</td>
+                                <td>@row.Branch</td>
+                                <td>@row.Owner</td>
+                                <td>@(Model.FormatTime(row.ScheduledStart)) – @(Model.FormatTime(row.ScheduledEnd))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <nav class="pagination-bar compact">
+                    <span data-list-range></span>
+                    <div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div>
+                </nav>
+            </section>
+        }
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "case", recordId = Model.Item.Id })
+        <record-audit-panel resource="CASE" entity-id="@Model.Item.Id" />
+    </div>
+}

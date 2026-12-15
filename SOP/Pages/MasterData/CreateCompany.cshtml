@@ -1,0 +1,63 @@
+@page
+@model SOP.Pages.MasterData.CreateCompanyModel
+@{
+    ViewData["Title"] = T["Tambah Company"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb"><a asp-page="/MasterData/Index" asp-route-type="company">@T["Company"]</a><span class="breadcrumb-separator">&gt;</span><strong>@T["Baru"]</strong></span>
+        <h1>@T["Tambah Company"]</h1>
+        <p>@T["Tambahkan legal entity beserta konfigurasi dasar, pajak, dan kontaknya."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Company"]</button>
+            <a asp-page="/MasterData/Index" asp-route-type="company" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">Kode berikutnya: @Model.GeneratedCode</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Identitas perusahaan"]</h2><p>@T["Nama legal, identitas pajak, dan referensi eksternal."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode company"]</label><input value="@Model.GeneratedCode" class="form-control" disabled /></div>
+            <div class="field-group"><label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label><input asp-for="Input.ReferenceCode" class="form-control" /><span asp-validation-for="Input.ReferenceCode" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.LegalName">@T["Nama legal"] <b>*</b></label><input asp-for="Input.LegalName" class="form-control" /><span asp-validation-for="Input.LegalName" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.DisplayName">@T["Nama tampilan"] <b>*</b></label><input asp-for="Input.DisplayName" class="form-control" /><span asp-validation-for="Input.DisplayName" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.BusinessEntityType">@T["Bentuk badan usaha"]</label><select asp-for="Input.BusinessEntityType" class="form-control"><option value="">@T["Pilih bentuk usaha"]</option><option>PT</option><option>CV</option><option>Firma</option><option value="Yayasan">@T["Yayasan"]</option><option value="Koperasi">@T["Koperasi"]</option><option value="Lainnya">@T["Lainnya"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.RegistrationNo">@T["NIB / nomor registrasi"]</label><input asp-for="Input.RegistrationNo" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.TaxId">@T["NPWP"]</label><input asp-for="Input.TaxId" class="form-control" /><span asp-validation-for="Input.TaxId" class="field-error"></span></div>
+            <div class="field-group choice-row"><label><input asp-for="Input.IsPkp" /> @T["Pengusaha Kena Pajak (PKP)"]</label></div>
+            <div class="field-group"><label asp-for="Input.PkpNumber">@T["Nomor pengukuhan PKP"]</label><input asp-for="Input.PkpNumber" class="form-control" /><span asp-validation-for="Input.PkpNumber" class="field-error"></span></div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Konfigurasi dasar"]</h2><p>@T["Mata uang, bahasa, zona waktu, dan awal tahun fiskal."]</p></div></div>
+        <div class="form-grid form-grid-4">
+            <div class="field-group"><label asp-for="Input.BaseCurrencyId">@T["Base Currency"] <b>*</b></label><select asp-for="Input.BaseCurrencyId" class="form-control">@foreach (var currency in Model.CurrencyOptions) { <option value="@currency.Id">@currency.Code · @currency.Name</option> }</select><span asp-validation-for="Input.BaseCurrencyId" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.Timezone">@T["Zona waktu"]</label><select asp-for="Input.Timezone" class="form-control"><option value="Asia/Jakarta">Asia/Jakarta (WIB)</option><option value="Asia/Makassar">Asia/Makassar (WITA)</option><option value="Asia/Jayapura">Asia/Jayapura (WIT)</option></select></div>
+            <div class="field-group"><label asp-for="Input.DefaultLanguage">@T["Bahasa"]</label><select asp-for="Input.DefaultLanguage" class="form-control"><option value="id-ID">@T["Bahasa Indonesia"]</option><option value="en-US">@T["English"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.FiscalYearStartMonth">@T["Awal tahun fiskal"]</label><select asp-for="Input.FiscalYearStartMonth" class="form-control">@for (var month = 1; month <= 12; month++) { <option value="@month">@(new DateTime(2026, month, 1).ToString("MMMM", System.Globalization.CultureInfo.CurrentUICulture))</option> }</select></div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Kontak dan alamat"]</h2><p>@T["Informasi komunikasi dan catatan internal."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group form-span-2"><label asp-for="Input.Address">@T["Alamat"]</label><textarea asp-for="Input.Address" class="form-control" rows="3"></textarea></div>
+            <div class="field-group"><label asp-for="Input.Phone">@T["Telepon"]</label><input asp-for="Input.Phone" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.Email">@T["Email"]</label><input asp-for="Input.Email" class="form-control" /><span asp-validation-for="Input.Email" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Website">@T["Website"]</label><input asp-for="Input.Website" class="form-control" /><span asp-validation-for="Input.Website" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Catatan internal"]</label><textarea asp-for="Input.InternalNote" class="form-control" rows="3"></textarea></div>
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

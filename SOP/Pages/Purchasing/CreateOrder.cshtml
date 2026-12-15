@@ -1,0 +1,72 @@
+@page
+@using SOPMODEL.Entities.Purchasing
+@model SOP.Pages.Purchasing.CreateOrderModel
+@inject SOPDB.Security.IPermissionChecker QualificationPermissions
+@{
+    ViewData["Title"] = T["Buat Purchase Order"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Purchasing/Overview" asp-route-type="request" asp-route-id="@Model.PurchaseRequestId">@Model.PurchaseRequestNumber</a>
+        @T["> Buat PO"]
+    </span>
+    <div class="title-line"><h1>@T["Buat Purchase Order"]</h1></div>
+</div>
+
+@if (await QualificationPermissions.HasPermissionAsync(User, "SUPPLIER_QUALIFICATION", "VIEW") && await QualificationPermissions.HasPermissionAsync(User, "BUSINESS_PARTNER", "VIEW"))
+{
+    <p>@T["A new purchase order requires an active, unblocked supplier with valid qualification."] <a asp-page="/SupplierQualifications/Index">@T["Review supplier eligibility"]</a></p>
+}
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.PurchaseRequestId" />
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <label>@T["Status Awal"]<input value="@PurchaseOrderStatuses.Draft" readonly /></label>
+            <label>@T["Supplier"]<select asp-for="Input.SupplierId" asp-items="Model.Suppliers"></select></label>
+            <label>@T["Payment Term"]<select asp-for="Input.PaymentTermId" asp-items="Model.PaymentTerms"><option value="">-</option></select></label>
+            <label>@T["Order Date"]<input asp-for="Input.OrderDate" type="date" /></label>
+            <label>@T["Required Date"]<input asp-for="Input.RequiredDate" type="date" /></label>
+            <label>@T["Exchange Rate"]<input asp-for="Input.ExchangeRateSnapshot" type="number" step="0.000000000001" /></label>
+            <label>@T["Freight"]<input asp-for="Input.FreightAmount" type="number" step="0.01" /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note"></textarea></label>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><h2>@T["Line dari PR"]</h2></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>@T["Pilih"]</th><th>@T["Product"]</th><th>@T["Sisa"]</th><th>@T["Qty PO"]</th><th>@T["Unit Price"]</th><th>@T["Discount"]</th><th>@T["Tax"]</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td><input asp-for="Input.Lines[i].IsSelected" /></td>
+                            <td>
+                                @Model.Input.Lines[i].Label
+                                <input type="hidden" asp-for="Input.Lines[i].PurchaseRequestLineId" />
+                                <input type="hidden" asp-for="Input.Lines[i].Label" />
+                                <input type="hidden" asp-for="Input.Lines[i].RemainingQuantity" />
+                            </td>
+                            <td>@Model.Input.Lines[i].RemainingQuantity.ToString("N2")</td>
+                            <td><input asp-for="Input.Lines[i].Quantity" type="number" step="0.000001" /></td>
+                            <td><input asp-for="Input.Lines[i].UnitPrice" type="number" step="0.01" /></td>
+                            <td><input asp-for="Input.Lines[i].DiscountAmount" type="number" step="0.01" /></td>
+                            <td><input asp-for="Input.Lines[i].TaxAmount" type="number" step="0.01" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Purchasing/Overview" asp-route-type="request" asp-route-id="@Model.PurchaseRequestId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Buat PO"]</button>
+    </div>
+</form>

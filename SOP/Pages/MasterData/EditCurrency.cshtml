@@ -1,0 +1,148 @@
+@page "{id:guid}"
+@model SOP.Pages.MasterData.EditCurrencyModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = $"Edit {Model.Code}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="currency">@T["Currency"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview" asp-route-type="currency"
+               asp-route-id="@Model.Input.Id">@Model.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <div class="title-line"><h1>@T["Edit Currency"]</h1><span class="record-code">@Model.Code</span></div>
+        <p>@T["Metadata keuangan utama terkunci setelah Currency digunakan oleh transaksi atau Exchange Rate."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form" data-autosave
+     data-resource="@PermissionResources.Currency"
+     data-entity-id="@Model.Input.Id"
+     data-version="@Model.Input.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview" asp-route-type="currency"
+               asp-route-id="@Model.Input.Id" class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            @if (Model.CanDelete)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form">
+                    <input type="hidden" asp-for="Input.Id" />
+                    <input type="hidden" asp-for="Input.Version"
+                           data-current-version />
+                    <button type="submit" class="btn btn-outline"
+                            onclick="return confirm('Hapus Currency ini?');"
+                            aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            <span data-presence>@T["Hanya Anda"]</span> @T["· Version"] <span data-version-label>@Model.Input.Version</span>
+        </div>
+    </div>
+    <section class="content-card form-section">
+        @if (Model.MetadataLocked)
+        {
+            <div class="flash flash-info">
+                @T["Currency sudah digunakan. Kode, ISO, digit, dan rounding terkunci; field operasional lainnya tetap autosave."]
+            </div>
+        }
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode Internal"]</label><input value="@Model.Code" class="form-control" disabled /></div>
+            <div class="field-group"><label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label><input asp-for="Input.ReferenceCode" class="form-control" data-field="referenceCode" /></div>
+            <div class="field-group"><label asp-for="Input.CurrencyCode">@T["Currency Code"] <b>*</b></label><input asp-for="Input.CurrencyCode" class="form-control" maxlength="10" disabled="@Model.MetadataLocked" data-field="currencyCode" /></div>
+            <div class="field-group"><label asp-for="Input.Name">@T["Nama"] <b>*</b></label><input asp-for="Input.Name" class="form-control" data-field="name" /></div>
+            <div class="field-group"><label asp-for="Input.Symbol">@T["Simbol"] <b>*</b></label><input asp-for="Input.Symbol" class="form-control" data-field="symbol" /></div>
+            <div class="field-group"><label asp-for="Input.SymbolPosition">@T["Posisi Simbol"]</label><select asp-for="Input.SymbolPosition" class="form-control" data-field="symbolPosition"><option value="Before">@T["Sebelum nilai"]</option><option value="After">@T["Sesudah nilai"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.MinorUnitDigits">@T["Digit Desimal"]</label><input asp-for="Input.MinorUnitDigits" class="form-control" type="number" min="0" max="9" disabled="@Model.MetadataLocked" data-field="minorUnitDigits" /></div>
+            <div class="field-group"><label asp-for="Input.RoundingIncrement">@T["Rounding Increment"]</label><input asp-for="Input.RoundingIncrement" class="form-control" type="number" min="0.000000001" step="0.000000001" disabled="@Model.MetadataLocked" data-field="roundingIncrement" /></div>
+            <div class="field-group">
+                <label asp-for="Input.IsoCode">@T["ISO Alpha Code"]</label>
+                <select asp-for="Input.IsoCode" class="form-control"
+                        disabled="@Model.MetadataLocked"
+                        data-field="isoCode"
+                        data-iso-catalog
+                        data-metadata-locked="@Model.MetadataLocked.ToString().ToLowerInvariant()">
+                    <option value="">@T["Pilih ISO Currency"]</option>
+                    @foreach (var iso in Model.IsoCurrencies)
+                    {
+                        <option value="@iso.Code" data-numeric="@iso.NumericCode"
+                                data-digits="@iso.MinorUnitDigits"
+                                data-name="@iso.Name">@iso.Code · @iso.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group"><label asp-for="Input.IsoNumericCode">@T["ISO Numeric Code"]</label><input asp-for="Input.IsoNumericCode" class="form-control" maxlength="3" readonly data-iso-numeric /></div>
+            <div class="field-group form-span-2 choice-row">
+                <label><input asp-for="Input.IsIsoCurrency" disabled="@Model.MetadataLocked" data-field="isIsoCurrency" /> @T["ISO Currency"]</label>
+                <label><input asp-for="Input.IsSalesEnabled" data-field="isSalesEnabled" /> @T["Sales Enabled"]</label>
+                <label><input asp-for="Input.IsPurchaseEnabled" data-field="isPurchaseEnabled" /> @T["Purchase Enabled"]</label>
+                <label><input asp-for="Input.IsActive" data-field="isActive" /> @T["Aktif"]</label>
+            </div>
+            <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Catatan internal"]</label><textarea asp-for="Input.InternalNote" class="form-control" rows="3" data-field="internalNote"></textarea></div>
+        </div>
+    </section>
+</div>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const catalog = document.querySelector("[data-iso-catalog]");
+            const isoToggle = document.querySelector("#Input_IsIsoCurrency");
+            const currencyCode = document.querySelector("#Input_CurrencyCode");
+            const numeric = document.querySelector("[data-iso-numeric]");
+            const name = document.querySelector("#Input_Name");
+            const digits = document.querySelector("#Input_MinorUnitDigits");
+            const rounding = document.querySelector("#Input_RoundingIncrement");
+            const locked = catalog.dataset.metadataLocked === "true";
+            const syncMode = (deferCustomDisable = false) => {
+                catalog.disabled = locked;
+                currencyCode.readOnly = isoToggle.checked;
+                if (locked) {
+                    isoToggle.disabled = true;
+                } else if (isoToggle.checked) {
+                    isoToggle.disabled = false;
+                } else if (deferCustomDisable) {
+                    setTimeout(() => { isoToggle.disabled = true; }, 0);
+                } else {
+                    isoToggle.disabled = true;
+                }
+                if (!isoToggle.checked) {
+                    catalog.value = "";
+                    numeric.value = "";
+                }
+            };
+            const applyCatalog = () => {
+                const option = catalog.selectedOptions[0];
+                if (!option?.value) return;
+                isoToggle.checked = true;
+                isoToggle.disabled = locked;
+                currencyCode.value = option.value;
+                numeric.value = option.dataset.numeric ?? "";
+                digits.value = option.dataset.digits ?? "2";
+                rounding.value = Number(digits.value) === 0
+                    ? "1"
+                    : (10 ** -Number(digits.value)).toFixed(Number(digits.value));
+                if (!name.value.trim()) name.value = option.dataset.name ?? "";
+                syncMode();
+            };
+            catalog.addEventListener("change", applyCatalog);
+            catalog.addEventListener("realtime:updated", applyCatalog);
+            isoToggle.addEventListener("change", () => syncMode(true));
+            isoToggle.addEventListener("realtime:updated", () => syncMode());
+            syncMode();
+        })();
+    </script>
+}

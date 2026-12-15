@@ -1,0 +1,121 @@
+@page "{id:guid?}"
+@model SOP.Pages.Finance.FxValuationsModel
+@{
+    var doc = Model.Document;
+    var opening = Model.Opening;
+    var manualOpenItem = Model.CreateOpening || opening is not null;
+    ViewData["Title"] = manualOpenItem
+        ? Model.Text("Open Item manual", "Manual Open Item")
+        : Model.Text("Revaluasi kurs", "FX revaluation");
+}
+<div class="page-heading page-heading-row"><div><span class="breadcrumb">@(manualOpenItem ? "Finance / Open Item" : "Finance / FX")</span><h1>@ViewData["Title"]</h1>
+@if (!manualOpenItem) { <p>@Model.Text("Tinjau saldo valuta asing dan kurs bertanggal, lalu lanjutkan jurnal melalui approval dan posting.","Review foreign monetary balances and a dated rate, then continue the journal through approval and posting.")</p> }</div>
+<div class="button-row">
+@if (manualOpenItem)
+{
+    <a asp-page="/Payments/Index" asp-route-type="open-item" class="btn btn-outline">@Model.Text("Kembali ke Open Item", "Back to Open Items")</a>
+}
+else
+{
+<a asp-page="/Finance/FxValuations" class="btn btn-secondary">@Model.Text("Daftar dan contoh", "List and examples")</a>
+@if(Model.CanGenerate){<a asp-page="/Finance/FxValuations" asp-route-preview="true" class="btn @(doc is null&&opening is null&&!Model.Preview&&!Model.CreateOpening&&!Model.Configure?"btn-primary":"btn-outline")">@Model.Text("Buat pratinjau", "Create preview")</a>}
+<a asp-page="/Reports/Financial" asp-route-Report="ar-ap-controls" class="btn btn-outline">@Model.Text("Rekonsiliasi AR/AP", "AR/AP reconciliation")</a>
+}
+</div></div>
+@if (!manualOpenItem) { <p><a asp-page="/Reports/Financial" asp-route-Report="fx-valuations">@Model.Text("Register revaluasi dan ekspor", "Valuation register and export")</a></p> }
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+@if(Model.Configure)
+{
+<section class="content-card form-section"><h2>@Model.Text("Mapping akun per company", "Company account configuration")</h2>
+<p>@Model.Text("Perubahan konfigurasi tidak membuat posting. Snapshot dokumen yang sudah ada tetap dipertahankan.","Configuration changes create no posting. Existing document snapshots are retained.")</p>
+<form method="post" asp-page="/Finance/FxValuations" asp-page-handler="Configure" class="form-grid">
+<input type="hidden" asp-for="RequestId"/><input type="hidden" asp-for="BaseVersion"/>
+<div class="field-group"><label asp-for="BranchId">@Model.Text("Cabang dalam company", "Branch in company")</label><select asp-for="BranchId" class="form-control" required>@foreach(var b in Model.Branches){<option value="@b.Id">@b.Label</option>}</select></div>
+<div class="field-group"><label asp-for="GainAccountId">@Model.Text("Akun laba kurs", "FX gain account")</label><select asp-for="GainAccountId" class="form-control" required>@foreach(var a in Model.Accounts.Where(x=>x.Type=="Revenue")){<option value="@a.Id">@a.Label</option>}</select></div>
+<div class="field-group"><label asp-for="LossAccountId">@Model.Text("Akun rugi kurs", "FX loss account")</label><select asp-for="LossAccountId" class="form-control" required>@foreach(var a in Model.Accounts.Where(x=>x.Type=="Expense")){<option value="@a.Id">@a.Label</option>}</select></div>
+<div class="field-group"><label asp-for="EquityAccountId">@Model.Text("Akun ekuitas saldo awal", "Opening equity account")</label><select asp-for="EquityAccountId" class="form-control" required>@foreach(var a in Model.Accounts.Where(x=>x.Type=="Equity")){<option value="@a.Id">@a.Label</option>}</select></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Simpan konfigurasi", "Save configuration")</button></div></form></section>
+}
+else if(Model.Preview||Model.CreateOpening)
+{
+<section class="content-card form-section"><h2>@Model.Text(Model.CreateOpening?"Saldo awal AR/AP":"Pratinjau bertanggal", Model.CreateOpening?"AR/AP opening balance":"Dated preview")</h2>
+<p>@Model.Text(Model.CreateOpening?"Source ini membuat jurnal Draft. Open item dan saldo buku besar baru terbentuk saat posting.":"Preview menyimpan snapshot kurs dan saldo. Tidak ada perubahan kas, outstanding nominal, atau jurnal sampai posting.",Model.CreateOpening?"This source creates a journal Draft. The open item and ledger balance are created only at posting.":"A preview stores rate and balance snapshots. Cash, nominal outstanding and the ledger remain unchanged until posting.")</p>
+<form method="post" asp-page="/Finance/FxValuations" asp-page-handler="@(Model.CreateOpening?"Opening":"Preview")" class="form-grid" data-fx-entry>
+<input type="hidden" asp-for="RequestId"/><input type="hidden" asp-for="CurrencyId"/>
+<div class="field-group"><label asp-for="BranchId">@Model.Text("Cabang", "Branch")</label><select asp-for="BranchId" class="form-control" required>@foreach(var b in Model.Branches){<option value="@b.Id">@b.Label</option>}</select></div>
+<div class="field-group"><label asp-for="RateId">@Model.Text("Versi kurs bertanggal", "Dated rate revision")</label><select asp-for="RateId" class="form-control" required><option value="">@Model.Text("Pilih kurs", "Choose rate")</option>@if(Model.CreateOpening && !Model.ReplacementForeignCurrencyId.HasValue){<option value="@Guid.Empty" data-currency="@Guid.Empty">@Model.Text("Mata uang dasar cabang", "Branch base currency")</option>}@foreach(var rate in Model.Rates.Where(rate => !Model.ReplacementForeignCurrencyId.HasValue || rate.CurrencyId == Model.ReplacementForeignCurrencyId)){<option value="@rate.Id" data-currency="@rate.CurrencyId" data-date="@rate.Date.ToString("yyyy-MM-dd")">@rate.Date.ToString("yyyy-MM-dd") · @rate.Currency · @rate.Rate.ToString("N2") · r@(rate.Revision)</option>}</select></div>
+<div class="field-group"><label asp-for="Date">@Model.Text("Tanggal source / revaluasi", "Source / valuation date")</label><input asp-for="Date" type="date" class="form-control" max="@Model.Today.ToString("yyyy-MM-dd")" required/></div>
+@if(Model.CreateOpening){
+<div class="field-group"><label asp-for="Side">@Model.Text("Jenis saldo", "Balance type")</label><select asp-for="Side" class="form-control"><option value="AR">AR · @Model.Text("Piutang customer", "Customer receivable")</option><option value="AP">AP · @Model.Text("Utang supplier", "Supplier payable")</option></select></div>
+<div class="field-group"><label asp-for="BusinessPartnerId">@Model.Text("Customer / supplier", "Customer / supplier")</label><select asp-for="BusinessPartnerId" class="form-control" required><option value="">—</option>@foreach(var p in Model.Partners){<option value="@p.Id">@p.Label</option>}</select></div>
+<div class="field-group"><label asp-for="Amount">@Model.Text("Nominal saldo", "Opening amount")</label><input asp-for="Amount" type="number" min="0.01" step="0.01" class="form-control" required/></div>
+<div class="field-group"><label asp-for="DueDate">@Model.Text("Jatuh tempo", "Due date")</label><input asp-for="DueDate" type="date" class="form-control" required/></div>
+<div class="field-group"><label asp-for="Description">@Model.Text("Deskripsi", "Description")</label><textarea asp-for="Description" class="form-control" maxlength="500" required></textarea></div>
+}
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text(Model.CreateOpening?"Buat Draft saldo awal":"Tinjau open item",Model.CreateOpening?"Create opening Draft":"Preview open items")</button></div></form>
+<details><summary>Advanced</summary><p>@Model.Text("Kurs harus versi aktif pada tanggal yang sama. Histori valuta asing tanpa bukti nilai dasar harus direkonsiliasi. Pilih tanggal setelah histori settlement/revaluasi terakhir. Valuasi akhir hari yang aktif harus direversal atau dilewati tanggalnya sebelum pembayaran berikutnya.","The rate must be the current revision for the exact date. Foreign history without base-value evidence needs reconciliation. Choose a date after the latest settlement/valuation history. Reverse an active end-of-day valuation or use a later date before the next payment.")</p>
+<a asp-page="/ExchangeRates/Index">@Model.Text("Master kurs", "Exchange rates")</a></details></section>
+}
+else if(doc is not null)
+{
+<section class="content-card form-section"><div class="section-heading"><h2>@doc.Header.Number</h2><span class="status-pill">@Model.Label(doc.Header.Status)</span></div>
+<p>@doc.Header.Branch · @doc.Header.Date.ToString("yyyy-MM-dd") · @doc.Header.Currency → @doc.Header.BaseCurrency · @doc.Header.Rate.ToString("N2") · r@(doc.Header.RateRevision)</p>
+<ol class="process-steps"><li>@Model.Text("Pratinjau", "Preview")</li><li>Draft</li><li>Approval</li><li>@Model.Text("Posting", "Posting")</li><li>@Model.Text("Rekonsiliasi / reversal", "Reconciliation / reversal")</li></ol>
+<p>@Model.Text("Dampak: nilai tercatat AR/AP dan laba/rugi kurs berubah setelah posting. Nominal valuta asing dan kas tidak berubah.","Impact: AR/AP carrying value and FX profit/loss change after posting. Foreign nominal balances and cash are unchanged.")</p>
+@if(doc.Header.JournalId.HasValue){<a asp-page="/GeneralJournals/Overview" asp-route-id="@doc.Header.JournalId" class="btn btn-primary">@Model.Text("Lanjutkan / lihat jurnal", "Continue / view journal")</a>}
+else if(Model.CanGenerate&&doc.Lines.Any(x=>x.BaseDelta!=0)){
+<form method="post" asp-page-handler="Generate"><input name="BaseVersion" type="hidden" value="@doc.Header.Version"/><input name="RequestId" type="hidden" value="@Guid.NewGuid()"/><button type="submit" class="btn btn-primary">@Model.Text("Buat Draft jurnal revaluasi", "Generate revaluation journal Draft")</button></form>
+}else{<p>@Model.Text("Tidak ada selisih kurs untuk diposting pada snapshot ini.","There is no exchange adjustment to post in this snapshot.")</p>}
+<p>@Model.Text("Finance: demo.user05. Jurnal menampilkan approver yang ditugaskan di Approval Inbox. Snapshot diperiksa lagi saat posting; buat preview baru jika saldo atau kurs berubah.","Finance: demo.user05. The journal identifies its assigned Approval Inbox account. Posting rechecks the snapshot; create a new preview if balances or rates change.")</p>
+@if(doc.Header.ReversalJournalId.HasValue){<a asp-page="/GeneralJournals/Overview" asp-route-id="@doc.Header.ReversalJournalId" class="btn btn-outline">@Model.Text("Jurnal pembalik", "Reversal journal")</a>}
+else if(Model.CanReverse&&doc.Header.Status=="Posted"){
+<details><summary>Advanced · @Model.Text("Reversal bertanggal", "Dated reversal")</summary><form method="post" asp-page-handler="Reverse" class="form-grid">
+<input name="BaseVersion" type="hidden" value="@doc.Header.Version"/><input name="RequestId" type="hidden" value="@Guid.NewGuid()"/>
+<div class="field-group"><label asp-for="ReversalDate">@Model.Text("Tanggal koreksi", "Correction date")</label><input asp-for="ReversalDate" type="date" min="@doc.Header.Date.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required/></div>
+<div class="field-group"><label asp-for="Reason">@Model.Text("Alasan", "Reason")</label><input asp-for="Reason" minlength="8" maxlength="500" class="form-control" required/></div>
+<p>@Model.Text("Reversal memerlukan exposure yang sudah dipulihkan. Balikkan settlement dan valuasi berikutnya lebih dahulu.","Reversal requires restored exposure. Reverse dependent settlements and later valuations first.")</p><button type="submit" class="btn btn-outline">@Model.Text("Proses reversal", "Process reversal")</button></form></details>
+}</section>
+<section class="content-card table-card"><h2>@Model.Text("Snapshot open item", "Open-item snapshot")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Source", "Source")</th><th>@Model.Text("Partner", "Partner")</th><th>AR/AP</th><th>@doc.Header.Currency</th><th>@Model.Text("Nilai sebelum", "Carrying before")</th><th>@Model.Text("Nilai akhir", "Translated base")</th><th>@Model.Text("Selisih", "Adjustment")</th></tr></thead><tbody>
+@foreach(var line in doc.Lines){<tr><td><a asp-page="/GeneralJournals/Overview" asp-route-id="@line.SourceJournalId">@line.SourceNumber</a></td><td>@line.BusinessPartner</td><td>@line.Side</td><td>@line.ForeignOutstanding.ToString("N2")</td><td>@line.BaseCarrying.ToString("N2")</td><td>@line.TranslatedBase.ToString("N2")</td><td>@line.BaseDelta.ToString("N2")</td></tr>}
+</tbody></table></div><p>@Model.Text("Nilai dasar memakai", "Base amounts use") @doc.Header.BaseCurrency.</p></section>
+}
+else if(opening is not null)
+{
+<section id="opening-correction" class="content-card form-section"><h2>@opening.Number · @opening.Side</h2><p>@opening.Branch · @opening.BusinessPartner</p>
+<p>@opening.Date.ToString("yyyy-MM-dd") · @opening.ForeignAmount.ToString("N2") @opening.Currency × @opening.Rate.ToString("N2") = @opening.OriginalBase.ToString("N2") @opening.BaseCurrency</p>
+<span class="status-pill">@Model.Label(opening.JournalStatus)</span><a asp-page="/GeneralJournals/Overview" asp-route-id="@opening.JournalId" class="btn btn-primary">@Model.Text("Lanjutkan / lihat jurnal", "Continue / view journal")</a>
+<p>@Model.Text("Saldo nominal dan nilai dasar berasal dari source ini. Approval dan posting jurnal dilakukan oleh akun/peran yang ditampilkan pada jurnal.","Nominal exposure and its original base carrying value come from this source. Journal approval and posting use the accounts/roles identified on the journal.")</p>
+@if(opening.ReversalJournalId.HasValue)
+{
+    <a asp-page="/GeneralJournals/Overview" asp-route-id="@opening.ReversalJournalId">@Model.Text("Jurnal pembalik", "Reversal journal")</a>
+    @if (Model.CanConfigure)
+    {
+        <a asp-page="/Finance/FxValuations" asp-route-createOpening="true" asp-route-branchId="@opening.BranchId"
+           asp-route-replaceOpeningId="@opening.Id" class="btn btn-outline">@Model.Text("Catat saldo pengganti", "Enter replacement opening")</a>
+    }
+}
+else if(Model.CanConfigure&&Model.CanReverse&&opening.JournalStatus=="Posted"){
+<details open><summary>@Model.Text("Koreksi saldo awal", "Opening correction")</summary><form method="post" asp-page-handler="ReverseOpening" class="form-grid">
+<input name="OpeningId" type="hidden" value="@opening.Id"/><input name="BaseVersion" type="hidden" value="@opening.Version"/><input name="RequestId" type="hidden" value="@Guid.NewGuid()"/>
+<div class="field-group"><label asp-for="ReversalDate">@Model.Text("Tanggal koreksi", "Correction date")</label><input asp-for="ReversalDate" type="date" class="form-control" min="@opening.Date.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" required/></div>
+<div class="field-group"><label asp-for="Reason">@Model.Text("Alasan", "Reason")</label><input asp-for="Reason" class="form-control" minlength="8" maxlength="500" required/></div>
+<p>@Model.Text("Selesaikan reversal settlement/valuasi terlebih dahulu. Histori tetap tersedia berdasarkan tanggal.","Reverse dependent settlements/valuations first. Historical balances remain available by date.")</p><button type="submit" class="btn btn-outline">@Model.Text("Buat koreksi saldo awal", "Create opening correction")</button></form></details>
+}</section>
+}
+else
+{
+<section class="content-card form-section"><h2>@Model.Text("Mulai dari contoh", "Start with an example")</h2>
+<p>@Model.Text("1. Buka source Draft → submit, approve melalui Inbox, lalu post. 2. Pilih kurs pada tanggal berikutnya dan buat preview. 3. Lanjutkan jurnal revaluasi, lalu periksa rekonsiliasi AR/AP dan buku besar.","1. Open a source Draft → submit, approve through the Inbox, then post. 2. Select the next dated rate and create a preview. 3. Continue the valuation journal, then check AR/AP reconciliation and the ledger.")</p>
+<p>@Model.Text("Source contoh belum diposting otomatis. Administrator mengelola saldo awal dan mapping akun; Finance menjalankan proses jurnal dan revaluasi.","Example sources are not posted automatically. Administrators manage openings and account mappings; Finance runs journal and valuation operations.")</p>
+@foreach(var row in Model.Openings){<a asp-page="/Finance/FxValuations" asp-route-openingId="@row.Id" class="btn btn-outline">@row.Number · @row.Side · @row.Currency · @Model.Label(row.JournalStatus)</a>}
+</section>
+<section class="content-card table-card"><h2>@Model.Text("Histori preview dan jurnal", "Preview and journal history")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Dokumen", "Document")</th><th>@Model.Text("Cabang", "Branch")</th><th>@Model.Text("Tanggal", "Date")</th><th>@Model.Text("Kurs", "Rate")</th><th>Status</th></tr></thead><tbody>
+@foreach(var row in Model.Items){<tr><td><a asp-page="/Finance/FxValuations" asp-route-id="@row.Id">@row.Number</a></td><td>@row.Branch</td><td>@row.Date.ToString("yyyy-MM-dd")</td><td>@row.Currency → @row.BaseCurrency · @row.Rate.ToString("N2") · r@(row.RateRevision)</td><td>@Model.Label(row.Status)</td></tr>}
+</tbody></table></div></section>
+@if(Model.CanConfigure){<details class="content-card form-section"><summary>Advanced · @Model.Text("Administrator", "Administrator")</summary><a asp-page="/Finance/FxValuations" asp-route-createOpening="true" class="btn btn-outline">@Model.Text("Source saldo awal baru", "New opening source")</a><a asp-page="/Finance/FxValuations" asp-route-configure="true" asp-route-branchId="@Model.BranchId" class="btn btn-outline">@Model.Text("Mapping akun company", "Company account mapping")</a></details>}
+}
+@section Scripts{
+<script>
+(()=>{const form=document.querySelector('[data-fx-entry]');if(!form)return;const rates=form.querySelector('#RateId'),currency=form.querySelector('#CurrencyId'),date=form.querySelector('#Date');rates.addEventListener('change',()=>{const option=rates.selectedOptions[0];currency.value=option?.dataset.currency||'';if(option?.dataset.date)date.value=option.dataset.date;});})();
+</script>
+}

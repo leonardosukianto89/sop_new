@@ -1,0 +1,51 @@
+@page
+@model SOP.Pages.Presence.DailyCheckInModel
+@using SOPDB.Presence
+@{
+    ViewData["Title"] = "Daily Check In";
+    var checkIn = Model.Today is null;
+}
+
+<div class="page-heading page-heading-row">
+    <h1>Daily Check In</h1>
+    <a asp-page="/Help/Guide" asp-route-id="daily-check-in" class="btn btn-outline">Panduan absensi</a>
+</div>
+<section class="content-card form-card">
+    @if (Model.Workspace is not { } workspace)
+    {
+        <p>Pilih company yang tersedia di pemilih workspace untuk melakukan absensi.</p>
+    }
+    else
+    {
+        <h2>@workspace.Company.DisplayName</h2>
+        <p>@workspace.Today.ToString("dd/MM/yyyy") (@workspace.Zone.Id)</p>
+        @if (Model.Today is { } today)
+        {
+            <p>Check in <strong>@PresenceService.FormatTime(today.CheckInUtc, today.Timezone)</strong></p>
+            <p>Check out terakhir <strong>@PresenceService.FormatTime(today.CheckOutUtc, today.Timezone)</strong></p>
+        }
+        else
+        {
+            <p>Ambil foto dan izinkan akses lokasi untuk menyimpan absensi.</p>
+        }
+
+        <form method="post" enctype="multipart/form-data" asp-page-handler="@(checkIn ? "CheckIn" : "CheckOut")"
+              data-presence-capture data-check-in="@(checkIn ? "true" : "false")">
+            <input type="hidden" name="companyId" value="@workspace.Company.Id" />
+            <input type="hidden" name="date" value="@workspace.Today.ToString("yyyy-MM-dd")" />
+            <video autoplay playsinline muted hidden width="360" class="presence-preview" aria-label="Pratinjau kamera"></video>
+            <img hidden width="360" class="presence-preview" alt="Pratinjau foto absensi" />
+            <div>
+                <button type="button" data-camera class="btn btn-outline">Buka Kamera</button>
+                <button type="button" data-photo hidden class="btn btn-outline">Ambil Foto</button>
+            </div>
+            <p data-capture-status role="status" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary" disabled>@(checkIn ? "Check In" : "Check Out")</button>
+            <noscript>Aktifkan JavaScript untuk menggunakan kamera dan GPS.</noscript>
+        </form>
+    }
+</section>
+
+@section Scripts {
+    <script src="~/js/presence.js" asp-append-version="true" defer></script>
+}

@@ -1,0 +1,102 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.ServiceAssignments.OverviewModel
+@{
+    ViewData["Title"] = Model.Item is null ? "Service Assignment" : $"Assignment #{Model.Item.SequenceNumber}";
+}
+
+@if (Model.Item is not null)
+{
+    var canEditDetails = Model.CanEdit && Model.Item.Status == ServiceAssignmentStatuses.Assigned;
+    var canChangeStatus = Model.CanEdit && !ServiceAssignmentStatuses.IsTerminal(Model.Item.Status);
+
+    <p class="muted-text">@T["Timezone"]: @Model.CompanyTimezone</p>
+
+<div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Service &gt; Case &gt; @Model.Item.CaseNumber &gt; Work Order &gt; @Model.Item.WorkOrderNumber &gt; Assignment #@Model.Item.SequenceNumber</span>
+            <h1>Service Assignment #@Model.Item.SequenceNumber</h1>
+    <transaction-organization entity="ServiceAssignment" entity-id="@Model.Id" />
+            <p>@Model.Item.TechnicianName · @Model.Item.Role · @Model.Item.Status</p>
+        </div>
+        <a asp-page="/WorkOrders/Overview" asp-route-id="@Model.Item.WorkOrderId" class="btn btn-secondary">@T["Kembali ke Work Order"]</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root>
+        <div class="action-bar">
+            <div class="action-bar-left"><span class="status-pill status-active">@Model.Item.Status</span><span>@Model.Item.Role</span></div>
+            <div class="action-bar-meta">SERVICE ASSIGNMENT - Version @Model.Item.Version</div>
+        </div>
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="SERVICE_ASSIGNMENT" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canEditDetails)
+        {
+            <dialog id="assignment-edit-dialog" class="modal-dialog" aria-labelledby="assignment-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="assignment-edit-title">@T["Edit Service Assignment"]</h2><p>@T["Assignment hanya dapat diedit sebelum technician menerima tugas."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Technician"]<select asp-for="EditTechnicianUserId" asp-items="Model.TechnicianOptions"></select></label>
+                        <label>@T["Role"]<select asp-for="EditRole" asp-items="Model.RoleOptions"></select></label>
+                        <label>@T["Instructions"]<textarea asp-for="EditInstructions" maxlength="2000" rows="4"></textarea></label>
+                        <label>@T["Scheduled Start"]<input asp-for="EditScheduledStart" type="datetime-local" /></label>
+                        <label>@T["Scheduled End"]<input asp-for="EditScheduledEnd" type="datetime-local" /></label>
+                        <div class="modal-actions"><button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button><button type="submit" class="btn btn-primary">@T["Simpan Perubahan"]</button></div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        @if (canChangeStatus)
+        {
+            <dialog id="assignment-status-dialog" class="modal-dialog" aria-labelledby="assignment-status-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="assignment-status-title">@T["Ubah Status Assignment"]</h2><p>@T["Outcome note wajib untuk Completed, Declined, atau Cancelled."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Status" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Status Berikutnya"]<select asp-for="NewStatus" asp-items="Model.StatusOptions"></select></label>
+                        <label>@T["Outcome Note"]<textarea asp-for="OutcomeNote" maxlength="2000" rows="4"></textarea></label>
+                        <div class="modal-actions"><button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button><button type="submit" class="btn btn-primary">@T["Ubah Status"]</button></div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div><h2>@T["Detail Assignment"]</h2><p>@Model.Item.Instructions</p></div>
+                <div class="table-heading-actions">
+                    @if (canEditDetails)
+                    {
+                        <button type="button" class="btn btn-primary" data-dialog-target="assignment-edit-dialog">@T["Edit"]</button>
+                    }
+                    @if (canChangeStatus)
+                    {
+                        <button type="button" class="btn btn-outline" data-dialog-target="assignment-status-dialog">@T["Ubah Status"]</button>
+                    }
+                </div>
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div><dt>@T[field.Label]</dt><dd>@if (field.Page is not null && field.Id.HasValue) { <a asp-page="@field.Page" asp-route-id="@field.Id">@field.Value</a> } else { @field.Value }</dd></div>
+                }
+            </dl>
+        </section>
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "service-assignment", recordId = Model.Item.Id })
+        <record-audit-panel resource="SERVICE_ASSIGNMENT" entity-id="@Model.Item.Id" />
+    </div>
+}

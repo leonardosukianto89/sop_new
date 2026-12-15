@@ -1,0 +1,37 @@
+@page
+@model SOP.Pages.SupplierRefunds.IndexModel
+@{ ViewData["Title"] = T["Refund Supplier"]; }
+
+<div class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+    <p>@T["Klaim selisih harga atas sisa stok dari supplier. Saldo klaim dapat dipakai untuk memotong invoice."]</p>
+</div>
+@if (Model.CanCreate)
+{
+    <div class="action-bar"><a asp-page="Create" class="btn btn-primary">@T["Buat Refund"]</a> <a asp-page="/Standalone/Create" asp-route-kind="refund" class="btn btn-outline">Buat Refund dari Invoice</a></div>
+}
+<section class="content-card table-card">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr><th>@T["Number"]</th><th>@T["Date"]</th><th>@T["Supplier"]</th><th>@T["Product"]</th>
+                    <th>@T["Total Refund"]</th><th>@T["Sisa Klaim"]</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var refund in Model.Refunds)
+                {
+                    <tr>
+                        <td><a asp-page="Overview" asp-route-id="@refund.Id">@refund.Number</a></td>
+                        <td>@refund.Date.ToString("yyyy-MM-dd")</td><td>@refund.Supplier</td><td>@refund.Product</td>
+                        <td>@refund.Currency @refund.Total.ToString("#,##0.####")</td>
+                        <td>@refund.Currency @refund.Remaining.ToString("#,##0.####")</td>
+                    </tr>
+                }
+                @if (Model.Refunds.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="empty-state">@T["Belum ada klaim refund supplier."]</div></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

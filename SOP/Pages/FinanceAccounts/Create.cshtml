@@ -1,0 +1,150 @@
+@page
+@model SOP.Pages.FinanceAccounts.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Account"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account">@T["Chart of Accounts"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Tambah"]</strong>
+        </span>
+        <h1>@T["Tambah Account"]</h1>
+        <p>@T["Account dibuat sebagai Draft. Field berikutnya tersimpan otomatis melalui socket dan activation wajib melalui approval."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <button type="submit" class="btn btn-primary">@T["Buat Draft"]</button>
+        </div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Struktur Account"]</h2>
+                <p>@T["Account Number ditentukan Administrator dan unik global."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.AccountNumber">@T["Account Number"]</label>
+                <input asp-for="Input.AccountNumber" class="form-control" />
+                <span asp-validation-for="Input.AccountNumber"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Name">@T["Nama Account"]</label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ParentAccountId">@T["Parent Account"]</label>
+                <select asp-for="Input.ParentAccountId" class="form-control">
+                    <option value="">@T["Root account"]</option>
+                    @foreach (var option in Model.ParentAccounts)
+                    {
+                        <option value="@option.Id">@option.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AccountTypeId">@T["Account Type"]</label>
+                <select asp-for="Input.AccountTypeId" class="form-control"
+                        data-account-type>
+                    @foreach (var option in Model.AccountTypes)
+                    {
+                        <option value="@option.Id"
+                                data-normal-balance="@option.NormalBalance">
+                            @option.SystemType / @option.Name
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AccountSubtypeId">@T["Account Subtype"]</label>
+                <select asp-for="Input.AccountSubtypeId" class="form-control"
+                        data-account-subtype>
+                    @foreach (var option in Model.AccountSubtypes)
+                    {
+                        <option value="@option.Id"
+                                data-account-type-id="@option.AccountTypeId">
+                            @option.Name / @option.SystemBehaviorKey
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>@T["Normal Balance"]</label>
+                <input class="form-control" value="Derived dari Account Type"
+                       data-normal-balance disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CurrencyId">@T["Fixed Currency"]</label>
+                <select asp-for="Input.CurrencyId" class="form-control">
+                    <option value="">@T["Base / Multi-currency"]</option>
+                    @foreach (var option in Model.Currencies)
+                    {
+                        <option value="@option.Id">@option.Label</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.SystemAccountKey">@T["System Account Key"]</label>
+                <input asp-for="Input.SystemAccountKey" class="form-control" />
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label><input asp-for="Input.IsPostable" /> @T["Posting account"]</label>
+                <label><input asp-for="Input.IsControlAccount" /> @T["Control account"]</label>
+                <label><input asp-for="Input.AllowManualJournal" /> @T["Izinkan manual journal"]</label>
+                <label><input asp-for="Input.RequiresReconciliation" /> @T["Wajib reconciliation"]</label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote"
+                          class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const type = document.querySelector("[data-account-type]");
+            const subtype = document.querySelector("[data-account-subtype]");
+            const balance = document.querySelector("input[data-normal-balance]");
+            if (!type || !subtype) return;
+            const sync = () => {
+                const typeId = type.value.toLowerCase();
+                const options = [...subtype.options];
+                options.forEach(option => {
+                    option.disabled =
+                        option.dataset.accountTypeId?.toLowerCase() !== typeId;
+                });
+                if (subtype.selectedOptions[0]?.disabled) {
+                    subtype.value =
+                        options.find(option => !option.disabled)?.value || "";
+                }
+                if (balance) {
+                    balance.value =
+                        type.selectedOptions[0]?.dataset.normalBalance || "";
+                }
+            };
+            type.addEventListener("change", sync);
+            sync();
+        })();
+    </script>
+}

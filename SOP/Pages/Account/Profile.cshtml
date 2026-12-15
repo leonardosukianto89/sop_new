@@ -1,0 +1,74 @@
+@page
+@model SOP.Pages.Account.ProfileModel
+@{
+    ViewData["Title"] = T["Profil"];
+}
+
+<div class="page-header">
+    <div>
+        <span class="eyebrow">@T["Akun saya"]</span>
+        <h1>@T["Profil & keamanan"]</h1>
+        <p>@T["Ubah credential akun Anda sendiri. Perubahan akan mencabut sesi lama melalui security stamp."]</p>
+    </div>
+</div>
+
+<p><a asp-page="/Account/Preferences" asp-fragment="workspace-preferences" class="btn btn-outline">@T["Company dan cabang aktif"]</a></p>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2>@Model.FullName</h2>
+            <p>@Model.Email</p>
+        </div>
+    </div>
+
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="field-group">
+            <label asp-for="Input.CurrentPassword">@T["Password saat ini"]</label>
+            <input asp-for="Input.CurrentPassword" class="form-control" autocomplete="current-password" />
+            <span asp-validation-for="Input.CurrentPassword" class="field-error"></span>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.NewPassword">@T["Password baru"]</label>
+            <input asp-for="Input.NewPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Input.NewPassword" class="field-error"></span>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.ConfirmPassword">@T["Konfirmasi password baru"]</label>
+            <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <span asp-validation-for="Input.ConfirmPassword" class="field-error"></span>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@T["Ubah password"]</button>
+        </div>
+    </form>
+</section>
+
+<section class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2>Google SSO</h2>
+            @if (Model.GoogleLinked)
+            {
+                <p>Terhubung sebagai @Model.GoogleEmail. Identity ini dapat dipakai untuk login.</p>
+            }
+            else
+            {
+                <p>@T["Tautkan Google identity terverifikasi dengan email canonical yang sama."]</p>
+            }
+        </div>
+        @if (!Model.GoogleLinked)
+        {
+            <form method="post" asp-page-handler="LinkGoogle">
+                <button type="submit" class="btn btn-outline" disabled="@(!Model.GoogleEnabled)">
+                    @(Model.GoogleEnabled ? "Tautkan Google" : "Google belum dikonfigurasi")
+                </button>
+            </form>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

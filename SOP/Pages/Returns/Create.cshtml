@@ -1,0 +1,17 @@
+@page
+@model SOP.Pages.Returns.CreateModel
+@{ ViewData["Title"] = T["Tambah Retur"]; }
+<div class="page-heading"><h1>@T["Tambah Retur"] · @T[Model.Direction == "Sales" ? "Retur Penjualan" : "Retur Pembelian"]</h1></div>
+<form method="get" class="content-card form-section"><input type="hidden" asp-for="Direction" /><label>@T["Source Invoice"]<select asp-for="SourceInvoiceId" asp-items="Model.Invoices"><option value="">—</option></select></label><button class="btn btn-outline">@T["Show"]</button></form>
+@if (Model.SourceInvoiceId != Guid.Empty)
+{
+<form method="post" class="master-form"><input type="hidden" asp-for="Direction" /><input type="hidden" asp-for="SourceInvoiceId" /><div asp-validation-summary="All" class="validation-summary"></div>
+<section class="content-card form-section"><div class="form-grid"><label>@T["Date"]<input asp-for="Date" type="date" required /></label><label>@T["Warehouse"]<select asp-for="WarehouseId" asp-items="Model.Warehouses" required><option value="">—</option></select></label><label>@T["Reason"]<input asp-for="Reason" maxlength="500" required /></label><label>@T["Reference"]<input asp-for="ReferenceNumber" maxlength="100" /></label><label>@T["Delivery Note"]<input asp-for="DeliveryNoteNumber" maxlength="100" /></label><label>@T["Note"]<textarea asp-for="Note" maxlength="1000"></textarea></label></div></section>
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Product"]</th><th>@T["Remaining"]</th><th>@T["Return Quantity"]</th><th>@T["Serial / IMEI"]</th><th>@T["Item Condition"]</th><th>@T["Note"]</th></tr></thead><tbody>
+@for (var i = 0; i < Model.Lines.Count; i++)
+{
+var line = Model.Lines[i];
+<tr><td>@Model.Labels.GetValueOrDefault(line.Id)<input type="hidden" asp-for="Lines[i].Id" /></td><td>@Model.Maximums.GetValueOrDefault(line.Id)</td><td><input asp-for="Lines[i].Quantity" type="number" min="0" step="0.000001" /></td><td><select asp-for="Lines[i].SerialIds" asp-items="Model.Units.GetValueOrDefault(line.Id)" multiple size="3"></select></td><td><select asp-for="Lines[i].ConditionId" asp-items="Model.Conditions"><option value="">—</option></select></td><td><input asp-for="Lines[i].Note" maxlength="500" /></td></tr>
+}
+</tbody></table></div><button type="submit" class="btn btn-primary">@T["Save Draft"]</button></section></form>
+}

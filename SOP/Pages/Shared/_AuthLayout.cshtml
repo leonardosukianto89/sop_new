@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@T[ViewData["Title"]?.ToString() ?? "SOP ERP"] · SOP ERP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <section class="auth-visual">
+            <div class="brand-lockup brand-lockup-light">
+                <span class="brand-mark">S</span>
+                <span>SOP ERP</span>
+            </div>
+            <div class="auth-visual-copy">
+                <span class="visual-kicker">@T["Satu ruang kerja, satu sumber data"]</span>
+                <h2>@T["Operasional perusahaan lebih terarah dan terukur."]</h2>
+                <p>@T["Kelola organisasi, akses pengguna, dan konfigurasi ERP dengan kontrol yang jelas."]</p>
+            </div>
+            <div class="auth-metric-card">
+                <div><strong>100+</strong><span>@T["concurrent users"]</span></div>
+                <div><strong>24/7</strong><span>@T["audit trail"]</span></div>
+                <div><strong>1</strong><span>@T["company database"]</span></div>
+            </div>
+        </section>
+        <section class="auth-panel">
+            <div class="auth-card">
+                <div class="mobile-brand brand-lockup">
+                    <span class="brand-mark">S</span>
+                    <span>SOP ERP</span>
+                </div>
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="flash flash-success">@SOP.Localization.UiText.Message(success)</div>
+                }
+                <partial name="_LanguageSwitcher" />
+                @RenderBody()
+            </div>
+            <footer class="auth-footer">© @DateTime.Now.Year SOP ERP · Indonesia</footer>
+        </section>
+    </main>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_UiClientMessages" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

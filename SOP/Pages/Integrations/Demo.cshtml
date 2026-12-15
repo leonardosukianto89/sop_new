@@ -1,0 +1,71 @@
+@page
+@model SOP.Pages.Integrations.DemoModel
+@{
+    ViewData["Title"] = T["Local integration demo"];
+}
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Integration API"]</span><h1>@T["Local integration demo"]</h1>
+        <p>@T["Open a source document → inspect its event → inspect delivery and the receiver receipt."]</p></div>
+    <a asp-page="/Integrations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+<section class="content-card form-section">
+    <h2>@T["Run the example"]</h2>
+    <p>@T["Administrator prepares the examples once. Operational users continue using normal document actions with their assigned roles. Preparation links historical events to committed audit snapshots; it does not post business transactions."]</p>
+    <p>@T["Local endpoints run inside this application. Successful delivery produces a persisted receipt. A transient example fails twice before recovery. The DeadLetter example requires"] <strong>@T["Retry Manual"]</strong> @T["on its event overview; previous attempts remain visible."]</p>
+    @if (!Model.Enabled)
+    {
+        <p role="status">@T["Local demo mode is disabled. The deployment administrator must enable IntegrationApi:LocalDemo:Enabled."]</p>
+    }
+    else if (Model.NeedsPreparation)
+    {
+        <form method="post" asp-page-handler="Prepare"><button class="btn btn-primary" type="submit">@T["Prepare local examples"]</button></form>
+    }
+    else if (Model.QueuedEvents > 0)
+    {
+        <form method="post" asp-page-handler="Process"><button class="btn btn-primary" type="submit">@T["Process available events"]</button></form>
+        <p>@T["Background processing uses the same delivery rules. Refresh this page to see its progress."]</p>
+    }
+    else if (Model.DeadLetterEventId.HasValue)
+    {
+        <p>@T["A delivery requires attention. Inspect its error, resolve the cause, then retry."]</p>
+        <a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@Model.DeadLetterEventId" class="btn btn-primary">@T["Inspect delivery and retry"]</a>
+    }
+    else
+    {
+        <p>@T["All available events have been delivered. Open a business flow to create another event."]</p>
+        <a asp-page="/Index" class="btn btn-primary">@T["Choose a business flow"]</a>
+    }
+</section>
+<section class="content-card table-card">
+    <div class="table-card-heading"><h2>@T["Events and source documents"]</h2><span>@T["Latest 50 events"]</span></div>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Event"]</th><th>@T["Source"]</th><th>@T["Status"]</th><th>@T["Delivery attempts"]</th><th>@T["Receiver receipts"]</th><th>@T["Next step"]</th></tr></thead><tbody>
+    @foreach (var row in Model.Events)
+    {
+        <tr><td><a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@row.Event.Id">@row.Event.EventType</a></td>
+            <td>@if (row.SourceUrl is not null) { <a href="@row.SourceUrl">@row.Event.AggregateResource · v@(row.Event.AggregateVersion)</a> }
+                else { <span>@row.Event.AggregateResource · v@(row.Event.AggregateVersion)</span> }
+                <small>@(row.SourceVerified ? "Verified against committed source audit" : row.SourceNote)</small></td>
+            <td>@row.Event.Status</td><td>@row.Attempts</td><td>@row.Receipts</td>
+            <td>@if (row.Event.Status == "DeadLetter") { <a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@row.Event.Id">@T["Inspect error and retry"]</a> }
+                else { <span>@T[row.Event.Status == "Published" ? "Inspect receipt below" : "Wait for the next available attempt"]</span> }</td></tr>
+    }
+    </tbody></table></div>
+    <p>@T["Event versions describe the audited transition. A source document may already have progressed to a newer version."]</p>
+</section>
+<section class="content-card form-section">
+    <h2>@T["Local receiver receipts"]</h2>
+    <p>@T["One receipt per subscription and event. Repeated delivery acknowledges the same receipt and does not repeat its effect."]</p>
+    @foreach (var row in Model.Receipts)
+    {
+        <details><summary>@row.Subscription · @row.Receipt.EventId · @row.Receipt.ReceivedAt.ToString("yyyy-MM-dd HH:mm:ss") UTC</summary>
+            <p>Receipt @row.Receipt.Id · SHA256 @row.Receipt.BodySha256</p><pre>@row.Receipt.BodyMaskedJson</pre></details>
+    }
+</section>
+<section class="content-card form-section"><details><summary>@T["Advanced · retained legacy fixture history"]</summary>
+    <p>@T["The original demo-event fixtures and their HTTP status examples were synthetic seed records. They are retained for traceability and do not prove real delivery. Follow the replacement event to inspect an audited source and a local receiver receipt."]</p>
+    @foreach (var row in Model.Legacy)
+    {
+        <p><a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@row.Id">@row.EventId</a> · @row.Status · @row.SupersessionReason
+            @if (row.SupersededById.HasValue) { <a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@row.SupersededById">@T["Replacement event"]</a> }</p>
+    }
+</details></section>

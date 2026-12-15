@@ -1,0 +1,32 @@
+@using System.Text.Json.Nodes
+@model SOPDB.Configuration.RuntimeFieldPanel
+@{ var sections = new HashSet<string>(); }
+<div class="runtime-form-grid form-span-2" data-form-version="@Model.LayoutVersion">
+@foreach (var field in Model.Fields)
+{
+    var elementId = field.Key.StartsWith("custom.") ? "Custom_" + field.Key[7..] : "Input_" + field.Key[0].ToString().ToUpperInvariant() + field.Key[1..];
+    var selected = field.Multiple && field.Value?.StartsWith('[') == true
+        ? JsonNode.Parse(field.Value)!.AsArray().Select(x => x?.ToString() ?? "").ToHashSet()
+        : new HashSet<string> { field.Value ?? "" };
+    if (field.Section is not null && sections.Add(field.Section)) { <h3 class="runtime-form-section">@field.Section</h3> }
+    <div class="field-group runtime-form-field" style="--runtime-span:@Math.Clamp(field.Width,1,12);--runtime-tablet-span:@Math.Clamp(field.TabletWidth,1,12)" data-runtime-key="@field.Key">
+        <label for="@elementId">@T[field.Label] @if(field.Required && Model.Context != "View") { <b>*</b> }</label>
+        @if (Model.Context == "View" || field.Masked)
+        {
+            var display = field.Masked ? field.Value : field.Type == "Boolean" ? field.Value == "true" ? T["Yes"].Value : field.Value == "false" ? T["No"].Value : "—"
+                : field.Options.Count > 0 ? string.Join(", ", field.Options.Where(x => selected.Contains(x.Value)).Select(x => T[x.Label].Value)) : field.Value;
+            <span class="runtime-field-value">@(string.IsNullOrEmpty(display) ? "—" : display)</span>
+        }
+        @if(Model.Context != "View")
+        {
+            if(field.Masked && !field.ReadOnly)
+            {
+                <button type="button" class="btn btn-outline" data-replace-masked-field>@T["Change value"]</button>
+                <div data-masked-field-editor hidden><partial name="_RuntimeFieldControl" model="field with { Value = null, ReadOnly = true }" /></div>
+            }
+            else if(!field.Masked) { <partial name="_RuntimeFieldControl" model="field" /> }
+        }
+        @Html.ValidationMessage(field.Name, null, new { @class = "field-error" })
+    </div>
+}
+</div>

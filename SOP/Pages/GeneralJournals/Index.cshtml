@@ -1,0 +1,98 @@
+@page
+@model SOP.Pages.GeneralJournals.IndexModel
+@{
+    ViewData["Title"] = T["General Journal"];
+    var canCreate = await Model.CanCreateAsync();
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Finance > General Journal"]</span>
+        <h1>@T["General Journal"]</h1>
+        <p>@T["Jurnal manual dengan lifecycle Draft, Approval, Posting, dan Reversal."]</p>
+    </div>
+    @if (canCreate)
+    {
+        <a asp-page="/GeneralJournals/Create" class="btn btn-primary">@T["＋ Tambah General Journal"]</a>
+    }
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="@Model.PageSize">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Daftar General Journal"]</h2>
+            <p>@T["Filter dan urutkan journal berdasarkan nomor, branch, periode, status, atau deskripsi."]</p>
+        </div>
+        <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span>
+    </div>
+    <div class="table-filter-bar">
+        <div class="search-input">
+            <span>⌕</span>
+            <input type="search" data-list-filter placeholder="@T["Filter nomor, branch, periode, status, deskripsi"]" />
+        </div>
+    </div>
+    <bulk-delete-toolbar kind="general-journal" form-id="bulk-delete-general-journal"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <bulk-delete-header kind="general-journal" form-id="bulk-delete-general-journal" />
+                    <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="1">@T["Branch"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="2">@T["Periode"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="3">@T["Tanggal Posting"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="4">@T["Status"] <span></span></button></th>
+                    <th class="text-right">@T["Debit"]</th>
+                    <th class="text-right">@T["Credit"]</th>
+                    <th>@T["Deskripsi"]</th>
+                    <th class="action-cell">@T["Aksi"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-list-empty hidden>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <strong>@T["Data tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau tambahkan journal baru."]</span>
+                        </div>
+                    </td>
+                </tr>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-list-row>
+                        <record-delete-cell kind="general-journal" record-id="@item.Id"
+                                            form-id="bulk-delete-general-journal"
+                                            return-url="@($"{Request.Path}{Request.QueryString}")" />
+                        <td>
+                            <a asp-page="/GeneralJournals/Overview" asp-route-id="@item.Id"
+                               class="master-code-link">
+                                <code class="inline-code">@item.Number</code>
+                            </a>
+                        </td>
+                        <td>@item.Branch</td>
+                        <td>@item.Period</td>
+                        <td>@item.PostingDate.ToString("dd/MM/yyyy")</td>
+                        <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                        <td class="text-right">@item.TotalDebit.ToString("N2")</td>
+                        <td class="text-right">@item.TotalCredit.ToString("N2")</td>
+                        <td>@item.Description</td>
+                        <td class="action-cell">
+                            <record-actions kind="general-journal" record-id="@item.Id" show-delete="false"
+                                            edit-page="/GeneralJournals/Overview"
+                                            return-url="@($"{Request.Path}{Request.QueryString}")" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar">
+        <span data-list-range></span>
+        <div>
+            <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+            <span data-list-pages></span>
+            <button type="button" data-list-next>@T["Berikutnya"]</button>
+        </div>
+    </nav>
+</section>

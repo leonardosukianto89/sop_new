@@ -1,0 +1,63 @@
+@page "/Setup"
+@model SOP.Pages.Setup.IndexModel
+@using SOPMODEL.Setup
+@{
+    ViewData["Title"] = T["Setup Awal"];
+}
+
+<div class="page-heading setup-heading">
+    <div>
+        <span class="breadcrumb">@T["Setup / Database Baru"]</span>
+        <h1>@T["Setup awal ERP"]</h1>
+        <p>@T["Database ini terlihat baru. Tentukan apakah workspace ini dipakai untuk demo atau production sebelum masuk ke dashboard."]</p>
+    </div>
+</div>
+
+<section class="content-card setup-wizard-card">
+    <div class="setup-wizard-intro">
+        <span class="eyebrow">@T["Keputusan pertama"]</span>
+        <h2>@T["Pilih mode database"]</h2>
+        <p>
+            @T["Mode ini hanya mengatur bootstrap data awal. Struktur role, admin, company default, setting dasar, dan konfigurasi sistem tetap disiapkan sebagai fondasi."]
+        </p>
+    </div>
+
+    <form method="post" class="setup-wizard-form">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <div class="setup-choice-grid" role="radiogroup" aria-label="@T["Mode setup"]">
+            <label class="setup-choice-card">
+                <input asp-for="Input.Mode" type="radio" value="@SetupWizardModes.Production" />
+                <span class="setup-choice-icon">&#9670;</span>
+                <strong>@T["Production / kosong"]</strong>
+                <small>
+                    @T["Tidak membuat master/transaksi demo. Cocok untuk database pelanggan yang akan langsung diisi data asli."]
+                </small>
+            </label>
+
+            <label class="setup-choice-card demo">
+                <input asp-for="Input.Mode" type="radio" value="@SetupWizardModes.Demo" />
+                <span class="setup-choice-icon">&#10022;</span>
+                <strong>@T["Demo otomatis"]</strong>
+                <small>
+                    @T["Sistem akan mengisi master data, transaksi, dan detail transaksi demo sesuai dokumentasi agar bisa langsung dites."]
+                </small>
+            </label>
+        </div>
+        <span asp-validation-for="Input.Mode" class="field-error"></span>
+
+        <div class="setup-warning">
+            <strong>@T["Catatan:"]</strong>
+            @T["Jika memilih Demo, data contoh akan dibuat otomatis dan idempotent. Gunakan Production bila database ini akan menjadi data kerja asli."]
+        </div>
+
+        <div class="setup-actions">
+            <button type="submit" class="btn btn-primary">@T["Selesaikan setup"]</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

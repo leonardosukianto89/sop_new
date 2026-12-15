@@ -1,0 +1,128 @@
+@page
+@model SOP.Pages.IndexModel
+@using SOPDB.Security
+@inject IPermissionChecker PermissionChecker
+@{
+    ViewData["Title"] = T["Dashboard"];
+    var canCreateUser = await PermissionChecker.HasPermissionAsync(User, PermissionResources.User, PermissionActions.Create);
+    var canEditCompany = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Company, PermissionActions.Edit);
+    var canEditRole = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Role, PermissionActions.Edit);
+}
+
+<div class="page-heading dashboard-heading">
+    <div>
+        <span class="breadcrumb">@T["Workspace / Dashboard"]</span>
+        <h1>@T["Welcome, {0}", Model.FirstName]</h1>
+        <p>@T["Ringkasan fondasi operasional dan akses perusahaan hari ini."]</p>
+    </div>
+    <div class="heading-date">
+        <span>@Model.Today.ToString("dddd", System.Globalization.CultureInfo.CurrentUICulture)</span>
+        <strong>@Model.Today.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture)</strong>
+    </div>
+</div>
+
+<section class="hero-status-card">
+    <div>
+        <span class="eyebrow eyebrow-light">@T["Fondasi ERP aktif"]</span>
+        <h2>@Model.CompanyName</h2>
+        <p>@T["Database single-tenant siap digunakan dengan kontrol user, role, dan konfigurasi terpusat."]</p>
+    </div>
+    <div class="hero-status-meta">
+        <span class="status-pill status-live"><i></i> @T["Sistem berjalan normal"]</span>
+        <small>@T["Timezone {0} · {1}", Model.Timezone, Model.Currency]</small>
+    </div>
+</section>
+
+<section class="demo-scenarios" aria-label="@T["Business flows"]">
+    <div class="card-heading"><div><h2>@T["Business flows"]</h2><p>@T["Pilih alur, buka contoh, lalu lanjutkan langkah berikutnya dengan akun sesuai peran."]</p></div></div>
+    @foreach (var scenario in Model.Scenarios)
+    {
+        <article class="content-card demo-scenario" id="flow-@scenario.Code">
+            <h3>@T[scenario.Title]</h3><p>@T[scenario.Description]</p>
+            <ol class="demo-steps">
+                @foreach (var step in scenario.Steps)
+                {
+                    <li><a href="@step.Url">@T[step.Name]</a><small>@T[step.Role]</small><span>@T[step.Effect]</span></li>
+                }
+            </ol>
+            @if (scenario.Examples.Count > 0)
+            {
+                <div class="demo-examples"><strong>@T["Existing examples"]</strong>
+                    @foreach (var example in scenario.Examples) { <a href="@example.Url">@example.Number <span>@T[example.Status]</span></a> }
+                </div>
+            }
+            <details><summary>@T["Advanced"]</summary><ul>@foreach (var item in scenario.AdditionalCases) { <li>@T[item]</li> }</ul></details>
+            @if(scenario.Code=="finance"&&scenario.Steps.Any(x=>x.Resource=="GENERAL_JOURNAL"))
+            {
+                <div class="button-row"><a asp-page="/Finance/Budgets">@T["Budgets and commitments"]</a><a asp-page="/Finance/JournalSchedules">@T["Recurring and accrual journals"]</a><a asp-page="/Finance/FxValuations">@T["FX revaluation"]</a></div>
+            }
+        </article>
+    }
+</section>
+<section class="metric-grid" aria-label="@T["Ringkasan data"]">
+    <a asp-page="/MasterData/Index" asp-route-type="company" class="metric-card">
+        <span class="metric-icon metric-blue">▦</span>
+        <div><span>@T["Company"]</span><strong>@Model.CompanyCount</strong><small>@T["Satu database aktif"]</small></div>
+        <span class="metric-arrow">→</span>
+    </a>
+    <a asp-page="/Users/Index" class="metric-card">
+        <span class="metric-icon metric-green">◎</span>
+        <div><span>@T["Active users"]</span><strong>@Model.ActiveUserCount</strong><small>@T["{0} invitations pending", Model.InvitedUserCount]</small></div>
+        <span class="metric-arrow">→</span>
+    </a>
+    <a asp-page="/Roles/Index" class="metric-card">
+        <span class="metric-icon metric-violet">◇</span>
+        <div><span>@T["Role tersedia"]</span><strong>@Model.RoleCount</strong><small>@T["Permission terkontrol"]</small></div>
+        <span class="metric-arrow">→</span>
+    </a>
+    <a asp-page="/Settings/Index" class="metric-card">
+        <span class="metric-icon metric-amber">⚙</span>
+        <div><span>@T["Active settings"]</span><strong>@Model.SettingCount</strong><small>@T["{0} critical settings", Model.CriticalSettingCount]</small></div>
+        <span class="metric-arrow">→</span>
+    </a>
+</section>
+
+<div class="dashboard-grid">
+    <section class="content-card activity-card">
+        <div class="card-heading">
+            <div><h2>@T["Aktivitas terbaru"]</h2><p>@T["Jejak perubahan penting pada fondasi ERP."]</p></div>
+            <span class="live-indicator"><i></i> @T["Terkini"]</span>
+        </div>
+        <div class="activity-list">
+            @foreach (var item in Model.RecentActivities)
+            {
+                <div class="activity-item">
+                    <span class="activity-avatar">@item.Initials</span>
+                    <div class="activity-copy">
+                        <p><strong>@item.ActorName</strong> @SOP.Localization.UiText.Message(item.Summary)</p>
+                        <span>@item.Resource · @T[item.RelativeTimeKey, item.RelativeTimeValue]</span>
+                    </div>
+                    <span class="activity-action">@item.Action</span>
+                </div>
+            }
+        </div>
+    </section>
+
+    <aside class="content-card quick-actions-card">
+        <div class="card-heading"><div><h2>@T["Aksi cepat"]</h2><p>@T["Mulai pekerjaan administrasi."]</p></div></div>
+        <div class="quick-action-list">
+            @if (canCreateUser)
+            {
+                <a asp-page="/Users/Create"><span class="quick-icon">＋</span><div><strong>@T["Tambah user"]</strong><small>@T["Buat akun atau kirim undangan"]</small></div><b>→</b></a>
+            }
+            @if (canEditRole)
+            {
+                <a asp-page="/Roles/Create"><span class="quick-icon">◇</span><div><strong>@T["Buat role"]</strong><small>@T["Atur akses resource dan action"]</small></div><b>→</b></a>
+            }
+            @if (canEditCompany)
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="company"><span class="quick-icon">▦</span><div><strong>@T["Lihat company"]</strong><small>@T["Buka daftar sebelum melihat overview"]</small></div><b>→</b></a>
+            }
+        </div>
+        <div class="setup-progress">
+            <div class="progress-copy"><span>@T["Kelengkapan fondasi"]</span><strong>@Model.SetupProgress%</strong></div>
+            <div class="progress-track"><span style="width:@Model.SetupProgress%"></span></div>
+            <small>@T["Company, administrator, role, dan setting dasar telah tersedia."]</small>
+        </div>
+    </aside>
+</div>

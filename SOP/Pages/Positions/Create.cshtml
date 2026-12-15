@@ -1,0 +1,66 @@
+@page
+@model SOP.Pages.Positions.CreateModel
+@{
+    ViewData["Title"] = T[Model.IsEdit ? "Edit Position" : "Tambah Position"];
+}
+
+<div class="page-heading">
+        <span class="breadcrumb"><a asp-page="/Positions/Index">@T["Position"]</a> <span class="breadcrumb-separator">&gt;</span> <strong>@(Model.IsEdit ? Model.Code : "Position Baru")</strong></span>
+        <h1>@T[Model.IsEdit ? "Edit Position" : "Tambah Position"]</h1>
+    <p>@T["Position terpisah dari Role dan tidak memberi permission secara otomatis."]</p>
+</div>
+
+<form method="post" class="master-form" data-autosave="@(Model.IsEdit ? "true" : "false")"
+      data-resource="POSITION" data-entity-id="@Model.Id" data-version="@Model.ExpectedVersion"
+      data-autosave-field-prefix="Input." onsubmit="@(Model.IsEdit ? "return false;" : null)">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ExpectedVersion" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            @if (Model.IsEdit)
+            {
+                <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+                <a asp-page="/Positions/Overview" asp-route-id="@Model.Id" class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary">@T["Tambah Position"]</button>
+                <a asp-page="/Positions/Index" class="btn btn-outline">@T["Kembali"]</a>
+            }
+        </div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Identitas Position"]</h2><p>@T["Kode internal dibuat otomatis dari prefix setting POSITION."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.CompanyId">@T["Company"] <b>*</b></label><select asp-for="Input.CompanyId" class="form-control" data-position-company>@foreach (var item in Model.Companies) { <option value="@item.Id">@item.Label</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.DepartmentId">@T["Department"]</label><select asp-for="Input.DepartmentId" class="form-control"><option value="">@T["Lintas department"]</option>@foreach (var item in Model.Departments) { <option value="@item.Id" data-company="@item.CompanyId">@item.Label</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.ReferenceCode">@T["Reference Code"]</label><input asp-for="Input.ReferenceCode" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.Name">@T["Nama"] <b>*</b></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.Level">@T["Level"]</label><input asp-for="Input.Level" class="form-control" type="number" min="0" max="999" /></div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group checkbox-field"><label class="checkbox-row"><input asp-for="Input.IsManagerial" /> @T["Managerial Position"]</label></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control" rows="3"></textarea></div>
+            <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Internal Note"]</label><textarea asp-for="Input.InternalNote" class="form-control" rows="2"></textarea></div>
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const company = document.querySelector("[data-position-company]");
+            const department = document.getElementById("Input_DepartmentId");
+            const filter = () => {
+                [...department.options].forEach((option) => {
+                    if (!option.dataset.company) return;
+                    option.hidden = option.dataset.company !== company.value;
+                    if (option.hidden && option.selected) department.value = "";
+                });
+            };
+            company.addEventListener("change", filter);
+            filter();
+        })();
+    </script>
+}

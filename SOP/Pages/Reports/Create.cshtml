@@ -1,0 +1,52 @@
+@page
+@model SOP.Pages.Reports.CreateModel
+@{ ViewData["Title"] = T["Tambah Report Definition"]; }
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">Reporting</span><h1>@ViewData["Title"]</h1></div>
+    <a asp-page="Datasets" class="btn btn-outline">Custom Dataset</a>
+    <a asp-page="Index" asp-route-type="definition" class="btn btn-outline">@T["Kembali"]</a>
+</div>
+<form method="post" class="master-form" data-report-builder>
+    <div asp-validation-summary="All"></div>
+    <input type="hidden" asp-for="Input.Configuration" />
+    <section class="content-card form-section" style="padding:10px">
+        <h2>Informasi laporan</h2>
+        <div class="form-grid">
+            <label>Nama laporan<input asp-for="Input.Name" required maxlength="200" /></label>
+            <label>Sumber data<select asp-for="Input.DatasetCode" asp-items="Model.DatasetOptions" required></select></label>
+            <label>Tipe laporan<select asp-for="Input.ReportType"><option value="Custom">Custom</option><option value="Clone">Clone</option></select></label>
+            <label>Batas baris pratinjau<input asp-for="Input.PreviewRowLimit" type="number" min="1" max="1000" required /></label>
+            <label class="form-span-2">Deskripsi<textarea asp-for="Input.Description" rows="2"></textarea></label>
+        </div>
+    </section>
+    <p data-fixed-layout hidden>Dataset ini memakai susunan dan total bawaan laporan keuangan. Periode serta dimensi dipilih saat menjalankan laporan.</p>
+    <div data-builder-sections class="definition-builder-layout">
+        <div>
+        @foreach (var panel in new[] {
+            ("columns", "Kolom yang ditampilkan", "Tambahkan kolom sesuai urutan yang diinginkan."),
+            ("filters", "Filter", "Semua kondisi harus terpenuhi. Tambahkan dua kondisi untuk menentukan batas bawah dan atas."),
+            ("sorts", "Urutan", "Urutan paling atas dipakai terlebih dahulu."),
+            ("groups", "Kelompok", "Saat memakai kelompok atau perhitungan, hasil menampilkan kolom kelompok dan hasil perhitungan."),
+            ("totals", "Perhitungan", "Pilih jumlah, rata-rata, minimum, maksimum, atau hitung baris.")
+        })
+        {
+            <details class="content-card form-section report-builder-section" data-builder-section="@panel.Item1" open="@(panel.Item1 == "columns" || panel.Item1 == "filters")">
+                <summary><strong>@panel.Item2</strong> <span data-builder-count></span></summary><p>@panel.Item3</p>
+                <div data-builder-rows></div>
+                <button type="button" class="btn btn-outline" data-builder-add>Tambah</button>
+            </details>
+        }
+        </div>
+        <section class="content-card form-section report-builder-section">
+            <h2>Visualisasi</h2>
+            <div class="form-grid">
+                <label>Tampilan<select data-chart><option value="Table">Tabel</option><option value="Bar">Diagram batang</option></select></label>
+                <label data-chart-option hidden>Kategori<select data-category></select></label>
+                <label data-chart-option hidden>Nilai<select data-measure></select></label>
+            </div>
+        </section>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">@T["Simpan Draft"]</button></div>
+</form>
+<script type="application/json" id="report-builder-fields">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Fields, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)))</script>
+<script src="~/js/report-builder.js" asp-append-version="true" defer></script>

@@ -1,0 +1,209 @@
+@page "{id:guid}"
+@model SOP.Pages.FiscalCalendar.OverviewModel
+@using SOPMODEL.Entities.Finance
+@{
+    ViewData["Title"] = Model.FiscalYear.Code;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb"><a asp-page="/FiscalCalendar/Index">@T["Fiscal Calendar"]</a> &gt; <strong>@Model.FiscalYear.Code</strong></span>
+        <h1>@Model.FiscalYear.Name</h1>
+        <p>@Model.FiscalYear.CalendarType - @Model.FiscalYear.Status</p>
+    </div>
+    <div class="action-bar-left">
+        <a asp-page="/FiscalCalendar/Index" class="btn btn-outline">@T["Kembali"]</a>
+        @if (Model.CanEdit)
+        {
+            <a asp-page="/FiscalCalendar/Edit" asp-route-id="@Model.FiscalYear.Id" class="btn btn-primary">@T["Edit"]</a>
+        }
+    </div>
+</div>
+
+<div data-tab-root>
+    <div class="overview-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="period">@T["Period"]</button>
+        <button type="button" data-tab-target="closing-task">@T["Closing Task"]</button>
+        <button type="button" data-tab-target="reopen-history">@T["Reopen History"]</button>
+        <record-audit-tab resource="FISCAL_PERIOD" entity-id="@Model.FiscalYear.Id" />
+    </div>
+
+    <section class="content-card" data-tab-panel="overview">
+        <div class="overview-grid">
+            <div class="overview-field"><dt>@T["Kode"]</dt><dd>@Model.FiscalYear.Code</dd></div>
+            <div class="overview-field"><dt>@T["Reference"]</dt><dd>@(Model.FiscalYear.ReferenceCode ?? "-")</dd></div>
+            <div class="overview-field"><dt>@T["Calendar Type"]</dt><dd>@Model.FiscalYear.CalendarType</dd></div>
+            <div class="overview-field"><dt>@T["Status"]</dt><dd><span class="status-pill">@Model.FiscalYear.Status</span></dd></div>
+            <div class="overview-field"><dt>@T["Start Date"]</dt><dd>@Model.FiscalYear.StartDate.ToString("dd/MM/yyyy")</dd></div>
+            <div class="overview-field"><dt>@T["End Date"]</dt><dd>@Model.FiscalYear.EndDate.ToString("dd/MM/yyyy")</dd></div>
+            <div class="overview-field"><dt>@T["Closed At"]</dt><dd>@(Model.FiscalYear.ClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd></div>
+            <div class="overview-field"><dt>@T["Version"]</dt><dd>@Model.FiscalYear.Version</dd></div>
+        </div>
+
+        <div class="command-row" style="margin-top:16px">
+            <div>
+                <strong>@T["Lifecycle Fiscal Year"]</strong>
+                <p>@T["Draft dibuka setelah coverage period valid; Open ditutup setelah seluruh module lock HardClosed."]</p>
+            </div>
+            <div class="action-bar-left">
+                @if (Model.FiscalYear.Status == FiscalYearStatuses.Draft && Model.CanSubmit)
+                {
+                    <form method="post" asp-page-handler="Open" class="inline-form">
+                        <input type="hidden" name="id" value="@Model.FiscalYear.Id" />
+                        <input type="hidden" name="version" value="@Model.FiscalYear.Version" />
+                        <button class="btn btn-primary">@T["Open"]</button>
+                    </form>
+                }
+                @if (Model.FiscalYear.Status == FiscalYearStatuses.Open && Model.CanClose)
+                {
+                    <form method="post" asp-page-handler="CloseYear" class="inline-form">
+                        <input type="hidden" name="id" value="@Model.FiscalYear.Id" />
+                        <input type="hidden" name="version" value="@Model.FiscalYear.Version" />
+                        <input name="reason" class="form-control" placeholder="@T["Alasan closing"]" required />
+                        <button class="btn btn-primary">@T["Close Year"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="period" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["Period"]</h2>
+                <p>@T["Klik kode period untuk masuk ke overview period."]</p>
+            </div>
+            <div class="action-bar-left">
+                <span class="result-count"><span data-list-count>@Model.Periods.Count</span> @T["record"]</span>
+                @if (Model.FiscalYear.Status == FiscalYearStatuses.Draft && Model.CanCreate)
+                {
+                    <button type="button" class="btn btn-primary" data-related-add="fiscal-period">@T["+ Tambah Period"]</button>
+                }
+            </div>
+        </div>
+        @if (Model.FiscalYear.Status == FiscalYearStatuses.Draft && Model.CanCreate)
+        {
+            <form method="post" asp-page-handler="AddPeriod" class="related-add-form" data-related-form="fiscal-period" hidden>
+                <input type="hidden" name="id" value="@Model.FiscalYear.Id" />
+                <input type="hidden" name="version" value="@Model.FiscalYear.Version" />
+                <div class="form-grid">
+                    <div class="field-group"><label>@T["Nama"]</label><input name="name" class="form-control" required /></div>
+                    <div class="field-group"><label>@T["Start Date"]</label><input name="startDate" type="date" class="form-control" required /></div>
+                    <div class="field-group"><label>@T["End Date"]</label><input name="endDate" type="date" class="form-control" required /></div>
+                </div>
+                <div class="related-form-actions">
+                    <button type="button" class="btn btn-outline" data-related-cancel="fiscal-period">@T["Batal"]</button>
+                    <button class="btn btn-primary">@T["Tambah"]</button>
+                </div>
+            </form>
+        }
+        <form class="table-filter-bar">
+            <div class="search-input"><span>P</span><input data-list-filter placeholder="@T["Filter period"]" /></div>
+        </form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead>
+                    <tr>
+                        <th><button type="button" class="sort-link" data-list-sort="0">@T["Kode"] <span></span></button></th>
+                        <th><button type="button" class="sort-link" data-list-sort="1">@T["Nama"] <span></span></button></th>
+                        <th><button type="button" class="sort-link" data-list-sort="2">@T["Tanggal"] <span></span></button></th>
+                        <th><button type="button" class="sort-link" data-list-sort="3">@T["Status"] <span></span></button></th>
+                        <th>@T["Module Lock"]</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                <tr data-list-empty hidden>
+                    <td colspan="6"><div class="empty-state"><strong>@T["Period tidak ditemukan"]</strong></div></td>
+                </tr>
+                @foreach (var period in Model.Periods)
+                {
+                    <tr data-list-row>
+                        <td><a asp-page="/FiscalCalendar/Period" asp-route-id="@period.Id" class="master-code-link"><code class="inline-code">@period.Code</code></a></td>
+                        <td>@period.Name</td>
+                        <td>@period.StartDate.ToString("dd/MM/yyyy") - @period.EndDate.ToString("dd/MM/yyyy")</td>
+                        <td><span class="status-pill">@period.Status</span></td>
+                        <td>@period.OpenLocks open / @period.SoftClosedLocks soft / @period.HardClosedLocks hard</td>
+                        <td class="action-cell">
+                            <a asp-page="/FiscalCalendar/Period" asp-route-id="@period.Id">@T["Lihat overview"]</a>
+                            @if (Model.FiscalYear.Status == FiscalYearStatuses.Draft && Model.CanDelete)
+                            {
+                                <form method="post" asp-page-handler="DeletePeriod" class="inline-form" data-confirm="@T["Hapus period ini?"]">
+                                    <input type="hidden" name="id" value="@Model.FiscalYear.Id" />
+                                    <input type="hidden" name="periodId" value="@period.Id" />
+                                    <input type="hidden" name="version" value="@period.Version" />
+                                    <button class="btn btn-ghost bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar" aria-label="@T["Paging Fiscal Period"]">
+            <span data-list-range></span>
+            <div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div>
+        </nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="closing-task" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div><h2>@T["Closing Task"]</h2><p>@T["Task otomatis dari checklist closing."]</p></div>
+            <span class="result-count"><span data-list-count>@Model.ClosingTasks.Count</span> @T["record"]</span>
+        </div>
+        <form class="table-filter-bar"><div class="search-input"><span>T</span><input data-list-filter placeholder="@T["Filter task"]" /></div></form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Nomor"] <span></span></button></th><th>@T["Judul"]</th><th>@T["Status"]</th><th>@T["Due"]</th></tr></thead>
+                <tbody>
+                <tr data-list-empty hidden><td colspan="4"><div class="empty-state"><strong>@T["Closing task tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var task in Model.ClosingTasks)
+                {
+                    <tr data-list-row>
+                        <td><a asp-page="/Tasks/Overview" asp-route-id="@task.Id"><code class="inline-code">@task.Number</code></a></td>
+                        <td>@task.Title</td>
+                        <td><span class="status-pill">@task.Status</span></td>
+                        <td>@(task.DueAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar" aria-label="@T["Paging Closing Task"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="reopen-history" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div><h2>@T["Reopen History"]</h2><p>@T["History request reopen per module lock."]</p></div>
+            <span class="result-count"><span data-list-count>@Model.ReopenHistory.Count</span> @T["record"]</span>
+        </div>
+        <form class="table-filter-bar"><div class="search-input"><span>R</span><input data-list-filter placeholder="@T["Filter reopen"]" /></div></form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Period"] <span></span></button></th><th>@T["Module"]</th><th>@T["Dari"]</th><th>@T["Ke"]</th><th>@T["Status"]</th><th>@T["Diminta"]</th><th>@T["Alasan"]</th></tr></thead>
+                <tbody>
+                <tr data-list-empty hidden><td colspan="7"><div class="empty-state"><strong>@T["Reopen history tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var item in Model.ReopenHistory)
+                {
+                    <tr data-list-row>
+                        <td>@item.PeriodCode</td>
+                        <td>@item.Module</td>
+                        <td>@item.FromStatus</td>
+                        <td>@item.TargetStatus</td>
+                        <td><span class="status-pill">@T[item.Status]</span></td>
+                        <td>@item.RequestedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.Reason</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar" aria-label="@T["Paging Reopen History"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+    <record-audit-panel resource="FISCAL_PERIOD" entity-id="@Model.FiscalYear.Id" />
+</div>

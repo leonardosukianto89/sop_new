@@ -1,0 +1,147 @@
+@page
+@model SOP.Pages.Roles.IndexModel
+@using SOPDB.Security
+@inject IPermissionChecker PermissionChecker
+@{
+    ViewData["Title"] = T["Role & Permission"];
+    var canCreate = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Role, PermissionActions.Create);
+    var canEdit = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Role, PermissionActions.Edit);
+    var canDelete = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Role, PermissionActions.Delete);
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Role"]</span>
+        <h1>@T["Role & Permission"]</h1>
+        <p>@T["Kelola kemampuan user hingga resource dan action."]</p>
+    </div>
+    @if (canCreate)
+    {
+        <a asp-page="/Roles/Create" class="btn btn-primary">@T["＋ Buat role"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div><h2>@T["Daftar Role"]</h2><p>@T["Urutkan kolom atau gunakan filter untuk mempersempit data."]</p></div>
+        <span class="result-count">@Model.FilteredCount role ditemukan</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input"><span>⌕</span><input asp-for="Search" placeholder="@T["Filter kode, nama, atau deskripsi role"]" /></div>
+        <select asp-for="Type" onchange="this.form.submit()">
+            <option value="">@T["Semua tipe"]</option>
+            <option value="system">@T["System role"]</option>
+            <option value="custom">@T["Custom role"]</option>
+        </select>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+    </form>
+    @if (canDelete)
+    {
+        <form method="post" asp-page-handler="BulkDelete" id="bulk-delete-roles"
+              class="bulk-delete-toolbar" data-bulk-delete-form
+              data-confirm="@T["Hapus semua role yang dipilih? Assignment aktif akan dicabut."]">
+            <button type="submit" class="btn btn-danger btn-small bulk-row-delete" disabled data-bulk-delete-submit
+                    aria-label="@T["Hapus record terpilih"]" title="@T["Hapus record terpilih"]"><delete-icon label="Hapus record terpilih" /></button>
+            <span class="bulk-delete-count" data-bulk-delete-count>@T["0 dipilih"]</span>
+        </form>
+    }
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr>
+                @if (canDelete)
+                {
+                    <th class="bulk-delete-cell"><input type="checkbox" data-bulk-select-all
+                        data-bulk-form="bulk-delete-roles" aria-label="@T["Pilih semua role pada halaman ini"]" /></th>
+                }
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-type="@Model.Type"
+                       asp-route-sort="name" asp-route-direction="@Model.NextDirection("name")">@T["Role"] <span>@Model.SortIndicator("name")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-type="@Model.Type"
+                       asp-route-sort="type" asp-route-direction="@Model.NextDirection("type")">@T["Tipe"] <span>@Model.SortIndicator("type")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-type="@Model.Type"
+                       asp-route-sort="priority" asp-route-direction="@Model.NextDirection("priority")">@T["Prioritas"] <span>@Model.SortIndicator("priority")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-type="@Model.Type"
+                       asp-route-sort="users" asp-route-direction="@Model.NextDirection("users")">@T["User"] <span>@Model.SortIndicator("users")</span></a></th>
+                <th>@T["Default"]</th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-type="@Model.Type"
+                       asp-route-sort="updated" asp-route-direction="@Model.NextDirection("updated")">@T["Terakhir diubah"] <span>@Model.SortIndicator("updated")</span></a></th>
+                <th class="action-cell">@T["Aksi"]</th>
+            </tr></thead>
+            <tbody>
+                @if (Model.Roles.Count == 0)
+                {
+                    <tr><td colspan="@(canDelete ? 8 : 7)"><div class="empty-state"><strong>@T["Role tidak ditemukan"]</strong><span>@T["Ubah kata kunci atau filter pencarian."]</span></div></td></tr>
+                }
+                @foreach (var role in Model.Roles)
+                {
+                    <tr>
+                        @if (canDelete)
+                        {
+                            <td class="bulk-delete-cell">
+                                <input type="checkbox" name="SelectedIds" value="@role.Id" form="bulk-delete-roles"
+                                       data-bulk-delete-item disabled="@role.IsSystem"
+                                       aria-label="@T["Select role {0} for deletion", role.Name]" />
+                                @if (!role.IsSystem)
+                                {
+                                    <form method="post" asp-page-handler="Delete" class="inline-form"
+                                          data-confirm="Hapus role @role.Name? Assignment aktif akan dicabut.">
+                                        <input type="hidden" name="id" value="@role.Id" />
+                                        <button type="submit" class="btn btn-danger btn-small bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-danger btn-small bulk-row-delete" disabled
+                                            title="@T["System role dilindungi"]" aria-label="@T["Hapus"]"><delete-icon /></button>
+                                }
+                            </td>
+                        }
+                        <td>
+                            <div class="primary-cell"><span class="table-avatar role-avatar">@role.Initials</span><div><strong>@role.Name</strong><small>@role.Code · @(role.Description ?? T["No description"].Value)</small></div></div>
+                        </td>
+                        <td><span class="status-pill @(role.IsSystem ? "status-system" : "status-neutral")">@T[role.IsSystem ? "System" : "Custom"]</span></td>
+                        <td>@role.Priority</td>
+                        <td><strong>@role.UserCount</strong> @T["User"]</td>
+                        <td>@if (role.IsDefault) { <span class="status-pill status-active">@T["Default"]</span> } else { <span>—</span> }</td>
+                        <td>@role.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td class="action-cell">
+                            <div class="record-actions">
+                                    @if (canEdit) { <a asp-page="/Roles/Edit" asp-route-id="@role.Id" class="btn btn-outline btn-small">@T["Edit"]</a> }
+                                    @if (canCreate)
+                                    {
+                                        <form method="post" asp-page-handler="Clone" class="inline-form"><input type="hidden" name="id" value="@role.Id" /><button type="submit" class="btn btn-outline btn-small">@T["Clone role"]</button></form>
+                                    }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar" aria-label="@T["Paging Role"]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.FilteredCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-search="@Model.Search" asp-route-type="@Model.Type" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else { <span class="disabled">@T["Sebelumnya"]</span> }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-search="@Model.Search" asp-route-type="@Model.Type" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber"
+                   class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-search="@Model.Search" asp-route-type="@Model.Type" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else { <span class="disabled">@T["Berikutnya"]</span> }
+        </div>
+    </nav>
+</section>

@@ -1,0 +1,303 @@
+@page
+@model SOP.Pages.GeneralJournals.OverviewModel
+@{
+    ViewData["Title"] = $"General Journal {Model.Number}";
+}
+
+<div class="master-form" data-tab-root data-autosave="@(Model.CanEditHeader ? "true" : "false")"
+     data-resource="GENERAL_JOURNAL" data-entity-id="@Model.Id" data-version="@Model.BaseVersion"
+     data-autosave-field-prefix="Edit">
+
+<document-workflow resource="GENERAL_JOURNAL" document-id="@Model.Id" />
+<scheduled-journal-source journal-id="@Model.Id" />
+<budget-journal-source journal-id="@Model.Id" />
+<fx-journal-source journal-id="@Model.Id" />
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">General Journal &gt; @Model.Number</span>
+        <h1>@Model.Number</h1>
+    <transaction-organization entity="JournalEntry" entity-id="@Model.Id" />
+        <p>@Model.Title</p>
+        <span class="status-pill status-active">@T[Model.Status]</span>
+    </div>
+    <div class="button-row">
+        <document-print kind="general-journal" record-id="@Model.Id" />
+        <a asp-page="/GeneralJournals/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        @if (Model.CanSubmit)
+        {
+            <form method="post" asp-page-handler="Submit" asp-route-id="@Model.Id">
+                <input type="hidden" asp-for="BaseVersion" />
+                <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+            </form>
+        }
+        @if (Model.CanApprove)
+        {
+            <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Id">
+                <input type="hidden" asp-for="BaseVersion" />
+                <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+            </form>
+        }
+        @if (Model.CanPost)
+        {
+            <form method="post" asp-page-handler="Post" asp-route-id="@Model.Id">
+                <input type="hidden" asp-for="BaseVersion" />
+                <button type="submit" class="btn btn-primary">@T["Post"]</button>
+            </form>
+        }
+        @if (Model.CanCancel)
+        {
+            <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Id">
+                <input type="hidden" asp-for="BaseVersion" />
+                <button type="submit" class="btn btn-danger">@T["Cancel"]</button>
+            </form>
+        }
+    </div>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<nav class="record-tabs" aria-label="@T["Bagian General Journal"]">
+    <a href="#journal-overview" class="active">@T["Overview"]</a>
+    <record-audit-link resource="GENERAL_JOURNAL" entity-id="@Model.Id" />
+</nav>
+
+@if (Model.CanEditHeader)
+{
+    <dialog id="journal-edit-dialog" class="modal-dialog" aria-labelledby="journal-edit-title">
+        <div class="modal-card">
+            <header class="modal-header">
+                <div><h2 id="journal-edit-title">@T["Edit General Journal"]</h2><p>@T["Header hanya dapat diubah selama status Draft."]</p></div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+            </header>
+            <div class="compact-form modal-body">
+                <label>@T["Branch"]<select asp-for="EditBranchId">@foreach (var item in Model.Branches) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                <label>@T["Currency"]<select asp-for="EditCurrencyId"><option value="">@T["Base/local currency"]</option>@foreach (var item in Model.Currencies) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                <label>@T["Document Date"]<input asp-for="EditDocumentDate" type="date" required /></label>
+                <label>@T["Posting Date"]<input asp-for="EditPostingDate" type="date" required /></label>
+                <label>@T["Reference Number"]<input asp-for="EditReferenceNumber" maxlength="70" /></label>
+                <label>@T["Description"]<textarea asp-for="EditDescription" rows="3" maxlength="500" required></textarea></label>
+                <div class="modal-actions"><button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button><span class="autosave-status" data-save-status>@T["Semua perubahan tersimpan"]</span></div>
+            </div>
+        </div>
+    </dialog>
+}
+
+<nav class="record-tabs" data-tabs>
+    <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+    <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+</nav>
+<div data-tab-panel="overview">
+<section class="content-card" id="journal-overview">
+    <div class="table-card-heading">
+        <div><h2>@T["Informasi utama"]</h2><p>@T["Ringkasan header General Journal."]</p></div>
+        @if (Model.CanEditHeader)
+        {
+            <button type="button" class="btn btn-primary" data-dialog-target="journal-edit-dialog">@T["Edit"]</button>
+        }
+        else if (Model.CanEdit)
+        {
+            <button type="button" class="btn btn-outline" disabled
+                    title="@T["General Journal hanya dapat diedit pada status Draft."]">@T["Edit"]</button>
+        }
+    </div>
+    <div class="detail-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div class="detail-item">
+                <span>@T[field.Label]</span>
+                @if (field.TargetPage is not null && field.TargetId.HasValue)
+                {
+                    <a asp-page="@field.TargetPage"
+                       asp-route-type="@field.TargetType"
+                       asp-route-id="@field.TargetId"
+                       class="master-code-link">@field.Value</a>
+                }
+                else
+                {
+                    <strong>@field.Value</strong>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.CanReverse)
+{
+    <section class="content-card">
+        <h2>@T["Reversal"]</h2>
+        <p>@T["Journal yang sudah Posted tidak diedit langsung. Buat reversal untuk koreksi."]</p>
+        <form method="post" asp-page-handler="Reverse" asp-route-id="@Model.Id" class="form-grid">
+            <input type="hidden" asp-for="BaseVersion" />
+            <label>
+                @T["Reversal Date"]
+                <input asp-for="ReversalDate" type="date" required />
+            </label>
+            <label>
+                @T["Reason"]
+                <input asp-for="ReversalReason" maxlength="500" required />
+            </label>
+            <div class="form-actions span-2">
+                <button type="submit" class="btn btn-danger">@T["Reverse"]</button>
+            </div>
+        </form>
+    </section>
+}
+
+<section class="content-card">
+    <div class="tabs">
+        @foreach (var relation in Model.Relations)
+        {
+            <a href="#@relation.Key">@T[relation.Label]</a>
+        }
+    </div>
+
+    @foreach (var relation in Model.Relations)
+    {
+        <div id="@relation.Key" class="relation-panel table-card"
+             data-list-root data-page-size="@Model.PageSize">
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T[relation.Label]</h2>
+                    <p>@T["Filter, sort, dan paging mengikuti standar list."]</p>
+                </div>
+                <div class="button-row">
+                    <span class="result-count"><span data-list-count>@relation.Items.Count</span> @T["record"]</span>
+                    @if (relation.Key == "line" && Model.CanAddLine)
+                    {
+                        <a asp-page="/GeneralJournals/AddLine" asp-route-journalEntryId="@Model.Id"
+                           class="btn btn-primary">@T["＋ Tambah Line"]</a>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>⌕</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter {0}", T[relation.Label]]" />
+                </div>
+            </div>
+
+            @if (relation.Key == "line")
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Line"] <span></span></button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T["Account"] <span></span></button></th>
+                                <th>@T["Relasi"]</th>
+                                <th class="text-right">@T["Debit"]</th>
+                                <th class="text-right">@T["Credit"]</th>
+                                <th class="text-right">@T["Base Debit"]</th>
+                                <th class="text-right">@T["Base Credit"]</th>
+                                <th>@T["Deskripsi"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-list-empty hidden>
+                                <td colspan="8">
+                                    <div class="empty-state">
+                                        <strong>@T["Data tidak ditemukan"]</strong>
+                                        <span>@T["Ubah filter atau tambahkan line."]</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            @foreach (var line in relation.Items.OfType<SOP.Pages.GeneralJournals.OverviewModel.LineRow>())
+                            {
+                                <tr data-list-row>
+                                    <td><code class="inline-code">@line.Code</code></td>
+                                    <td>
+                                        <a asp-page="/MasterData/Overview" asp-route-type="finance-account"
+                                           asp-route-id="@line.AccountId" class="master-code-link">@line.Account</a>
+                                    </td>
+                                    <td>
+                                        @if (line.DepartmentId.HasValue)
+                                        {
+                                            <a asp-page="/MasterData/Overview" asp-route-type="department"
+                                               asp-route-id="@line.DepartmentId" class="master-code-link">@line.Department</a><br />
+                                        }
+                                        @if (line.PartnerId.HasValue)
+                                        {
+                                            <a asp-page="/MasterData/Overview" asp-route-type="business-partner"
+                                               asp-route-id="@line.PartnerId" class="master-code-link">@line.Partner</a><br />
+                                        }
+                                        @if (line.ProductId.HasValue)
+                                        {
+                                            <a asp-page="/MasterData/Overview" asp-route-type="product"
+                                               asp-route-id="@line.ProductId" class="master-code-link">@line.Product</a><br />
+                                        }
+                                        <span>@line.Currency</span>
+                                    </td>
+                                    <td class="text-right">@line.Debit.ToString("N2")</td>
+                                    <td class="text-right">@line.Credit.ToString("N2")</td>
+                                    <td class="text-right">@line.BaseDebit.ToString("N2")</td>
+                                    <td class="text-right">@line.BaseCredit.ToString("N2")</td>
+                                    <td>@line.Description</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"] <span></span></button></th>
+                                <th>@T["Status"]</th>
+                                <th>@T["Ringkasan"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-list-empty hidden>
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <strong>@T["Data tidak ditemukan"]</strong>
+                                        <span>@T["Belum ada relation untuk tab ini."]</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            @foreach (var row in relation.Items.OfType<SOP.Pages.GeneralJournals.OverviewModel.SimpleRow>())
+                            {
+                                <tr data-list-row>
+                                    <td>
+                                        <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType"
+                                           asp-route-id="@row.Id" class="master-code-link">
+                                            <code class="inline-code">@row.Code</code>
+                                        </a>
+                                    </td>
+                                    <td>@row.Name</td>
+                                    <td><span class="status-pill status-active">@row.Category</span></td>
+                                    <td>@row.Summary</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <nav class="pagination-bar">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </div>
+    }
+</section>
+<record-audit-panel resource="GENERAL_JOURNAL" entity-id="@Model.Id" tab-panel="false" />
+</div>
+@await Component.InvokeAsync("TransactionAttachments", new { kind = "journal", recordId = Model.Id })
+</div>

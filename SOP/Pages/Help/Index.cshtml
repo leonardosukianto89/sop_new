@@ -1,0 +1,58 @@
+@page
+@model SOP.Pages.Help.IndexModel
+@{ ViewData["Title"] = "Bantuan ERP"; }
+<div class="page-heading">
+    <span class="breadcrumb">Bantuan ERP</span>
+    <h1>Bantuan ERP</h1>
+
+</div>
+<nav class="help-tabs" aria-label="Bantuan ERP">
+    <a asp-page="Index" aria-current="@(Model.IsFlow ? null : "page")">Panduan</a>
+    <a asp-page="Index" asp-route-tab="flow" aria-current="@(Model.IsFlow ? "page" : null)">Flow</a>
+</nav>
+@if (Model.IsFlow)
+{
+    <section class="content-card table-card" data-list-root data-page-size="@Model.Flows.Count">
+        <div class="list-toolbar">
+            <label for="flow-search">Cari flow</label>
+            <input id="flow-search" type="search" placeholder="Misalnya: penjualan, retur, atau stok" data-list-filter />
+            <span role="status"><span data-list-count>@Model.Flows.Count</span> flow</span>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th scope="col">Group</th><th scope="col">Title</th><th scope="col">Keterangan</th></tr></thead>
+                <tbody>
+                @foreach (var flow in Model.Flows)
+                {
+                    <tr data-list-row><td>@flow.Group</td><td><a class="master-code-link" asp-page="Flow" asp-route-id="@flow.Id">@flow.Title</a></td><td>@flow.Description</td></tr>
+                }
+                    <tr data-list-empty hidden><td colspan="3">Tidak ada flow yang cocok.</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+else
+{
+<section class="content-card table-card" data-list-root data-page-size="@Model.Guides.Count">
+    <div class="list-toolbar">
+        <label for="guide-search">Cari panduan</label>
+        <input id="guide-search" class="form-control" type="search"
+               placeholder="Misalnya: barcode, supplier, atau UOM" data-list-filter />
+        <span role="status"><span data-list-count>@Model.Guides.Count</span> panduan</span>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th scope="col">Group</th><th scope="col">Title</th><th scope="col">Keterangan</th></tr></thead>
+            <tbody>
+            @foreach (var guide in Model.Guides)
+            {
+                <tr data-list-row><td>@guide.Group</td><td><a class="master-code-link" asp-page="Guide" asp-route-id="@guide.Id">@guide.Title</a></td><td>@guide.Description</td></tr>
+            }
+                <tr data-list-empty hidden><td colspan="3">Tidak ada panduan yang cocok.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+}

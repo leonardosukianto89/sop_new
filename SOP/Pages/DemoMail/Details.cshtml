@@ -1,0 +1,13 @@
+@page "{id:guid}"
+@model SOP.Pages.DemoMail.DetailsModel
+@{ ViewData["Title"] = T["Demo email preview"]; }
+<div class="page-heading page-heading-row"><div><span class="breadcrumb">@T["Demo email inbox"]</span><h1>@T["Demo email preview"]</h1><p>@T["Local simulation. Messages are captured here; no external email is sent."]</p></div><a asp-page="/DemoMail/Index" class="btn btn-outline">@T["Back"]</a></div>
+<section class="content-card">
+    <dl class="overview-grid"><div><dt>@T["Recipient"]</dt><dd>@Model.Item.Summary.Recipient</dd></div><div><dt>@T["Subject"]</dt><dd>@Model.Item.Summary.Subject</dd></div><div><dt>@T["Captured at"] (UTC)</dt><dd>@Model.Item.Summary.CapturedAt.ToString("yyyy-MM-dd HH:mm:ss")</dd></div><div><dt>@T["Available until"] (UTC)</dt><dd>@Model.Item.Summary.ExpiresAt.ToString("yyyy-MM-dd HH:mm:ss")</dd></div></dl>
+    @if (Model.Item.TextBody is not null)
+    {
+        <pre class="demo-email-body" style="white-space:pre-wrap;overflow-wrap:anywhere">@Model.Item.TextBody</pre>
+        @if (Model.ActionPath is not null) { <a class="btn btn-primary" data-demo-email-action href="@Model.ActionPath" rel="noreferrer">@T["Open activation or reset page"]</a> }
+    }
+    else { <p>@T["This capture has expired. Request a new invitation or reset link."]</p> }
+</section>

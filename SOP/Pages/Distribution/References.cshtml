@@ -1,0 +1,26 @@
+@page
+@using SOPMODEL.Entities.Distribution
+@model SOP.Pages.Distribution.ReferencesModel
+@{ ViewData["Title"] = T["Referensi Distribusi"]; }
+<div class="page-heading"><span class="breadcrumb">@T["Master > Referensi Distribusi"]</span><h1>@T[Model.Label]</h1></div>
+<nav class="record-tabs">@foreach (var kind in DistributionReferenceKinds.All) { <a asp-route-kind="@kind" class="btn btn-outline">@T[DistributionReferenceKinds.Label(kind)]</a> }</nav>
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Kode"]</th><th>@T["Nama"]</th><th>@T["Status"]</th><th>@T["Catatan"]</th></tr></thead><tbody>
+@foreach (var item in Model.Items) { <tr><td><a asp-route-kind="@Model.Kind" asp-route-id="@item.Id">@item.Code</a></td><td>@item.Name</td><td>@T[item.IsActive ? "Aktif" : "Nonaktif"]</td><td>@item.Note</td></tr> }
+</tbody></table></div></section>
+@if (Model.CanSave)
+{
+<form method="post" class="master-form"><input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Input.Version" />
+<section class="content-card form-section"><h2>@T[Model.Id.HasValue ? "Edit" : "Add"] @T[Model.Label]</h2><div asp-validation-summary="All" class="validation-summary"></div><div class="form-grid">
+<label>@T["Kode"]<input asp-for="Input.Code" required maxlength="50" /></label><label>@T["Nama"]<input asp-for="Input.Name" required maxlength="200" /></label>
+<label>@T["Induk"]<select asp-for="Input.ParentId"><option value="">—</option>@foreach (var option in Model.Parents) { <option value="@option.Id">@option.Label</option> }</select></label>
+@if (Model.Kind == "Salesperson")
+{
+<label>@T["Cabang"]<select asp-for="Input.BranchId"><option value="">—</option>@foreach (var option in Model.Branches) { <option value="@option.Id">@option.Label</option> }</select></label>
+@if (Model.Users.Count > 0) { <label>@T["User"]<select asp-for="Input.UserId"><option value="">—</option>@foreach (var option in Model.Users) { <option value="@option.Id">@option.Label</option> }</select></label> }
+else { <input type="hidden" asp-for="Input.UserId" /> }
+}
+@if (Model.Kind == "Model") { <label>@T["Merek"]<select asp-for="Input.BrandId"><option value="">—</option>@foreach (var option in Model.Brands) { <option value="@option.Id">@option.Label</option> }</select></label> }
+@if (Model.Kind == "Condition") { <label><input asp-for="Input.CanSell" /> @T["Boleh Dijual"]</label><label><input asp-for="Input.CanTransfer" /> @T["Boleh Dipindah"]</label> }
+<label><input asp-for="Input.IsActive" /> @T["Aktif"]</label><label>@T["Catatan"]<textarea asp-for="Input.Note" maxlength="1000"></textarea></label>
+</div><button class="btn btn-primary" type="submit">@T["Simpan"]</button><a asp-route-kind="@Model.Kind" asp-route-id="" class="btn btn-outline">@T["Baru"]</a></section></form>
+}

@@ -1,0 +1,104 @@
+@page
+@model SOP.Pages.CustomFields.CreateModel
+@using SOPMODEL.Entities.Configuration
+@{
+    ViewData["Title"] = T[Model.IsEdit ? "Edit Custom Field" : "Tambah Custom Field"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">Custom Field &gt; @(Model.IsEdit ? Model.Input.FieldKey : "Baru")</span>
+    <h1>@T[Model.IsEdit ? "Edit Draft Custom Field" : "Tambah Custom Field"]</h1>
+    <p>@T["Field key dan data type terkunci setelah dibuat; perubahan metadata memakai version baru."]</p>
+</div>
+
+<form method="post" class="content-card form-card" data-autosave="@(Model.IsEdit ? "true" : "false")"
+      data-resource="CUSTOM_FIELD" data-entity-id="@Model.Input.VersionId"
+      data-version="@Model.Input.ExpectedVersion" data-autosave-field-prefix="Input."
+      onsubmit="@(Model.IsEdit ? "return false;" : null)">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <input type="hidden" asp-for="Input.DefinitionId" />
+    <input type="hidden" asp-for="Input.VersionId" />
+    <input type="hidden" asp-for="Input.ExpectedVersion" />
+
+    <div class="form-grid">
+        <label>
+            <span>@T["Resource"]</span>
+            <select asp-for="Input.Resource" disabled="@Model.IsEdit">
+                @foreach (var resource in Model.Resources) { <option value="@resource">@resource</option> }
+            </select>
+            @if (Model.IsEdit) { <input type="hidden" asp-for="Input.Resource" /> }
+        </label>
+        <label>
+            <span>@T["Field Key"]</span>
+            <input asp-for="Input.FieldKey" readonly="@Model.IsEdit" placeholder="@T["contoh: customerTier"]" />
+        </label>
+        <label>
+            <span>@T["Data type"]</span>
+            <select asp-for="Input.DataType" disabled="@Model.IsEdit" data-custom-field-type>
+                @foreach (var dataType in CustomFieldDataTypes.All) { <option value="@dataType">@dataType</option> }
+            </select>
+            @if (Model.IsEdit) { <input type="hidden" asp-for="Input.DataType" /> }
+        </label>
+        <label>
+            <span>@T["Label"]</span>
+            <input asp-for="Input.Label" />
+        </label>
+        <label class="form-span-2">
+            <span>@T["Deskripsi"]</span>
+            <textarea asp-for="Input.Description" rows="2"></textarea>
+        </label>
+        <label>
+            <span>@T["Number Precision"]</span>
+            <input asp-for="Input.NumberPrecision" type="number" min="1" max="38" />
+        </label>
+        <label>
+            <span>@T["Number Scale"]</span>
+            <input asp-for="Input.NumberScale" type="number" min="0" max="38" />
+        </label>
+        <label>
+            <span>@T["Default Kind"]</span>
+            <select asp-for="Input.DefaultKind">
+                @foreach (var kind in CustomFieldDefaultKinds.All) { <option value="@kind">@kind</option> }
+            </select>
+        </label>
+        <label>
+            <span>@T["Default Literal (JSON)"]</span>
+            <input asp-for="Input.DefaultValueJson" placeholder='contoh: "Gold" atau 12.5' />
+        </label>
+        <label class="form-span-2">
+            <span>@T["Select Options (JSON array)"]</span>
+            <textarea asp-for="Input.OptionsJson" rows="3" class="code-input"></textarea>
+        </label>
+        <label>
+            <span>@T["Reference Resource"]</span>
+            <select asp-for="Input.ReferenceResource">
+                <option value="">-</option>
+                @foreach (var resource in Model.Resources) { <option value="@resource">@resource</option> }
+            </select>
+        </label>
+    </div>
+
+    <fieldset class="check-grid">
+        <legend>@T["Behavior"]</legend>
+        <label><input asp-for="Input.AllowMultiple" /> @T["Multiple attachment"]</label>
+        <label><input asp-for="Input.IsRequired" /> @T["Required"]</label>
+        <label><input asp-for="Input.IsSortable" /> @T["Sortable"]</label>
+        <label><input asp-for="Input.IsFilterable" /> @T["Filterable"]</label>
+        <label><input asp-for="Input.IsSearchable" /> @T["Searchable"]</label>
+        <label><input asp-for="Input.IsExportable" /> @T["Exportable"]</label>
+        <label><input asp-for="Input.IsSensitive" /> @T["Sensitive"]</label>
+        <label><input asp-for="Input.IsUnique" /> @T["Unique active record"]</label>
+    </fieldset>
+
+    <div class="form-actions">
+        <a asp-page="/CustomFields/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        @if (Model.IsEdit)
+        {
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-primary">@T["Tambah Custom Field"]</button>
+        }
+    </div>
+</form>

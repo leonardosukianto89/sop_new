@@ -1,0 +1,5 @@
+<form method="post" asp-page="/Account/Language" class="language-switch" aria-label="@T["Language"]">
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <button type="submit" name="language" value="id" class="btn btn-outline" aria-pressed="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id")">ID</button>
+    <button type="submit" name="language" value="en" class="btn btn-outline" aria-pressed="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "en")">EN</button>
+</form>

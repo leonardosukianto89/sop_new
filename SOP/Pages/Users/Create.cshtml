@@ -1,0 +1,57 @@
+@page
+@model SOP.Pages.Users.CreateModel
+@{
+    ViewData["Title"] = T["Tambah user"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            @if (Model.ParentId.HasValue && !string.IsNullOrWhiteSpace(Model.ParentType))
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="@Model.ParentType">@Model.ParentLabel</a>
+                <span class="breadcrumb-separator">&gt;</span>
+                <a asp-page="/MasterData/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId">@Model.ParentCode</a>
+                <span class="breadcrumb-separator">&gt;</span>
+                <strong>@T["User Baru"]</strong>
+            }
+            else
+            {
+                <a asp-page="/Users/Index">@T["User"]</a>
+                <span class="breadcrumb-separator">&gt;</span>
+                <strong>@T["User Baru"]</strong>
+            }
+        </span>
+        <h1>@T["Tambah user baru"]</h1>
+        <p>@T["Buat profil internal dan tentukan cara aktivasi akun."]</p>
+    </div>
+</div>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ParentType" />
+    <input type="hidden" asp-for="ParentId" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Buat user"]</button>
+            @if (Model.ParentId.HasValue && !string.IsNullOrWhiteSpace(Model.ParentType))
+            {
+                <a asp-page="/MasterData/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId"
+                   asp-fragment="relation-user" class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <a asp-page="/Users/Index" class="btn btn-outline">@T["Kembali"]</a>
+            }
+        </div>
+        <div class="action-bar-meta">@T["User internal · Bukan customer/supplier"]</div>
+    </div>
+    <nav class="record-tabs"><button type="button" class="active">@T["Overview"]</button><button type="button" disabled>@T["Identity"]</button><button type="button" disabled>@T["Role & scope"]</button><button type="button" disabled>@T["Session"]</button><button type="button" disabled>@T["Audit"]</button></nav>
+    <partial name="_UserForm" model="Model.Form" />
+    <section class="form-section content-card">
+        <label class="checkbox-field">
+            <input asp-for="AllowPrimaryRoleOwnRecords" />
+            @T["Izinkan akses record milik sendiri pada role utama"]
+        </label>
+        <small>@T["Izin tindakan, company, cabang, dan gudang tetap mengikuti scope role yang ditetapkan."]</small>
+    </section>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,71 @@
+@page "{id}"
+@model SOP.Pages.Help.GuideModel
+@{ ViewData["Title"] = Model.Guide.Title; }
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="Index">Daftar Panduan</a> &gt; @Model.Guide.Title</span>
+    <h1>@Model.Guide.Title</h1>
+    <p>@Model.Guide.Description</p>
+</div>
+<section class="content-card form-section">
+    <h2>Langkah-langkah</h2>
+    <ol>
+    @foreach (var step in Model.Guide.Steps)
+    {
+        <li><p>@step</p></li>
+    }
+    </ol>
+    @if (Model.Guide.Id == "product-update")
+    {
+        <partial name="_ProductUpdateTabs" />
+    }
+    @if (Model.Guide.Id.StartsWith("finance-") && Model.Guide.Id is not ("finance-payment" or "finance-open-item" or "finance-journal"))
+    {
+        <p>Untuk langkah dasar, buka
+            <a asp-page="Guide" asp-route-id="finance-payment">panduan Payment</a>,
+            <a asp-page="Guide" asp-route-id="finance-open-item">panduan Open Item</a>,
+            atau <a asp-page="Guide" asp-route-id="finance-journal">panduan General Journal</a>.
+        </p>
+    }
+    @if (Model.Guide.Fields.Count > 0)
+    {
+        <h2>Arti field dan aturan input</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th scope="col">Field</th><th scope="col">Fungsi</th><th scope="col">Aturan input</th><th scope="col">Contoh</th></tr></thead>
+                <tbody>
+                @foreach (var field in Model.Guide.Fields)
+                {
+                    <tr><th scope="row">@field.Name</th><td>@field.Meaning</td><td>@field.Criteria</td><td>@field.Example</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    @foreach (var screenshot in Model.Guide.Screenshots)
+    {
+        var imageUrl = Url.Content($"~/help/{screenshot.Folder ?? Model.Guide.ScreenshotFolder}/{screenshot.File}.png");
+        var dialogId = $"guide-image-{screenshot.File}";
+        <figure class="guide-figure">
+            <button type="button" class="guide-image-button" data-dialog-target="@dialogId"
+                    aria-haspopup="dialog" aria-label="Perbesar screenshot: @screenshot.Caption">
+                <img src="@imageUrl" alt="@screenshot.Caption" loading="lazy" />
+            </button>
+            <figcaption>@screenshot.Caption Klik gambar untuk memperbesar.</figcaption>
+        </figure>
+        <dialog id="@dialogId" class="modal-dialog guide-image-dialog" aria-labelledby="@(dialogId + "-title")">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="@(dialogId + "-title")">@screenshot.Caption</h2>
+                    <button type="button" class="modal-close" data-dialog-close aria-label="Tutup screenshot">×</button>
+                </div>
+                <div class="modal-body"><img src="@imageUrl" alt="@screenshot.Caption" loading="lazy" /></div>
+            </div>
+        </dialog>
+    }
+    <div class="action-bar">
+        <a asp-page="Index" class="btn btn-outline">Kembali ke daftar panduan</a>
+        <a href="@Url.Content(Model.Guide.ModuleUrl)" class="btn btn-primary">Buka menu terkait</a>
+    </div>
+</section>
+
+

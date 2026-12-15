@@ -1,0 +1,19 @@
+@page
+@model SOP.Pages.Inventory.ReconciliationModel
+@{ ViewData["Title"] = T["Inventory reconciliation"]; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="/Inventory/Index" asp-route-type="stock">@T["Inventory"]</a></span><h1>@T["Inventory reconciliation"]</h1><p>@T["Compare physical movements, lot/serial units, cost-layer quantities and backed shipments within your permitted scope."]</p></div>
+<section class="content-card form-section"><p>@T["Reservations change availability, not physical on-hand stock. Their historical ledger entries are shown separately."]</p><p>@T["Resolve differences using opening allocation, source documents or correction transactions. Posted history is preserved."]</p><p>@T["Snapshot"]: @Model.Result.SnapshotAt.ToString("yyyy-MM-dd HH:mm:ss 'UTC'")</p><a asp-page="/Inventory/ReservationReconciliation">@T["Rekonsiliasi reservasi"]</a></section>
+<section class="content-card form-section"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Product"] / @T["Warehouse"]</th><th>@T["On hand"]</th><th>@T["Physical ledger"]</th><th>@T["Reservation ledger"]</th><th>@T["Lot/serial quantity"]</th><th>@T["Cost-layer quantity"]</th><th>@T["Unallocated layers"]</th><th>@T["In transit / backed"]</th><th>@T["Result"]</th></tr></thead><tbody>
+@foreach (var row in Model.Result.Rows)
+{
+    <tr data-product-id="@row.ProductId" data-warehouse-id="@row.WarehouseId"><td>@T[row.ProductCode]<br />@T[row.WarehouseCode]<br /><small>@row.TrackingType</small></td><td>@row.OnHandQuantity.ToString("N6")</td><td>@row.PhysicalLedgerQuantity.ToString("N6")<br /><small>Δ @row.PhysicalDifference.ToString("N6")</small></td><td>@row.ReservationLedgerQuantity.ToString("N6")</td><td>@(row.TrackedQuantity?.ToString("N6") ?? "—")</td><td>@row.CostLayerQuantity.ToString("N6")</td><td>@row.UnallocatedCostLayerQuantity.ToString("N6")</td><td>@row.InTransitQuantity.ToString("N6") / @row.BackedInTransitQuantity.ToString("N6")</td><td>
+    @if (row.Reconciled) { <span>@T["Reconciled"]</span> }
+    else { @foreach (var issue in row.Issues) { <p>@T[issue]</p> } }
+    </td></tr>
+}
+</tbody></table></div></section>
+<nav class="pagination" aria-label="@T["Pagination"]">
+@if (Model.Result.PageNumber > 1) { <a asp-route-PageNumber="@(Model.Result.PageNumber - 1)" asp-route-ProductId="@Model.ProductId" asp-route-WarehouseId="@Model.WarehouseId">@T["Previous"]</a> }
+<span>@Model.Result.PageNumber · @Model.Result.TotalRows @T["records"]</span>
+@if (Model.Result.PageNumber * Model.Result.PageSize < Model.Result.TotalRows) { <a asp-route-PageNumber="@(Model.Result.PageNumber + 1)" asp-route-ProductId="@Model.ProductId" asp-route-WarehouseId="@Model.WarehouseId">@T["Next"]</a> }
+</nav>

@@ -1,0 +1,89 @@
+@model SOP.Pages.Roles.RoleInputModel
+@using SOPDB.Security
+
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="Code" />
+<input type="hidden" asp-for="IsSystem" />
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+<section class="form-section content-card">
+    <div class="section-heading">
+        <div><h2>@T["Informasi role"]</h2><p>@T["Nama dan fungsi role untuk pengelompokan hak akses user."]</p></div>
+        @if (Model.IsSystem) { <span class="status-pill status-system">@T["System role"]</span> }
+    </div>
+    <div class="form-grid">
+        <div class="field-group">
+            <label asp-for="Code">@T["Kode role"]</label>
+            <input asp-for="Code" class="form-control" disabled />
+            <small>@T["Dibuat otomatis saat role disimpan."]</small>
+        </div>
+        <div class="field-group">
+            <label asp-for="ReferenceCode">@T["Kode Referensi"]</label>
+            <input asp-for="ReferenceCode" class="form-control" data-field="referenceCode" placeholder="@T["Kode dari sistem lama (opsional)"]" />
+            <span asp-validation-for="ReferenceCode" class="text-danger"></span>
+        </div>
+        <div class="field-group form-span-2">
+            <label asp-for="Name">@T["Nama role"] <b>*</b></label>
+            <input asp-for="Name" class="form-control" data-field="name" placeholder="@T["Contoh: Purchasing Manager"]" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+        <div class="field-group form-span-2">
+            <label asp-for="Description">@T["Deskripsi"]</label>
+            <textarea asp-for="Description" class="form-control" rows="3" data-field="description" placeholder="@T["Jelaskan tanggung jawab dan cakupan role"]"></textarea>
+        </div>
+        <div class="field-group">
+            <label asp-for="Priority">@T["Prioritas"]</label>
+            <input asp-for="Priority" class="form-control" type="number" min="0" max="999" data-field="priority" />
+            <small>@T["Prioritas lebih tinggi digunakan untuk resolusi tampilan."]</small>
+        </div>
+        <div class="field-group checkbox-field">
+            <label class="switch-row">
+                <input asp-for="IsDefault" data-field="isDefault" />
+                <span class="switch"></span>
+                <span><strong>@T["Jadikan role default"]</strong><small>@T["Role default diberikan saat user belum memiliki role lain."]</small></span>
+            </label>
+        </div>
+        <div class="field-group form-span-2">
+            <label asp-for="InternalNote">@T["Catatan internal"]</label>
+            <textarea asp-for="InternalNote" class="form-control" rows="2" data-field="internalNote" placeholder="@T["Catatan hanya untuk administrator"]"></textarea>
+        </div>
+    </div>
+</section>
+
+<section class="form-section content-card" data-check-scope="action-access">
+    <div class="section-heading">
+        <div><h2>@T["Action access"]</h2><p>@T["Allow-wins diterapkan saat user mempunyai lebih dari satu role."]</p></div>
+        <div class="bulk-check-actions">
+            <button type="button" class="btn btn-ghost" data-check-all="true">@T["Select all"]</button>
+            <button type="button" class="btn btn-ghost" data-check-all="false">@T["Deselect all"]</button>
+            <span class="section-hint">@T["Server enforced"]</span>
+        </div>
+    </div>
+    <div class="permission-table-wrap">
+        <table class="permission-table">
+            <thead>
+                <tr><th>@T["Resource"]</th>@foreach (var action in PermissionActions.All) { <th>@action</th> }</tr>
+            </thead>
+            <tbody>
+                @foreach (var resource in PermissionResources.All)
+                {
+                    <tr>
+                        <td><strong>@PermissionResources.Label(resource)</strong><small>@resource</small></td>
+                        @foreach (var action in PermissionActions.All)
+                        {
+                            var index = Model.Permissions.FindIndex(x => x.Resource == resource && x.Action == action);
+                            <td>
+                                <input type="hidden" asp-for="Permissions[index].Resource" />
+                                <input type="hidden" asp-for="Permissions[index].Action" />
+                                <label class="permission-check" aria-label="@resource @action">
+                                    <input asp-for="Permissions[index].IsAllowed" data-field="@($"permission.{resource}.{action}")" />
+                                    <span>✓</span>
+                                </label>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

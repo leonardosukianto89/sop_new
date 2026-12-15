@@ -1,0 +1,58 @@
+@page
+@model SOP.Pages.FormConfigurations.IndexModel
+@{
+    ViewData["Title"] = T["Form Configuration"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Konfigurasi > Form"]</span>
+        <h1>@T["Form Configuration"]</h1>
+        <p>@T["Layout responsive Create/Edit/View dengan version dan preview berbasis Role."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/FormConfigurations/Create" class="btn btn-primary">@T["+ Tambah Form"]</a>
+    }
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="@Model.PageSize">
+    <div class="table-card-heading">
+        <div><h2>@T["Daftar Form"]</h2><p>@T["Klik kode untuk membuka version, preview, dan audit."]</p></div>
+        <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span>
+    </div>
+    <div class="table-filter-bar">
+        <div class="search-input"><span>&#8981;</span><input type="search" data-list-filter placeholder="@T["Filter kode, nama, resource, context, status"]" /></div>
+    </div>
+    <bulk-delete-toolbar kind="form-configuration" form-id="bulk-delete-form-configuration"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr>
+            <bulk-delete-header kind="form-configuration" form-id="bulk-delete-form-configuration" />
+            <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="2">@T["Resource"] <span></span></button></th>
+            <th><button type="button" class="sort-button" data-list-sort="3">@T["Context"] <span></span></button></th>
+            <th>@T["Status"]</th><th>@T["Published"]</th><th>@T["Version"]</th>
+        </tr></thead>
+        <tbody>
+            <tr data-list-empty hidden><td colspan="7"><div class="empty-state"><strong>@T["Form tidak ditemukan"]</strong></div></td></tr>
+            @foreach (var item in Model.Items)
+            {
+                <tr data-list-row>
+                    <record-delete-cell kind="form-configuration" record-id="@item.Id"
+                                        form-id="bulk-delete-form-configuration"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td><a asp-page="/FormConfigurations/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">@item.Code</code></a></td>
+                    <td><strong>@item.Name</strong></td>
+                    <td>@item.Resource</td>
+                    <td>@item.Context</td>
+                    <td><span class="status-pill status-active">@item.LatestStatus</span></td>
+                    <td>@(item.PublishedVersion.HasValue ? $"v{item.PublishedVersion}" : "-")</td>
+                    <td>@item.VersionCount</td>
+                </tr>
+            }
+        </tbody>
+    </table></div>
+    <nav class="pagination-bar"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+</section>

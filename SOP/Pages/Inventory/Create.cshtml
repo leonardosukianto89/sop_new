@@ -1,0 +1,96 @@
+@page
+@model SOP.Pages.Inventory.CreateModel
+@{
+    ViewData["Title"] = T["Create {0}", T[Model.Title]];
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/Inventory/Index" asp-route-type="@Model.Type">@T["Inventory"]</a><span class="breadcrumb-separator">&gt;</span><strong>@T["New {0}", T[Model.Title]]</strong></span>
+    <div class="title-line"><h1>@T["Create {0}", T[Model.Title]]</h1>@if (Model.PreviewNumber is not null) { <span class="record-code">@Model.PreviewNumber</span> }</div>
+</div>
+@if (Model.HasFreshStockDefaults)
+{
+    <div class="alert alert-info">@T["Current stock is prefilled. Enter the physical counted or adjusted balance. The document captures a new stock snapshot when you save it."]</div>
+}
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="RequestId" />
+    <input type="hidden" asp-for="Type" /><input type="hidden" asp-for="ParentType" /><input type="hidden" asp-for="ParentId" />
+    <div class="action-bar"><div class="action-bar-left"><button type="submit" class="btn btn-primary">@T["Create {0}", T[Model.Title]]</button><a asp-page="/Inventory/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a></div><div class="action-bar-meta">@T["Inventory"] · @T[Model.InitialStatus]</div></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["{0} information", T[Model.Title]]</h2><p>@T["Status awal mengikuti workflow transaksi dan hanya berubah melalui command yang sesuai."]</p></div></div>
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+        <div class="field-group"><label>@T["Status Awal"]</label><input value="@T[Model.InitialStatus]" class="form-control" readonly /></div>
+        @if (Model.Type == "adjustment-reason")
+        {
+            <div class="field-group"><label asp-for="Input.Name">@T["Nama Reason"] <b>*</b></label><input asp-for="Input.Name" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.AdjustmentType">@T["Allowed Type"]</label><select asp-for="Input.AdjustmentType" class="form-control"><option value="Increase">@T["Increase"]</option><option value="Decrease">@T["Decrease"]</option><option value="StatusChange">@T["StatusChange"]</option><option value="Revaluation">@T["Revaluation"]</option><option value="Disposal">@T["Disposal"]</option><option value="InitialBalance">@T["InitialBalance"]</option></select></div>
+            <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.FlagA" /> @T["Lampiran wajib"]</label><label class="checkbox-row"><input asp-for="Input.FlagB" /> @T["Approval wajib"]</label></div>
+        }
+        else if (Model.Type == "reorder")
+        {
+            <div class="field-group"><label asp-for="Input.ProductId">@T["Product"] <b>*</b></label><select asp-for="Input.ProductId" class="form-control"><option value="">@T["Pilih product"]</option>@foreach (var item in Model.Products) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.WarehouseId">@T["Warehouse"] <b>*</b></label><select asp-for="Input.WarehouseId" class="form-control"><option value="">@T["Pilih warehouse"]</option>@foreach (var item in Model.Warehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.Method">@T["Metode"]</label><select asp-for="Input.Method" class="form-control"><option value="MinMax">@T["MinMax"]</option><option value="ReorderPoint">@T["ReorderPoint"]</option><option value="DaysOfSupply">@T["DaysOfSupply"]</option><option value="Manual">@T["Manual"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.SourceType">@T["Sumber"]</label><select asp-for="Input.SourceType" class="form-control"><option value="Purchase">@T["Purchase"]</option><option value="TransferFromWarehouse">@T["TransferFromWarehouse"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.DestinationWarehouseId">@T["Source Warehouse Transfer"]</label><select asp-for="Input.DestinationWarehouseId" class="form-control"><option value="">@T["Tidak digunakan"]</option>@foreach (var item in Model.Warehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.MinimumQuantity">@T["Minimum"]</label><input asp-for="Input.MinimumQuantity" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.MaximumQuantity">@T["Maximum"]</label><input asp-for="Input.MaximumQuantity" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.ReorderPoint">@T["Reorder Point"]</label><input asp-for="Input.ReorderPoint" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.SafetyStock">@T["Safety Stock"]</label><input asp-for="Input.SafetyStock" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.OrderMultiple">@T["Order Multiple"]</label><input asp-for="Input.OrderMultiple" type="number" min="0.000001" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.LeadTimeDays">@T["Lead Time (hari)"]</label><input asp-for="Input.LeadTimeDays" type="number" min="0" class="form-control" /></div>
+        }
+        else if (Model.Type == "reservation")
+        {
+            <div class="field-group"><label asp-for="Input.ProductId">@T["Product"] <b>*</b></label><select asp-for="Input.ProductId" class="form-control"><option value="">@T["Pilih product"]</option>@foreach (var item in Model.Products) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.WarehouseId">@T["Warehouse"] <b>*</b></label><select asp-for="Input.WarehouseId" class="form-control"><option value="">@T["Pilih warehouse"]</option>@foreach (var item in Model.Warehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label>@T["Source Type"]</label><input value="Manual" readonly /><input asp-for="Input.SourceType" type="hidden" value="Manual" /><small>@T["Reservasi Sales Order dibuat dari alur pemenuhan dokumen sumber."]</small></div>
+            <div class="field-group"><label asp-for="Input.StockLotSerialId">@T["Lot / Serial"]</label><select asp-for="Input.StockLotSerialId"><option value="">@T["Tidak dipilih (wajib untuk product serial)"]</option>@foreach (var item in Model.Lots) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.SourceNumber">@T["Source Number"] <b>*</b></label><input asp-for="Input.SourceNumber" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.RequestedQuantity">@T["Requested"] <b>*</b></label><input asp-for="Input.RequestedQuantity" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.ReservedQuantity">@T["Reserved"] <b>*</b></label><input asp-for="Input.ReservedQuantity" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.ExpiresAt">@T["Berlaku Sampai"]</label><input asp-for="Input.ExpiresAt" type="datetime-local" class="form-control" /></div>
+        }
+        else
+        {
+            <div class="field-group"><label asp-for="Input.WarehouseId">@T[Model.Type == "transfer" ? "Source Warehouse" : "Warehouse"] <b>*</b></label><select asp-for="Input.WarehouseId" class="form-control"><option value="">@T["Pilih warehouse"]</option>@foreach (var item in Model.Warehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            @if (Model.Type == "transfer") { <div class="field-group"><label asp-for="Input.DestinationWarehouseId">@T["Destination Warehouse"] <b>*</b></label><select asp-for="Input.DestinationWarehouseId" class="form-control"><option value="">@T["Pilih warehouse"]</option>@foreach (var item in Model.Warehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div> }
+            @if (Model.Type == "adjustment") { <div class="field-group"><label asp-for="Input.ReasonId">@T["Adjustment Reason"] <b>*</b></label><select asp-for="Input.ReasonId" class="form-control"><option value="">@T["Pilih reason"]</option>@foreach (var item in Model.Reasons) { <option value="@item.Id">@item.Code · @item.Name (@item.AllowedType)</option> }</select></div> }
+            @if (Model.Type == "stock-count")
+            {
+                <div class="field-group"><label asp-for="Input.Method">@T["Count Type"]</label><select asp-for="Input.Method" class="form-control"><option value="Full">@T["Full"]</option><option value="Cycle">@T["Cycle"]</option><option value="Spot">@T["Spot"]</option></select></div>
+                <div class="field-group"><label asp-for="Input.SourceType">@T["Freeze Policy"]</label><select asp-for="Input.SourceType" class="form-control"><option value="Snapshot">@T["Snapshot"]</option><option value="HardFreeze">@T["HardFreeze"]</option></select></div>
+                <div class="field-group"><label class="checkbox-row"><input asp-for="Input.FlagA" /> @T["Blind count"]</label></div>
+            }
+            <div class="field-group"><label asp-for="Input.DocumentDate">@T["Tanggal"]</label><input asp-for="Input.DocumentDate" type="date" class="form-control" /></div>
+            @if (Model.Type != "stock-count") { <div class="field-group form-span-2"><label asp-for="Input.Note">@T["Catatan"]</label><textarea asp-for="Input.Note" class="form-control"></textarea></div> }
+        }
+        </div>
+    </section>
+    @if (Model.Type is "transfer" or "adjustment" or "stock-count")
+    {
+        <section class="content-card form-section">
+            <div class="section-heading"><div><h2>@T["Item Detail"]</h2><p>@T["Isi maksimal tiga line awal; detail berikutnya dapat ditambahkan dari overview Draft."]</p></div></div>
+            @if (Model.Type != "transfer") { <p>@T["For tracked items, select the actual serial or lot in this warehouse. Count each serial as zero or one."]</p> }
+            @if (Model.Type == "adjustment") { <p>@T["For a stock increase, enter the approved unit cost. A stock decrease uses actual cost layers."]</p> }
+            <div class="table-responsive"><table class="data-table"><thead><tr><th>#</th><th>@T["Product"]</th>@if (Model.Type != "transfer") { <th>@T["Serial / IMEI"] · Lot</th> }<th>@T[Model.Type == "transfer" ? "Requested Qty" : Model.Type == "adjustment" ? "Adjusted Qty" : "Counted Qty"]</th>@if (Model.Type == "adjustment") { <th>@T["Unit Cost"]</th> }</tr></thead><tbody>
+            @for (var index = 0; index < Model.Input.Lines.Count; index++)
+            {
+                <tr><td>@(index + 1)</td><td><select asp-for="Input.Lines[index].ProductId" class="form-control"><option value="@Guid.Empty">@T["Pilih product"]</option>@foreach (var item in Model.Products) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></td>
+                    @if (Model.Type != "transfer") { <td><select asp-for="Input.Lines[index].StockLotSerialId" class="form-control" data-count-unit="@index"><option value="">—</option>@foreach (var unit in Model.CountUnits) { <option value="@unit.Id" data-product="@unit.ProductId" data-warehouse="@unit.WarehouseId">@unit.Number · @T[unit.Status] · @unit.Quantity.ToString("0.######")</option> }</select></td> }
+                    <td><input asp-for="Input.Lines[index].Quantity" type="number" min="0" step="any" class="form-control" /></td>@if (Model.Type == "adjustment") { <td><input asp-for="Input.Lines[index].UnitCost" type="number" min="0" step="0.01" class="form-control" /></td> }</tr>
+            }
+            </tbody></table></div>
+        </section>
+    }
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+    document.querySelectorAll('[data-count-unit]').forEach(select=>{
+        const product=document.getElementById('Input_Lines_'+select.dataset.countUnit+'__ProductId'),warehouse=document.getElementById('Input_WarehouseId');
+        const update=()=>{Array.from(select.options).forEach(option=>{if(option.value)option.hidden=option.dataset.product!==product.value||option.dataset.warehouse!==warehouse.value;});if(select.selectedOptions[0]?.hidden)select.value='';};
+        product?.addEventListener('change',update);warehouse?.addEventListener('change',update);update();
+    });
+    </script>
+}

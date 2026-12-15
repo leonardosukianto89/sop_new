@@ -1,0 +1,48 @@
+@page
+@model SOP.Pages.ProductCatalog.CreateModel
+@{
+    ViewData["Title"] = T[Model.IsEdit ? "Edit {0}" : "Create {0}", T[Model.Title]];
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/ProductCatalog/Index" asp-route-type="@Model.Type">@T[Model.Title]</a><span class="breadcrumb-separator">&gt;</span><strong>@(Model.IsEdit ? Model.Input.Code : T["New"].Value)</strong></span>
+    <div class="title-line"><h1>@T[Model.IsEdit ? "Edit {0}" : "Create {0}", T[Model.Title]]</h1><span class="record-code">@Model.Input.Code</span></div>
+</div>
+<form method="post" class="master-form" data-autosave="@(Model.IsEdit ? "true" : "false")"
+      data-resource="@Model.RealtimeResource" data-entity-id="@Model.Id"
+      data-version="@Model.ExpectedVersion" data-autosave-field-prefix="Input."
+      onsubmit="@(Model.IsEdit ? "return false;" : null)">
+    <input type="hidden" asp-for="Type" /><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Input.Code" />
+    <div class="action-bar"><div class="action-bar-left">@if (Model.IsEdit) { <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span><a asp-page="/ProductCatalog/Overview" asp-route-type="@Model.Type" asp-route-id="@Model.Id" class="btn btn-outline">@T["Kembali"]</a> } else { <button class="btn btn-primary" type="submit">@T["Create {0}", T[Model.Title]]</button><a asp-page="/ProductCatalog/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a> }</div><div class="action-bar-meta">@T["Product Catalog"]</div></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["{0} information", T[Model.Title]]</h2><p>@T["Lengkapi field utama master."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode"]</label><input asp-for="Input.Code" class="form-control" disabled /><small>@T["Dibuat dari prefix di Setting."]</small></div>
+            <div class="field-group"><label asp-for="Input.Name">@T["Nama"] <b>*</b></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            @if (Model.Type == "category")
+            {
+                <div class="field-group"><label asp-for="Input.RelatedId">@T["Parent Category"]</label><select asp-for="Input.RelatedId" class="form-control"><option value="">@T["Root category"]</option>@foreach (var item in Model.ParentCategories) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control"></textarea></div>
+            }
+            @if (Model.Type == "brand")
+            {
+                <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control"></textarea></div>
+            }
+            @if (Model.Type == "product-type")
+            {
+                <div class="field-group"><label asp-for="Input.ItemKind">@T["Item Kind"]</label><select asp-for="Input.ItemKind" class="form-control"><option value="Stock">@T["Stock"]</option><option value="NonStock">@T["NonStock"]</option><option value="Service">@T["Service"]</option><option value="Bundle">@T["Bundle"]</option></select></div>
+                <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.IsSellable" /> @T["Sellable"]</label><label class="checkbox-row"><input asp-for="Input.IsPurchasable" /> @T["Purchasable"]</label><label class="checkbox-row"><input asp-for="Input.IsInventoryItem" /> @T["Inventory Item"]</label></div>
+            }
+            @if (Model.Type == "uom")
+            {
+                <div class="field-group"><label asp-for="Input.RelatedId">@T["UOM Category"] <b>*</b></label><select asp-for="Input.RelatedId" class="form-control"><option value="">@T["Pilih category"]</option>@foreach (var item in Model.UomCategories) { <option value="@item.Id">@item.Code · @item.Name</option> }</select><span asp-validation-for="Input.RelatedId" class="field-error"></span></div>
+                <div class="field-group"><label asp-for="Input.Symbol">@T["Simbol"] <b>*</b></label><input asp-for="Input.Symbol" class="form-control" /></div>
+                <div class="field-group"><label asp-for="Input.DecimalPrecision">@T["Digit Decimal"]</label><input asp-for="Input.DecimalPrecision" type="number" min="0" max="9" class="form-control" /></div>
+                <div class="field-group"><label asp-for="Input.Factor">@T["Factor ke Reference"]</label><input asp-for="Input.Factor" type="number" min="0.000000000001" step="any" class="form-control" /></div>
+                <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.AllowFraction" /> @T["Izinkan pecahan"]</label><label class="checkbox-row"><input asp-for="Input.IsReference" /> @T["Reference UOM"]</label></div>
+            }
+        </div>
+    </section>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,43 @@
+@page
+@model SOP.Pages.ProductCatalog.CreateRelationModel
+@{
+    ViewData["Title"] = T["Create {0}", T[Model.Title]];
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/MasterData/Index" asp-route-type="product">@T["Product"]</a><span class="breadcrumb-separator">&gt;</span><a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@Model.ProductId">@Model.ProductCode</a><span class="breadcrumb-separator">&gt;</span><strong>@T["New {0}", T[Model.Title]]</strong></span>
+    <h1>@T["Create {0}", T[Model.Title]]</h1><p>@Model.ProductCode · @Model.ProductName</p>
+</div>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ProductId" /><input type="hidden" asp-for="Type" />
+    <div class="action-bar"><div class="action-bar-left"><button type="submit" class="btn btn-primary">@T["Create {0}", T[Model.Title]]</button><a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@Model.ProductId" class="btn btn-outline">@T["Kembali"]</a></div><div class="action-bar-meta">@T["Product Relation"]</div></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["{0} information", T[Model.Title]]</h2><p>@T["Product parent terisi otomatis."]</p></div></div>
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <div class="form-grid">
+        @if (Model.Type == "uom")
+        {
+            <div class="field-group"><label asp-for="Input.RelatedId">@T["Unit of Measure"] <b>*</b></label><select asp-for="Input.RelatedId" class="form-control"><option value="">@T["Pilih UOM"]</option>@foreach (var item in Model.Units) { <option value="@item.Id">@item.Code · @item.Name</option> }</select><span asp-validation-for="Input.RelatedId" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.Factor">@T["Factor ke Base"] <b>*</b></label><input asp-for="Input.Factor" type="number" step="any" min="0.000000000001" class="form-control" /></div>
+            <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.IsSales" /> @T["Sales UOM"]</label><label class="checkbox-row"><input asp-for="Input.IsPurchase" /> @T["Purchase UOM"]</label><label class="checkbox-row"><input asp-for="Input.IsInventory" /> @T["Inventory UOM"]</label></div>
+        }
+        else if (Model.Type == "identifier")
+        {
+            <div class="field-group"><label asp-for="Input.RelatedId">@T["Product UOM"] <b>*</b></label><select asp-for="Input.RelatedId" class="form-control"><option value="">@T["Pilih UOM"]</option>@foreach (var item in Model.ProductUoms) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.IdentifierType">@T["Tipe"]</label><select asp-for="Input.IdentifierType" class="form-control"><option value="Barcode">@T["Barcode"]</option><option>QR</option><option value="SupplierBarcode">@T["SupplierBarcode"]</option><option value="Internal">@T["Internal"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.Value">@T["Nilai Identifier"] <b>*</b></label><input asp-for="Input.Value" class="form-control" /><span asp-validation-for="Input.Value" class="field-error"></span></div>
+            <div class="field-group"><label class="checkbox-row"><input asp-for="Input.IsPrimary" /> @T["Primary identifier"]</label></div>
+        }
+        else
+        {
+            <div class="field-group"><label asp-for="Input.RelatedId">@T["Supplier"] <b>*</b></label><select asp-for="Input.RelatedId" class="form-control"><option value="">@T["Pilih supplier"]</option>@foreach (var item in Model.Suppliers) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.ProductUomId">@T["Purchase UOM"] <b>*</b></label><select asp-for="Input.ProductUomId" class="form-control"><option value="">@T["Pilih UOM"]</option>@foreach (var item in Model.ProductUoms) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.Value">@T["Supplier Product Code"]</label><input asp-for="Input.Value" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.LeadTimeDays">@T["Lead Time (hari)"]</label><input asp-for="Input.LeadTimeDays" type="number" min="0" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.Quantity">@T["Minimum Order Quantity"]</label><input asp-for="Input.Quantity" type="number" min="0" step="any" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.Priority">@T["Prioritas"]</label><input asp-for="Input.Priority" type="number" min="1" class="form-control" /></div>
+            <div class="field-group"><label class="checkbox-row"><input asp-for="Input.IsPrimary" /> @T["Preferred supplier"]</label></div>
+        }
+        </div>
+    </section>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

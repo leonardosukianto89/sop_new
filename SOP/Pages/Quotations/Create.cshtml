@@ -1,0 +1,62 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.Quotations.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Quotation"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Quotation > Tambah"]</span>
+        <h1>@T["Tambah Quotation"]</h1>
+        <p>@T["Pilih customer dan currency untuk membuat quotation langsung, atau pilih Opportunity sumber."]</p>
+    </div>
+    <a asp-page="/Quotations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="post" class="form-grid quotation-create-form">
+        <input type="hidden" asp-for="RequestId" />
+        <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+        <label>Customer (untuk quotation langsung)<select asp-for="Input.CustomerId" asp-items="Model.CustomerOptions"><option value="">Pilih customer</option></select></label>
+        <label>Currency (untuk quotation langsung)<select asp-for="Input.CurrencyId" asp-items="Model.CurrencyOptions"><option value="">Pilih currency</option></select></label>
+        <label>@T["Status Awal"]<input value="@QuotationStatuses.Draft" readonly /></label>
+        <label class="form-span-2">
+            @T["Opportunity"]
+            <select asp-for="Input.OpportunityId" asp-items="Model.OpportunityOptions" ></select>
+        </label>
+        <label>
+            @T["Sales Price List"]
+            <select asp-for="Input.SalesPriceListId" asp-items="Model.PriceListOptions" ></select>
+        </label>
+        <label>
+            @T["Payment Term"]
+            <select asp-for="Input.PaymentTermId" asp-items="Model.PaymentTermOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "payment-terms" })"></select>
+        </label>
+        <label>
+            @T["Quotation date"]
+            <input asp-for="Input.QuotationDate" type="date" />
+        </label>
+        <label>
+            @T["Valid Until"]
+            <input asp-for="Input.ValidUntil" type="date" />
+        </label>
+        <label>
+            @T["Exchange Rate"]
+            <input asp-for="Input.ExchangeRate" type="number" min="0.000001" step="0.000001" />
+        </label>
+        <label class="form-span-2">
+            @T["Notes"]
+            <textarea asp-for="Input.Notes" rows="3" placeholder="@T["Catatan internal atau ringkasan penawaran"]"></textarea>
+        </label>
+        <label class="form-span-2">
+            @T["Terms and Conditions"]
+            <textarea asp-for="Input.TermsAndConditions" rows="4" placeholder="@T["Syarat dan ketentuan quotation"]"></textarea>
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@T["Buat Quotation"]</button>
+            <a asp-page="/Quotations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        </div>
+    </form>
+</section>
+

@@ -1,0 +1,176 @@
+@page
+@model SOP.Pages.Presence.IndexModel
+@using SOPDB.Presence
+@using SOPMODEL.Entities.Presence
+@inject SOPDB.Attachments.AttachmentService AttachmentLimits
+@{
+    ViewData["Title"] = "Presence";
+    string CorrectionLabel(CorrectionKind kind) => kind switch {
+        CorrectionKind.CheckIn => "Absen Masuk", CorrectionKind.CheckOut => "Absen Keluar", _ => "Full Day"
+    };
+    string StatusLabel(CorrectionStatus status) => status switch {
+        CorrectionStatus.Approved => "Disetujui", CorrectionStatus.Rejected => "Ditolak",
+        CorrectionStatus.Superseded => "Perlu diajukan ulang", _ => "Menunggu keputusan"
+    };
+    string LocationLabel(PresenceCapture? capture) => capture is null ? "-" :
+        FormattableString.Invariant($"{capture.Latitude:F6}, {capture.Longitude:F6} (±{capture.Accuracy:F0} m)");
+}
+
+<div class="page-heading page-heading-row">
+    <h1>Presence</h1>
+    <a asp-page="/Help/Guide" asp-route-id="presence-correction" class="btn btn-outline">Panduan Presence</a>
+</div>
+@if (Model.Workspace is not { } workspace || Model.Results is not { } results)
+{
+    <p>Pilih company yang tersedia di pemilih workspace untuk melihat absensi.</p>
+}
+else
+{
+    <section class="content-card table-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>Riwayat absensi</h2>
+                <p>@workspace.Company.DisplayName · @(results.CanViewCompany ? "Rekap karyawan" : "Absensi saya")</p>
+            </div>
+        </div>
+        <form method="get" class="form-grid">
+            <div class="field-group">
+                <label for="presence-company">Company</label>
+                <select id="presence-company" name="Company" class="form-control">
+                    @foreach (var company in workspace.Companies)
+                    {
+                        <option value="@company.Id" selected="@(company.Id == workspace.Company.Id)">@company.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group"><label asp-for="From">Dari tanggal</label><input asp-for="From" type="date" class="form-control" /></div>
+            <div class="field-group"><label asp-for="To">Sampai tanggal</label><input asp-for="To" type="date" class="form-control" /></div>
+            <div class="field-group">
+                <label asp-for="Branch">Cabang masuk atau keluar</label>
+                <select asp-for="Branch" class="form-control">
+                    <option value="">Semua cabang</option>
+                    @foreach (var branch in results.Branches)
+                    {
+                        <option value="@branch.Id">@branch.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Status">Status</label>
+                <select asp-for="Status" class="form-control">
+                    <option value="">Semua status</option><option value="open">Belum check out</option>
+                    <option value="complete">Selesai</option><option value="corrected">Diperbaiki</option>
+                </select>
+            </div>
+            <div><button class="btn btn-outline">Terapkan</button></div>
+        </form>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Karyawan</th><th>Tanggal</th><th>Check In</th><th>Check Out Terakhir</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var row in results.Rows)
+                {
+                    <tr>
+                        <td><a class="master-code-link" asp-page="Detail" asp-route-id="@row.Day.Id" asp-route-company="@workspace.Company.Id">@row.Name</a></td>
+                        <td>@row.Day.Date.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <strong>@PresenceService.FormatTime(row.Day.CheckInUtc, row.Day.Timezone)</strong><br />
+                            @if (row.In?.BranchName is { } branch) { <span>@branch<br /></span> }
+                            @LocationLabel(row.In)
+                            @if (row.In?.PhotoId is { } photoId)
+                            {
+                                <br /><a asp-page-handler="File" asp-route-id="@photoId" asp-route-company="@workspace.Company.Id">Foto check in</a>
+                            }
+                        </td>
+                        <td>
+                            <strong>@PresenceService.FormatTime(row.Day.CheckOutUtc, row.Day.Timezone)</strong><br />
+                            @if (row.Out?.BranchName is { } outBranch) { <span>@outBranch<br /></span> }
+                            @LocationLabel(row.Out)
+                        </td>
+                        <td>@(row.Day.CheckOutUtc is null ? "Belum check out" : "Selesai") @(row.Day.Corrected ? "· Diperbaiki" : "")</td>
+                    </tr>
+                }
+                @if (results.Rows.Count == 0) { <tr><td colspan="5">Belum ada absensi untuk filter ini.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_PresencePagination" model="(Model.PageNumber, results.HasNext, false)" />
+    </section>
+
+    <section class="content-card table-card" id="perbaikan">
+        <div class="table-card-heading"><h2>Perbaikan absen</h2></div>
+        <details class="presence-correction-form">
+            <summary class="btn btn-outline">Request Perbaikan Absen</summary>
+            <form method="post" asp-page-handler="Request" enctype="multipart/form-data" class="form-grid" data-presence-correction>
+                <input type="hidden" name="companyId" value="@workspace.Company.Id" />
+                <div class="field-group"><label for="correction-date">Tanggal</label><input id="correction-date" name="date" type="date" required max="@workspace.Today.ToString("yyyy-MM-dd")" class="form-control" /></div>
+                <div class="field-group">
+                    <label for="correction-kind">Jenis perbaikan</label>
+                    <select id="correction-kind" name="kind" class="form-control" required>
+                        <option value="FullDay">Full Day</option><option value="CheckIn">Absen Masuk</option><option value="CheckOut">Absen Keluar</option>
+                    </select>
+                </div>
+                <div class="field-group" data-correction-in><label for="correction-in">Jam check in</label><input id="correction-in" name="checkIn" type="time" class="form-control" required /></div>
+                <div class="field-group" data-correction-out><label for="correction-out">Jam check out</label><input id="correction-out" name="checkOut" type="time" class="form-control" required /></div>
+                <div class="field-group"><label for="correction-reason">Alasan</label><textarea id="correction-reason" name="reason" required maxlength="1000" class="form-control"></textarea></div>
+                <div class="field-group"><label for="correction-file">Attachment (opsional)</label><input id="correction-file" name="attachment" type="file" class="form-control" /><small>Maksimum @await AttachmentLimits.MaximumFileMbAsync() MB.</small></div>
+                <div><button type="submit" class="btn btn-primary">Kirim Pengajuan</button></div>
+            </form>
+        </details>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>Karyawan</th><th>Tanggal</th><th>Jenis dan jam</th><th>Alasan dan lampiran</th><th>Status</th><th>Keputusan</th></tr></thead>
+                <tbody>
+                @foreach (var row in results.Corrections)
+                {
+                    var correction = row.Request;
+                    <tr>
+                        <td>@row.Name</td><td>@correction.Date.ToString("dd/MM/yyyy")</td>
+                        <td>@CorrectionLabel(correction.Kind)<br />
+                            Masuk @PresenceService.FormatTime(correction.ProposedInUtc, correction.Timezone) · Keluar @PresenceService.FormatTime(correction.ProposedOutUtc, correction.Timezone)
+                            @if (correction.PreviousInUtc is not null)
+                            {
+                                <br /><small>Sebelumnya @PresenceService.FormatTime(correction.PreviousInUtc, correction.Timezone) – @PresenceService.FormatTime(correction.PreviousOutUtc, correction.Timezone)</small>
+                            }
+                        </td>
+                        <td>@correction.Reason
+                            @if (row.CheckInPhotoId is { } photo)
+                            {
+                                <br /><a asp-page-handler="File" asp-route-id="@photo" asp-route-company="@workspace.Company.Id">Foto check in</a>
+                            }
+                            @if (correction.AttachmentId is { } evidence)
+                            {
+                                <br /><a asp-page-handler="File" asp-route-id="@evidence" asp-route-company="@workspace.Company.Id">Unduh attachment</a>
+                            }
+                        </td>
+                        <td>
+                            @StatusLabel(correction.Status)
+                            @if (row.ReviewerName is { } reviewer) { <br />@reviewer }
+                            @if (correction.DecisionReason is { } decision) { <br />@decision }
+                        </td>
+                        <td>
+                            @if (row.CanDecide)
+                            {
+                                <form method="post" asp-page-handler="Decide">
+                                    <input type="hidden" name="companyId" value="@workspace.Company.Id" />
+                                    <input type="hidden" name="id" value="@correction.Id" />
+                                    <label for="reason-@correction.Id">Alasan penolakan</label>
+                                    <input id="reason-@correction.Id" name="reason" maxlength="1000" class="form-control" />
+                                    <button name="approve" value="true" class="btn btn-primary">Setujui</button>
+                                    <button name="approve" value="false" class="btn btn-outline">Tolak</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (results.Corrections.Count == 0) { <tr><td colspan="6">Belum ada pengajuan perbaikan.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_PresencePagination" model="(Model.RequestPage, results.CorrectionsHaveNext, true)" />
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/presence.js" asp-append-version="true" defer></script>
+}

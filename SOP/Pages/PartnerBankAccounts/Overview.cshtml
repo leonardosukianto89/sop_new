@@ -1,0 +1,345 @@
+@page "{id:guid}"
+@model SOP.Pages.PartnerBankAccounts.OverviewModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = Model.Item.Code;
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            @if (Model.CanOpenBusinessPartner)
+            {
+                <a asp-page="/MasterData/Overview"
+                   asp-route-type="business-partner"
+                   asp-route-id="@Model.Item.BusinessPartnerId">
+                    @Model.Item.BusinessPartnerCode
+                </a>
+            }
+            else
+            {
+                <span>@Model.Item.BusinessPartnerCode</span>
+            }
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Item.Code</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.Item.AccountHolderName</h1>
+            <span class="record-code">@Model.Item.Code</span>
+            <span class="status-badge @(Model.Item.IsActive ? "status-active" : "status-inactive")">
+                @T[Model.Item.IsActive ? "Aktif" : "Nonaktif"]
+            </span>
+        </div>
+        <p>@T["Nomor rekening masked secara default; setiap unmask dicatat sebagai audit sensitif."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+@if (TempData["Warning"] is string warning)
+{
+    <div class="flash flash-warning">@SOP.Localization.UiText.Message(warning)</div>
+}
+
+<div class="master-form"
+     data-autosave="@(Model.CanEdit ? "true" : "false")"
+     data-resource="@PermissionResources.PartnerBankAccount"
+     data-entity-id="@Model.Item.Id"
+     data-version="@Model.Item.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            @if (Model.CanOpenBusinessPartner)
+            {
+                <a asp-page="/MasterData/Overview"
+                   asp-route-type="business-partner"
+                   asp-route-id="@Model.Item.BusinessPartnerId"
+                   class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <a asp-page="/Dashboard/Index"
+                   class="btn btn-outline">@T["Kembali"]</a>
+            }
+            @if (Model.CanEdit)
+            {
+                <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            }
+            @if (Model.CanCreate)
+            {
+                <a asp-page="/PartnerBankAccounts/Create"
+                   asp-route-parentType="business-partner"
+                   asp-route-parentId="@Model.Item.BusinessPartnerId"
+                   class="btn btn-primary">@T["Tambah Rekening Bank"]</a>
+            }
+            @if (Model.CanDelete)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form">
+                    <input type="hidden" name="ExpectedVersion"
+                           value="@Model.Item.Version" data-current-version />
+                    <button type="submit" class="btn btn-outline"
+                            onclick="return confirm('Arsipkan rekening ini dan hapus primary mapping?');">
+                        @T["Arsipkan"]
+                    </button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            <span data-presence>@T["Hanya Anda"]</span> @T["/ Version"] <span data-version-label>@Model.Item.Version</span>
+        </div>
+    </div>
+
+    <nav class="record-tabs">
+        <button type="button" class="active">@T["Overview"]</button>
+        <record-audit-link resource="PARTNER_BANK_ACCOUNT" entity-id="@Model.Item.Id" />
+    </nav>
+
+    <section id="edit-bank-account" class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Identitas Rekening"]</h2>
+                <p>@T["Field metadata tersimpan otomatis; perubahan nomor adalah aksi sensitif terpisah."]</p>
+            </div>
+            @if (Model.CanEdit)
+            {
+                <a href="#edit-bank-account" class="btn btn-primary">@T["Edit"]</a>
+            }
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode"]</label>
+                <input value="@Model.Item.Code" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label>@T["Kode Referensi"]</label>
+                <input value="@Model.Item.ReferenceCode" class="form-control"
+                       data-field="referenceCode" disabled="@(!Model.CanEdit)" />
+            </div>
+            <div class="field-group">
+                <label>@T["Business Partner"]</label>
+                @if (Model.CanOpenBusinessPartner)
+                {
+                    <a asp-page="/MasterData/Overview"
+                       asp-route-type="business-partner"
+                       asp-route-id="@Model.Item.BusinessPartnerId"
+                       class="overview-relation-link">
+                        @Model.Item.BusinessPartnerCode / @Model.Item.BusinessPartnerName
+                    </a>
+                }
+                else
+                {
+                    <span>@Model.Item.BusinessPartnerCode / @Model.Item.BusinessPartnerName</span>
+                }
+            </div>
+            <div class="field-group">
+                <label>@T["Bank"]</label>
+                @if (Model.CanEdit && Model.CanSelectBank)
+                {
+                    <select class="form-control" data-field="bankId">
+                        @foreach (var bank in Model.Banks)
+                        {
+                            <option value="@bank.Id"
+                                    selected="@(bank.Id == Model.Item.BankId)">
+                                @bank.Code / @bank.Name
+                            </option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    @if (Model.CanOpenBank)
+                    {
+                        <a asp-page="/MasterData/Overview"
+                           asp-route-type="bank"
+                           asp-route-id="@Model.Item.BankId"
+                           class="overview-relation-link">
+                            @Model.Item.BankCode / @Model.Item.BankName
+                        </a>
+                    }
+                    else
+                    {
+                        <span>@Model.Item.BankCode / @Model.Item.BankName</span>
+                    }
+                }
+            </div>
+            <div class="field-group">
+                <label>@T["Cabang Bank"]</label>
+                <input value="@Model.Item.BankBranchName" class="form-control"
+                       data-field="bankBranchName" disabled="@(!Model.CanEdit)" />
+            </div>
+            <div class="field-group">
+                <label>@T["Currency"]</label>
+                @if (Model.CanEdit && Model.CanSelectCurrency)
+                {
+                    <select class="form-control" data-field="currencyId">
+                        @foreach (var currency in Model.Currencies)
+                        {
+                            <option value="@currency.Id"
+                                    selected="@(currency.Id == Model.Item.CurrencyId)">
+                                @currency.Code / @currency.Name
+                            </option>
+                        }
+                    </select>
+                }
+                else
+                {
+                    @if (Model.CanOpenCurrency)
+                    {
+                        <a asp-page="/MasterData/Overview"
+                           asp-route-type="currency"
+                           asp-route-id="@Model.Item.CurrencyId"
+                           class="overview-relation-link">
+                            @Model.Item.CurrencyCode / @Model.Item.CurrencyName
+                        </a>
+                    }
+                    else
+                    {
+                        <span>@Model.Item.CurrencyCode / @Model.Item.CurrencyName</span>
+                    }
+                }
+            </div>
+            <div class="field-group">
+                <label>@T["Nomor Rekening"]</label>
+                <div class="input-with-action">
+                    <input class="form-control"
+                           value="•••• •••• •••• @Model.Item.AccountNumberLast4"
+                           disabled />
+                    @if (Model.CanUnmask)
+                    {
+                        <form method="post" asp-page-handler="Unmask"
+                              class="inline-form">
+                            <button type="submit" class="btn btn-outline">
+                                @T["Lihat Lengkap"]
+                            </button>
+                        </form>
+                    }
+                </div>
+                @if (Model.UnmaskedAccountNumber is not null)
+                {
+                    <div class="flash flash-warning">
+                        @T["Nomor lengkap:"] <code>@Model.UnmaskedAccountNumber</code>@T[". Jangan salin ke chat, log, atau screenshot."]
+                    </div>
+                }
+            </div>
+            <div class="field-group">
+                <label>@T["Nama Pemilik"]</label>
+                <input value="@Model.Item.AccountHolderName" class="form-control"
+                       data-field="accountHolderName" disabled="@(!Model.CanEdit)" />
+            </div>
+            <div class="field-group">
+                <label>@T["Purpose"]</label>
+                <select class="form-control" data-field="purpose"
+                        disabled="@(!Model.CanEdit)">
+                    @foreach (var purpose in Model.Purposes)
+                    {
+                        <option value="@purpose"
+                                selected="@(purpose == Model.Item.Purpose)">
+                            @purpose
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>SWIFT/BIC</label>
+                <input value="@Model.Item.SwiftBic" class="form-control"
+                       data-field="swiftBic" disabled="@(!Model.CanEdit)" />
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label>
+                    <input type="checkbox" checked="@Model.Item.IsActive"
+                           data-field="isActive" disabled="@(!Model.CanEdit)" />
+                    @T["Aktif"]
+                </label>
+                <span>@T["Verifikasi:"] <strong>@Model.Item.VerificationStatus</strong></span>
+                <span>
+                    @T["Primary Receipt:"]
+                    <strong>@T[Model.IsPrimaryReceipt ? "Ya" : "Tidak"]</strong>
+                </span>
+                <span>
+                    @T["Primary Payment:"]
+                    <strong>@T[Model.IsPrimaryPayment ? "Ya" : "Tidak"]</strong>
+                </span>
+            </div>
+            <div class="field-group form-span-2">
+                <label>@T["Catatan internal"]</label>
+                <textarea class="form-control" rows="3"
+                          data-field="internalNote"
+                          disabled="@(!Model.CanEdit)">@Model.Item.InternalNote</textarea>
+            </div>
+        </div>
+    </section>
+
+    @if (Model.CanEdit)
+    {
+        <section class="content-card form-section">
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Aksi Rekening"]</h2>
+                    <p>@T["Primary, penggantian nomor, dan verifikasi adalah command eksplisit dengan version check."]</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group">
+                    <label>@T["Jadikan Primary"]</label>
+                    <form method="post" asp-page-handler="Primary">
+                        <input type="hidden" name="ExpectedVersion"
+                               value="@Model.Item.Version" data-current-version />
+                        <select name="Direction" class="form-control">
+                            @if (BankAccountPurposes.Supports(Model.Item.Purpose, BankAccountDirections.Receipt))
+                            {
+                                <option value="@BankAccountDirections.Receipt">@T["Receipt"]</option>
+                            }
+                            @if (BankAccountPurposes.Supports(Model.Item.Purpose, BankAccountDirections.Payment))
+                            {
+                                <option value="@BankAccountDirections.Payment">@T["Payment"]</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline">
+                            @T["Tetapkan Primary"]
+                        </button>
+                    </form>
+                </div>
+                <div class="field-group">
+                    <label>@T["Ganti Nomor Rekening"]</label>
+                    <form method="post" asp-page-handler="ReplaceNumber"
+                          autocomplete="off">
+                        <input type="hidden" name="ExpectedVersion"
+                               value="@Model.Item.Version" data-current-version />
+                        <input type="text" name="NewAccountNumber"
+                               class="form-control" required minlength="4"
+                               autocomplete="new-password" />
+                        <button type="submit" class="btn btn-outline"
+                                onclick="return confirm('Ganti nomor rekening dan reset verifikasi?');">
+                            @T["Ganti Nomor"]
+                        </button>
+                    </form>
+                </div>
+                @if (Model.CanApprove)
+                {
+                    <div class="field-group">
+                        <label>@T["Status Verifikasi"]</label>
+                        <form method="post" asp-page-handler="Verify">
+                            <input type="hidden" name="ExpectedVersion"
+                                   value="@Model.Item.Version" data-current-version />
+                            <select name="VerificationStatus" class="form-control">
+                                @foreach (var status in Model.VerificationStatuses)
+                                {
+                                    <option value="@status"
+                                            selected="@(status == Model.Item.VerificationStatus)">
+                                        @status
+                                    </option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-outline">
+                                @T["Ubah Status"]
+                            </button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+    <record-audit-panel resource="PARTNER_BANK_ACCOUNT" entity-id="@Model.Item.Id" tab-panel="false" />
+</div>

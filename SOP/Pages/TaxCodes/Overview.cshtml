@@ -1,0 +1,82 @@
+@page "{id:guid}"
+@model SOP.Pages.TaxCodes.OverviewModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = Model.TaxCode.Code;
+}
+<a asp-page="/TaxCodes/Calculator" class="btn btn-outline">@T["Tax Calculator"]</a>
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb"><a asp-page="/MasterData/Index" asp-route-type="tax-code">@T["Tax Code"]</a> &gt; <strong>@Model.TaxCode.Code</strong></span>
+        <h1>@Model.TaxCode.Name</h1>
+        <p>@Model.TaxCode.TaxType · @Model.TaxCode.AppliesTo · @Model.TaxCode.CalculationMethod</p>
+    </div>
+    @if (Model.CanEdit) { <a asp-page="/TaxCodes/Edit" asp-route-id="@Model.TaxCode.Id" class="btn btn-primary">@T["Edit"]</a> }
+</div>
+@if (TempData["Success"] is string success) { <div class="flash flash-success">@success</div> }
+@if (TempData["Error"] is string error) { <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div> }
+<div class="overview-tabs"><a class="active">@T["Overview"]</a><a href="#rates">@T["Rate Version"]</a><a href="#accounts">@T["Account Mapping"]</a><record-audit-link resource="TAX_CODE" entity-id="@Model.TaxCode.Id" /></div>
+<section class="content-card">
+    <div class="overview-grid">
+        <div class="overview-field"><dt>@T["Kode"]</dt><dd>@Model.TaxCode.Code</dd></div>
+        <div class="overview-field"><dt>@T["Government Code"]</dt><dd>@(Model.TaxCode.GovernmentCode ?? "-")</dd></div>
+        <div class="overview-field"><dt>@T["Tax Type"]</dt><dd>@Model.TaxCode.TaxType</dd></div>
+        <div class="overview-field"><dt>@T["Applies To"]</dt><dd>@Model.TaxCode.AppliesTo</dd></div>
+        <div class="overview-field"><dt>@T["Rounding"]</dt><dd>@Model.TaxCode.RoundingLevel</dd></div>
+        <div class="overview-field"><dt>@T["Sequence"]</dt><dd>@Model.TaxCode.CalculationSequence</dd></div>
+        <div class="overview-field"><dt>@T["Withholding"]</dt><dd>@T[Model.TaxCode.IsWithholding ? "Ya" : "Tidak"]</dd></div>
+        <div class="overview-field"><dt>@T["Recoverable"]</dt><dd>@T[Model.TaxCode.IsRecoverable ? "Ya" : "Tidak"]</dd></div>
+        <div class="overview-field"><dt>@T["Status"]</dt><dd>@T[Model.TaxCode.IsActive ? "Aktif" : "Nonaktif"]</dd></div>
+    </div>
+</section>
+<section class="content-card" id="rates">
+    <div class="section-heading">
+        <div><h2>@T["Rate Version"]</h2><p>@T["Draft autosave, approval satu tingkat, Published immutable."]</p></div>
+    </div>
+    @if (Model.CanCreateRate)
+    {
+        <form method="post" asp-page-handler="CreateRate" class="table-filter-bar">
+            <input type="hidden" name="id" value="@Model.TaxCode.Id" />
+            <input type="hidden" name="expectedTaxCodeVersion" value="@Model.TaxCode.Version" />
+            @if (Model.TaxCode.CalculationMethod == TaxCalculationMethods.Percentage)
+            { <input type="number" step="0.000001" name="ratePercentage" placeholder="@T["Rate %"]" required /> }
+            else
+            { <input type="number" step="0.000001" name="fixedAmount" placeholder="@T["Fixed Amount"]" required /> }
+            <input type="date" name="validFrom" required />
+            <input type="date" name="validTo" value="9999-12-31" required />
+            <label>@T["DPP Numerator"]<input type="number" name="taxableBaseNumerator" step="0.00000001" value="@((Model.Rates.FirstOrDefault()?.TaxableBaseNumerator ?? 1m).ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0" max="1000000" required /></label>
+            <label>@T["DPP Denominator"]<input type="number" name="taxableBaseDenominator" step="0.00000001" value="@((Model.Rates.FirstOrDefault()?.TaxableBaseDenominator ?? 1m).ToString(System.Globalization.CultureInfo.InvariantCulture))" min="0.00000001" max="1000000" required /></label>
+            <label><input type="checkbox" name="compoundOnPrevious" value="true" checked="@(Model.Rates.FirstOrDefault()?.CompoundOnPrevious == true)" /> @T["Include previous additive taxes in the tax base"]</label>
+            <button class="btn btn-primary">@T["＋ Tambah Draft Rate"]</button>
+        </form>
+    }
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Version"]</th><th>@T["Nilai"]</th><th>@T["Periode"]</th><th>@T["Status"]</th><th>@T["Aksi"]</th></tr></thead><tbody>
+    @foreach (var rate in Model.Rates)
+    {
+        <tr>
+            <td><a asp-page="/TaxCodes/Edit" asp-route-id="@Model.TaxCode.Id" asp-route-rateId="@rate.Id">v@(rate.VersionNo)</a></td>
+            <td>@(rate.RatePercentage.HasValue ? $"{rate.RatePercentage:0.######}%" : $"{rate.FixedAmount:0.######}") · DPP @rate.TaxableBaseNumerator / @rate.TaxableBaseDenominator</td>
+            <td>@rate.ValidFrom.ToString("yyyy-MM-dd") – @rate.ValidTo.ToString("yyyy-MM-dd")</td>
+            <td><span class="status-pill">@rate.Status</span></td>
+            <td>
+                @if (rate.Status == TaxRateStatuses.Draft && Model.CanSubmit)
+                { <form method="post" asp-page-handler="Submit" class="inline-form"><input type="hidden" name="id" value="@Model.TaxCode.Id"/><input type="hidden" name="rateId" value="@rate.Id"/><input type="hidden" name="version" value="@rate.Version"/><button class="btn btn-outline">@T["Submit"]</button></form> }
+                @if (rate.Status == TaxRateStatuses.PendingApproval && Model.CanApprove)
+                { <form method="post" asp-page-handler="Approve" class="inline-form"><input type="hidden" name="id" value="@Model.TaxCode.Id"/><input type="hidden" name="rateId" value="@rate.Id"/><input type="hidden" name="version" value="@rate.Version"/><button class="btn btn-primary">@T["Approve"]</button></form> }
+                @if (rate.Status == TaxRateStatuses.PendingApproval && Model.CanReject)
+                { <form method="post" asp-page-handler="Reject" class="inline-form"><input type="hidden" name="id" value="@Model.TaxCode.Id"/><input type="hidden" name="rateId" value="@rate.Id"/><input type="hidden" name="version" value="@rate.Version"/><input name="reason" placeholder="@T["Alasan"]" required/><button class="btn btn-outline">@T["Reject"]</button></form> }
+            </td>
+        </tr>
+    }
+    </tbody></table></div>
+</section>
+<record-audit-panel resource="TAX_CODE" entity-id="@Model.TaxCode.Id" tab-panel="false" />
+<section class="content-card" id="accounts">
+    <h2>@T["Account Mapping"]</h2>
+    <div class="overview-grid">
+    @foreach (var account in Model.Accounts)
+    {
+        <div class="overview-field"><dt>@account.Label</dt><dd><a asp-page="/MasterData/Overview" asp-route-type="finance-account" asp-route-id="@account.Id">@account.Number · @account.Name</a></dd></div>
+    }
+    </div>
+</section>

@@ -1,0 +1,18 @@
+@page
+@model SOP.Pages.Distribution.UtilityModel
+@{ ViewData["Title"] = T["Distribution Utility"]; }
+<div class="page-heading"><h1>@T["Distribution Utility"]</h1><p>@T["Read-only global diagnostics for the built-in administrator."]</p></div>
+<div class="action-bar"><a asp-route-tab="checks" class="btn btn-outline">@T["Integrity Checks"]</a><a asp-route-tab="audit" class="btn btn-outline">@T["Audit History"]</a></div>
+@if (Model.Tab == "audit")
+{
+<form method="get"><input type="hidden" name="Tab" value="audit" /><section class="content-card form-section"><div class="form-grid"><label>@T["From"]<input asp-for="From" type="date" /></label><label>@T["To"]<input asp-for="To" type="date" /></label><label>@T["Audit View"]<select asp-for="Preset">@foreach (var preset in SOP.Pages.Distribution.UtilityModel.Presets) { <option value="@preset">@T[preset]</option> }</select></label><label>@T["Search"]<input asp-for="Search" maxlength="100" /></label></div><button class="btn btn-primary">@T["Show"]</button></section></form>
+<section class="content-card table-card"><p>@T["Showing up to 1,000 audit events."]</p><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Input Date"] (UTC)</th><th>@T["User"]</th><th>@T["Resource"]</th><th>@T["Action"]</th><th>@T["Reference"]</th><th>@T["Summary"]</th></tr></thead><tbody>
+@foreach (var log in Model.Audits) { <tr><td>@log.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@log.ActorName</td><td>@log.Resource</td><td>@log.Action</td><td>@log.EntityId</td><td>@log.Summary</td></tr> }
+</tbody></table></div></section>
+}
+else
+{
+<section class="content-card table-card"><table class="data-table"><thead><tr><th>@T["Check"]</th><th>@T["Result"]</th><th>@T["Reference"]</th></tr></thead><tbody>
+@foreach (var finding in Model.Findings) { <tr><td>@finding.Code</td><td>@T[finding.Message]</td><td>@finding.Reference</td></tr> }
+</tbody></table></section>
+}

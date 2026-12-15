@@ -1,0 +1,187 @@
+@page
+@model SOP.Pages.PriceLists.IndexModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = T[Model.Title];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T[Model.Title]</span>
+        <h1>@T[Model.Title]</h1>
+        <p>@T[Model.Kind == PriceListKinds.Sales ? "Sales base prices by Product/UOM." : "Purchase reference prices by Supplier–Product/UOM."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/PriceLists/Create" asp-route-kind="@Model.Kind"
+           class="btn btn-primary">＋ @T["Create {0}", T[Model.Title]]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["{0} list", T[Model.Title]]</h2>
+            <p>@T["Klik kode untuk membuka overview dan version terkait."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="kind" value="@Model.Kind" />
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search"
+                   placeholder="@T["Filter kode, nama, currency, atau branch"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind"
+               asp-route-sort="@Model.Sort"
+               asp-route-direction="@Model.Direction"
+               class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+    <bulk-delete-toolbar kind="@(Model.Kind == PriceListKinds.Sales ? "sales-price-list" : "purchase-price-list")"
+                         form-id="bulk-delete-price-list"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+                <tr>
+                    <bulk-delete-header kind="@(Model.Kind == PriceListKinds.Sales ? "sales-price-list" : "purchase-price-list")"
+                                        form-id="bulk-delete-price-list" />
+                    <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                           asp-route-search="@Model.Search" asp-route-sort="code"
+                           asp-route-direction="@Model.NextDirection("code")">
+                        @T["Kode"] <span>@Model.SortIndicator("code")</span></a></th>
+                    <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                           asp-route-search="@Model.Search" asp-route-sort="name"
+                           asp-route-direction="@Model.NextDirection("name")">
+                        @T["Nama"] <span>@Model.SortIndicator("name")</span></a></th>
+                    <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                           asp-route-search="@Model.Search" asp-route-sort="currency"
+                           asp-route-direction="@Model.NextDirection("currency")">
+                        @T["Currency"] <span>@Model.SortIndicator("currency")</span></a></th>
+                    <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                           asp-route-search="@Model.Search" asp-route-sort="scope"
+                           asp-route-direction="@Model.NextDirection("scope")">
+                        @T["Scope"] <span>@Model.SortIndicator("scope")</span></a></th>
+                    <th>@T["Tax Mode"]</th>
+                    <th>@T["Version"]</th>
+                    <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                           asp-route-search="@Model.Search" asp-route-sort="status"
+                           asp-route-direction="@Model.NextDirection("status")">
+                        @T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="8">
+                    <div class="empty-state">
+                        <strong>@T["{0} not found", T[Model.Title]]</strong>
+                        <span>@T["Ubah filter atau tambahkan Price List baru."]</span>
+                    </div>
+                </td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="@(Model.Kind == PriceListKinds.Sales ? "sales-price-list" : "purchase-price-list")"
+                                        record-id="@item.Id" form-id="bulk-delete-price-list"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/PriceLists/Overview"
+                           asp-route-kind="@Model.Kind" asp-route-id="@item.Id"
+                           class="master-code-link">
+                            <code class="inline-code">@item.Code</code>
+                        </a>
+                        @if (!string.IsNullOrWhiteSpace(item.ReferenceCode))
+                        {
+                            <br /><small>Ref: @item.ReferenceCode</small>
+                        }
+                    </td>
+                    <td><strong>@item.Name</strong></td>
+                    <td>
+                        <a asp-page="/MasterData/Overview" asp-route-type="currency"
+                           asp-route-id="@item.CurrencyId"
+                           class="overview-relation-link">@item.CurrencyCode</a>
+                    </td>
+                    <td>
+                        @if (item.BranchId.HasValue)
+                        {
+                            <a asp-page="/MasterData/Overview" asp-route-type="branch"
+                               asp-route-id="@item.BranchId"
+                               class="overview-relation-link">@item.BranchCode · @item.BranchName</a>
+                        }
+                        else
+                        {
+                            <span>@T["Global"]</span>
+                        }
+                    </td>
+                    <td>@T[item.TaxInclusive ? "Inclusive" : "Exclusive"]</td>
+                    <td>
+                        @item.VersionCount total ·
+                        @item.PublishedCount Published ·
+                        @item.DraftCount Draft
+                    </td>
+                    <td>
+                        <span class="status-pill @(item.IsActive ? "status-active" : "status-inactive")">
+                            @T[item.IsActive ? "Aktif" : "Nonaktif"]
+                        </span>
+                    </td>
+                    <td class="action-cell">
+                        <a asp-page="/PriceLists/Overview"
+                           asp-route-kind="@Model.Kind"
+                           asp-route-id="@item.Id">@T["Lihat overview"]</a>
+                        <record-actions kind="@(Model.Kind == "Sales" ? "sales-price-list" : "purchase-price-list")"
+                                        show-delete="false"
+                                        record-id="@item.Id" edit-page="/PriceLists/Overview"
+                                        edit-route-key="kind" edit-route-value="@Model.Kind"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar" aria-label="@T["Paging {0}", T[Model.Title]]">
+        <span>@Model.FirstItemNumber–@Model.LastItemNumber dari
+            @Model.TotalCount · @Model.PageSize per halaman</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-kind="@Model.Kind" asp-route-search="@Model.Search"
+                   asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                   asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var number = firstPage; number <= lastPage; number++)
+            {
+                <a asp-route-kind="@Model.Kind" asp-route-search="@Model.Search"
+                   asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                   asp-route-currentPage="@number"
+                   class="@(number == Model.CurrentPage ? "active" : "")">@number</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-kind="@Model.Kind" asp-route-search="@Model.Search"
+                   asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                   asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

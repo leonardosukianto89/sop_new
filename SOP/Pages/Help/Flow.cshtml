@@ -1,0 +1,39 @@
+@page "{id}"
+@model SOP.Pages.Help.FlowModel
+@{ ViewData["Title"] = Model.Flow.Title; }
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="Index" asp-route-tab="flow">Flow</a> &gt; @Model.Flow.Group</span>
+    <h1>@Model.Flow.Title</h1>
+    <p>@Model.Flow.Description</p>
+</div>
+<section class="content-card form-section help-flow-overview" aria-label="Urutan flow">
+    <ol class="help-flow-stages">
+    @for (var index = 0; index < Model.Flow.Stages.Count; index++)
+    {
+        var stage = Model.Flow.Stages[index];
+        <li>
+            <a href="#stage-@(index + 1)">@stage.Title</a>
+            <span>@stage.Role</span>
+            <span>@stage.Outcome</span>
+        </li>
+    }
+    </ol>
+</section>
+<section class="content-card form-section">
+    <h2>Langkah-langkah</h2>
+    <ol class="help-flow-details">
+    @for (var index = 0; index < Model.Flow.Stages.Count; index++)
+    {
+        var stage = Model.Flow.Stages[index];
+        <li id="stage-@(index + 1)">
+            <h3>@stage.Title</h3>
+            <p>@stage.Instruction</p>
+            @if (stage.GuideId is not null)
+            {
+                <a asp-page="Guide" asp-route-id="@stage.GuideId">Buka panduan @stage.Title</a>
+            }
+        </li>
+    }
+    </ol>
+    <a asp-page="Index" asp-route-tab="flow" class="btn btn-outline">Kembali ke daftar flow</a>
+</section>

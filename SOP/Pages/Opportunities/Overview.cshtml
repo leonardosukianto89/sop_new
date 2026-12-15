@@ -1,0 +1,450 @@
+@page
+@using SOPMODEL.Entities.Crm
+@model SOP.Pages.Opportunities.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Opportunity";
+}
+
+@if (Model.Item is not null)
+{
+    var canOpportunityActions = Model.CanEdit && Model.Item.Status == OpportunityStatuses.Open;
+
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Opportunity &gt; @Model.Item.Number</span>
+            <h1><code class="inline-code">@Model.Item.Number</code> @Model.Item.Title</h1>
+    <transaction-organization entity="Opportunity" entity-id="@Model.Id" />
+            <p>@Model.Item.BusinessPartnerCode · @Model.Item.Stage · @Model.Item.Status</p>
+        </div>
+        <a asp-page="/Opportunities/Index" class="btn btn-secondary">@T["Kembali"]</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root data-autosave="@(canOpportunityActions ? "true" : "false")"
+         data-resource="OPPORTUNITY" data-entity-id="@Model.Item.Id" data-version="@Model.Item.Version"
+         data-autosave-field-prefix="Edit">
+        <div class="action-bar">
+            <div class="action-bar-left">
+                <span class="status-pill status-active">@Model.Item.Status</span>
+                <span>@Model.Item.CurrencyCode @Model.Item.EstimatedValue.ToString("N2")</span>
+            </div>
+            <div class="action-bar-meta">@T["CRM & SALES - Version"] <span data-version-label>@Model.Item.Version</span> @T["- 2 relation"]</div>
+        </div>
+
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="activity">@T["Activity"] <span>@Model.Activities.Count</span></button>
+            <button type="button" data-tab-target="quotation">@T["Quotation"] <span>@Model.Quotations.Count</span></button>
+            @foreach (var tab in Model.DocumentTabs)
+            {
+                <button type="button" data-tab-target="@tab.Key">@T[tab.Label] <span>@tab.Rows.Select(row => row.Id).Distinct().Count()</span></button>
+            }
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="OPPORTUNITY" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canOpportunityActions)
+        {
+            <dialog id="opportunity-edit-dialog" class="modal-dialog" aria-labelledby="opportunity-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-edit-title">@T["Edit Opportunity"]</h2>
+                            <p>@T["Ubah detail utama Opportunity. Stage dan owner memakai action terpisah."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <div class="compact-form modal-body">
+                        <label>
+                            @T["Business Partner"]
+                            <select asp-for="EditBusinessPartnerId" asp-items="Model.BusinessPartnerOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "OPPORTUNITY", kind = "partners", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Currency"]
+                            <select asp-for="EditCurrencyId" asp-items="Model.CurrencyOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "OPPORTUNITY", kind = "currencies", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Judul"]
+                            <input asp-for="EditTitle" maxlength="200" />
+                        </label>
+                        <label>
+                            @T["Estimated Value"]
+                            <input asp-for="EditEstimatedValue" type="number" min="0" step="0.01" />
+                        </label>
+                        <label>
+                            @T["Source"]
+                            <input asp-for="EditSource" maxlength="100" />
+                        </label>
+                        <label>
+                            @T["Lead Score"]
+                            <input asp-for="EditLeadScore" type="number" min="0" max="100" />
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <span class="autosave-status" data-save-status>@T["Semua perubahan tersimpan"]</span>
+                        </div>
+                    </div>
+                </div>
+            </dialog>
+
+            <dialog id="opportunity-stage-dialog" class="modal-dialog" aria-labelledby="opportunity-stage-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-stage-title">@T["Update Stage"]</h2>
+                            <p>@T["Ubah pipeline stage, probability, dan estimasi tanggal closing."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Stage" asp-route-id="@Model.Item.Id"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>
+                            @T["Stage"]
+                            <select asp-for="Stage" asp-items="Model.StageOptions"></select>
+                        </label>
+                        <label>
+                            @T["Probability"]
+                            <input asp-for="Probability" type="number" min="0" max="100" />
+                        </label>
+                        <label>
+                            @T["Expected Close Date"]
+                            <input asp-for="ExpectedCloseDate" type="date" />
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Update Stage"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="opportunity-owner-dialog" class="modal-dialog" aria-labelledby="opportunity-owner-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-owner-title">@T["Transfer Owner"]</h2>
+                            <p>@T["Pindahkan owner sales tanpa approval, tetap tercatat di audit."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="TransferOwner" asp-route-id="@Model.Item.Id"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>
+                            @T["Owner Baru"]
+                            <select asp-for="NewOwnerUserId" asp-items="Model.OwnerOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "OPPORTUNITY", kind = "owners", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Alasan"]
+                            <textarea asp-for="TransferReason" rows="2"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Transfer Owner"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="opportunity-close-dialog" class="modal-dialog" aria-labelledby="opportunity-close-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-close-title">@T["Close Opportunity"]</h2>
+                            <p>@T["Tutup Opportunity sebagai Won atau Lost. Reason wajib diisi."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Close" asp-route-id="@Model.Item.Id"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>
+                            @T["Reason"]
+                            <textarea asp-for="CloseReason" rows="3" required maxlength="500" placeholder="@T["Alasan won/lost wajib diisi"]"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" name="won" value="true" class="btn btn-primary">@T["Mark Won"]</button>
+                            <button type="submit" name="won" value="false" class="btn btn-outline">@T["Mark Lost"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="opportunity-activity-dialog" class="modal-dialog" aria-labelledby="opportunity-activity-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-activity-title">@T["Tambah Activity"]</h2>
+                            <p>@T["Catat follow-up, meeting, call, note, atau email untuk Opportunity ini."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Activity" asp-route-id="@Model.Item.Id"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>
+                            @T["Type"]
+                            <select asp-for="ActivityType" asp-items="Model.ActivityTypeOptions"></select>
+                        </label>
+                        <label>
+                            @T["Subject"]
+                            <input asp-for="ActivitySubject" placeholder="@T["Contoh: Follow up proposal"]" />
+                        </label>
+                        <label>
+                            @T["Status"]
+                            <select asp-for="ActivityStatus" asp-items="Model.ActivityStatusOptions"></select>
+                        </label>
+                        <label>
+                            @T["Due At"]
+                            <input asp-for="ActivityDueAt" type="datetime-local" />
+                        </label>
+                        <label>
+                            @T["Note"]
+                            <textarea asp-for="ActivityNote" rows="2"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Tambah Activity"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+            <dialog id="opportunity-activity-edit-dialog" class="modal-dialog" aria-labelledby="opportunity-activity-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="opportunity-activity-edit-title">@T["Edit Activity"]</h2>
+                            <p>@T["Catat follow-up, meeting, call, note, atau email untuk Opportunity ini."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="EditActivity" asp-route-id="@Model.Item.Id"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <input type="hidden" name="activityId" />
+                        <label>
+                            @T["Type"]
+                            <select asp-for="ActivityType" id="EditActivityType" asp-items="Model.ActivityTypeOptions"></select>
+                        </label>
+                        <label>
+                            @T["Subject"]
+                            <input asp-for="ActivitySubject" id="EditActivitySubject" placeholder="@T["Contoh: Follow up proposal"]" />
+                        </label>
+                        <label>
+                            @T["Status"]
+                            <select asp-for="ActivityStatus" id="EditActivityStatus" asp-items="Model.ActivityStatusOptions"></select>
+                        </label>
+                        <label>
+                            @T["Due At"]
+                            <input asp-for="ActivityDueAt" id="EditActivityDueAt" type="datetime-local" />
+                        </label>
+                        <label>
+                            @T["Note"]
+                            <textarea asp-for="ActivityNote" id="EditActivityNote" rows="2"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Edit Activity"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T["Detail Opportunity"]</h2>
+                    <p>@T["Status:"] <span class="status-pill status-active">@Model.Item.Status</span></p>
+                </div>
+                @if (canOpportunityActions)
+                {
+                    <div class="table-heading-actions">
+                        <button type="button" class="btn btn-primary" data-dialog-target="opportunity-edit-dialog">@T["Edit"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="opportunity-stage-dialog">@T["Update Stage"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="opportunity-owner-dialog">@T["Transfer Owner"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="opportunity-close-dialog">@T["Close Opportunity"]</button>
+                    </div>
+                }
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div>
+                        <dt>@T[field.Label]</dt>
+                        <dd>
+                            @if (field.Page is not null && field.Id.HasValue)
+                            {
+                                <a asp-page="@field.Page" asp-route-type="@field.Type" asp-route-id="@field.Id">
+                                    @field.Value
+                                </a>
+                            }
+                            else
+                            {
+                                @field.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </section>
+
+        <section id="activity" class="content-card table-card relation-list-section"
+                 data-tab-panel="activity" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Activity"]</h2>
+                    <p>@T["Activity changes are recorded in the audit trail."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.Activities.Count</span> @T["record"]</span>
+                    @if (canOpportunityActions)
+                    {
+                        <button type="button" class="btn btn-primary" data-dialog-target="opportunity-activity-dialog">@T["＋ Tambah Activity"]</button>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter activity"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["Seq"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Type"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Subject"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Status"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">Due At (@Model.CompanyTimezone)</button></th>
+                        <th>@T["Note"]</th><th>@T["Action"]</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="7"><div class="empty-state"><strong>@T["Belum ada activity"]</strong><span>@T["Tambahkan activity dari tab ini."]</span></div></td>
+                    </tr>
+                    @foreach (var row in Model.Activities)
+                    {
+                        <tr data-list-row>
+                            <td><code class="inline-code">#@row.Sequence</code></td>
+                            <td>@row.ActivityType</td>
+                            <td><strong>@row.Subject</strong></td>
+                            <td>@row.Status</td>
+                            <td>@SOPDB.Services.BusinessDateClock.ToCompanyLocal(row.DueAt, Model.CompanyTimezone).ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@(row.Note ?? "-")</td>
+                            <td>@if (canOpportunityActions) {
+                                <button type="button" class="btn btn-outline" data-dialog-target="opportunity-activity-edit-dialog" data-activity-id="@row.Id" data-activity-type="@row.ActivityType" data-activity-subject="@row.Subject" data-activity-status="@row.Status" data-activity-due="@SOPDB.Services.BusinessDateClock.ToCompanyLocal(row.DueAt, Model.CompanyTimezone).ToString("yyyy-MM-ddTHH:mm")" data-activity-note="@row.Note">@T["Edit"]</button>
+                            }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+
+        <section id="quotation" class="content-card table-card relation-list-section"
+                 data-tab-panel="quotation" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Quotation"]</h2>
+                    <p>@T["Quotation yang terkait dengan Opportunity ini. Klik kode untuk membuka detail."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.Quotations.Count</span> @T["record"]</span>
+                    @if (canOpportunityActions)
+                    {
+                        <a asp-page="/Quotations/Create" asp-route-opportunityId="@Model.Item.Id"
+                           class="btn btn-primary">@T["＋ Tambah Quotation"]</a>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter quotation"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["Nomor"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Status"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Tanggal"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Valid Until"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">@T["Total"]</button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="5"><div class="empty-state"><strong>@T["Belum ada quotation"]</strong><span>@T["Tambah Quotation dari tab ini."]</span></div></td>
+                    </tr>
+                    @foreach (var row in Model.Quotations)
+                    {
+                        <tr data-list-row>
+                            <td>
+                                <a asp-page="/Quotations/Overview" asp-route-id="@row.Id">
+                                    <code class="inline-code">@row.Number</code>
+                                </a>
+                            </td>
+                            <td>@row.Status</td>
+                            <td>@row.QuotationDate.ToString("yyyy-MM-dd")</td>
+                            <td>@row.ValidUntil.ToString("yyyy-MM-dd")</td>
+                            <td>@row.GrandTotal.ToString("N2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+        @foreach (var tab in Model.DocumentTabs)
+        {
+            <section class="content-card form-section" data-tab-panel="@tab.Key" hidden>
+                <h2>@T[tab.Label]</h2>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>@T["Nomor"]</th><th>@T["Status"]</th><th>@T["Sales Order"]</th><th>@T["Cetak"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var row in tab.Rows)
+                        {
+                            <tr>
+                                <td><a asp-page="@row.Page" asp-route-id="@(row.PrintDeliveryId ?? row.TargetId ?? row.Id)" asp-fragment="@row.Fragment">@row.Number</a></td>
+                                <td>@T[row.Status]</td>
+                                <td>@if (row.TargetId.HasValue) { <a asp-page="/SalesOrders/Overview" asp-route-id="@row.TargetId">@row.SourceNumber</a> }</td>
+                                <td>@if (row.PrintDeliveryId.HasValue) { <document-print kind="delivery-order" record-id="@row.PrintDeliveryId.Value" /> }</td>
+                            </tr>
+                        }
+                        @if (tab.Rows.Count == 0)
+                        {
+                            <tr><td colspan="4">@T["Belum ada dokumen terkait"]</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "opportunity", recordId = Model.Item.Id })
+        <record-audit-panel resource="OPPORTUNITY" entity-id="@Model.Item.Id" />
+    </div>
+}
+

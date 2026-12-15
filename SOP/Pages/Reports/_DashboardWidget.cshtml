@@ -1,0 +1,43 @@
+@using System.Globalization
+@using SOPMODEL.Entities.Reporting
+@model SOPAPPLICATION.Reporting.DashboardWidgetRunResult
+<section class="content-card dashboard-widget" data-widget-key="@Model.Key">
+    <div class="section-heading"><div><h2>@Model.Title</h2><p>@Model.WidgetType · @(Model.SavedViewName ?? T["Konfigurasi report"].Value)</p></div></div>
+    @if (Model.Error is not null)
+    {
+        <p class="alert alert-danger" role="alert">@SOP.Localization.UiText.Message(Model.Error)</p>
+    }
+    else if (Model.WidgetType == DashboardWidgetTypes.Kpi)
+    {
+        <strong class="dashboard-kpi">@Model.KpiValue?.ToString(Model.KpiValue == decimal.Truncate(Model.KpiValue ?? 0) ? "N0" : "N2")</strong><p>@T[Model.KpiLabel ?? ""]</p>
+    }
+    else if (Model.WidgetType == DashboardWidgetTypes.Chart && Model.Chart.Count > 0)
+    {
+        var min = Math.Min(0, Model.Chart.Min(x => x.Value)); var max = Math.Max(0, Model.Chart.Max(x => x.Value));
+        var span = max == min ? 1 : max - min; var zero = -min / span * 100;
+        <div class="dashboard-chart" role="img" aria-label="@Model.Title">
+            @foreach (var point in Model.Chart)
+            {
+                var position = (Math.Min(0, point.Value) - min) / span * 100; var width = Math.Abs(point.Value) / span * 100;
+                <div class="dashboard-chart-row"><span class="dashboard-chart-label" title="@point.Label">@point.Label</span>
+                    <div class="dashboard-chart-track"><span class="dashboard-chart-zero" style="left:@(zero.ToString("0.###", CultureInfo.InvariantCulture))%"></span><span class="dashboard-chart-bar @(point.Value < 0 ? "negative" : "")" style="left:@(position.ToString("0.###", CultureInfo.InvariantCulture))%;width:@(width.ToString("0.###", CultureInfo.InvariantCulture))%"></span></div>
+                    <strong>@point.Value.ToString("0.##")</strong></div>
+            }
+        </div>
+        <p>@T["Maksimum 20 kategori dari snapshot report."]</p>
+    }
+    else
+    {
+        <partial name="_DashboardWidgetTable" model="Model" />
+    }
+    @if (Model.Succeeded)
+    {
+        <p>@T["Snapshot UTC:"] @Model.SnapshotAtUtc?.ToString("yyyy-MM-dd HH:mm:ss")</p>
+        <a asp-page="/Reports/Overview" asp-route-type="execution" asp-route-id="@Model.ExecutionId">@Model.ExecutionNumber · @T["Lihat data"]</a>
+        <details><summary>@T["Filter aktif"]</summary><pre>@Model.EffectiveFilterJson</pre></details>
+    }
+    @if (Model.WidgetType is DashboardWidgetTypes.Kpi or DashboardWidgetTypes.Chart && Model.Rows.Count > 0)
+    {
+        <details><summary>@T["Data snapshot"]</summary><partial name="_DashboardWidgetTable" model="Model" /></details>
+    }
+</section>

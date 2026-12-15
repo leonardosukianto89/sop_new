@@ -1,0 +1,94 @@
+@page "{id:guid}"
+@model SOP.Pages.FinanceReferences.OverviewModel
+@{
+    ViewData["Title"] = $"{Model.Pair} · {Model.Code}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/FinanceReferences/Index">@T["Exchange Rate"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Pair</strong>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Code</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.Pair</h1>
+            <span class="record-code">@Model.Code</span>
+            <span class="status-pill @(Model.IsCurrent ? "status-active" : "status-inactive")">@T[Model.Status]</span>
+        </div>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form" data-tab-root>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/FinanceReferences/Index" class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.CanCorrect)
+            {
+                <a asp-page="/FinanceReferences/CreateExchangeRate"
+                   asp-route-supersedesId="@Model.Id" class="btn btn-primary">@T["Koreksi"]</a>
+            }
+        </div>
+        <div class="action-bar-meta">EXCHANGE_RATE · @Model.Versions.Count version</div>
+    </div>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="relation-version">@T["Version"] <span>@Model.Versions.Count</span></button>
+        <record-audit-tab resource="EXCHANGE_RATE" entity-id="@Model.Id" />
+    </nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading"><div><h2>@T["Informasi utama"]</h2><p>@T["Exchange Rate tidak dapat diedit atau dihapus setelah dibuat."]</p></div></div>
+        <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>
+                    @if (field.TargetPage is not null && field.TargetId.HasValue)
+                    {
+                        <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                           asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                </dd>
+            </div>
+        }
+        </dl>
+    </section>
+    <section class="content-card form-section relation-list-section"
+             data-tab-panel="relation-version"
+             data-list-root data-page-size="@Model.PageSize" hidden>
+        <div class="section-heading"><div><h2>@T["Version History"]</h2><p>@T["Setiap koreksi menjadi record baru dan menunjuk version sebelumnya."]</p></div><span class="result-count"><span data-list-count>@Model.Versions.Count</span> @T["record"]</span></div>
+        <div class="table-filter-bar"><div class="search-input"><span>⌕</span><input type="search" data-list-filter placeholder="@T["Filter version atau rate"]" /></div></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th><button type="button" class="sort-button" data-list-sort="0">@T["Version"]</button></th><th><button type="button" class="sort-button" data-list-sort="1">@T["Rate"]</button></th><th>@T["Status"]</th><th>@T["Effective At"]</th></tr></thead>
+                <tbody>
+                    <tr data-list-empty hidden><td colspan="4"><div class="empty-state"><strong>@T["Version tidak ditemukan"]</strong></div></td></tr>
+                    @foreach (var version in Model.Versions)
+                    {
+                        <tr data-list-row>
+                            <td><a asp-page="/FinanceReferences/Overview" asp-route-id="@version.Id" class="master-code-link"><code class="inline-code">V@(version.VersionNo)</code></a></td>
+                            <td><strong>@version.Rate.ToString("0.############")</strong></td>
+                            <td><span class="status-pill @(version.IsCurrent ? "status-active" : "status-inactive")">@T[version.IsCurrent ? "Current" : "Superseded"]</span></td>
+                            <td>@version.EffectiveAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar compact"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+
+    <record-audit-panel resource="EXCHANGE_RATE" entity-id="@Model.Id" />
+</div>

@@ -1,0 +1,87 @@
+@page
+@using SOPMODEL.Entities.Finance
+@model SOP.Pages.Payments.WithholdingModel
+@{
+    ViewData["Title"] = Model.Text("Pajak potong pembayaran", "Payment withholding");
+    var d = Model.Document;
+}
+<div class="page-heading"><span class="breadcrumb">@d.Number · @T[d.Status]</span><h1>@Model.Text("Pajak potong pembayaran", "Payment withholding")</h1>
+<transaction-organization entity="Payment" entity-id="@d.PaymentId" />
+<p>@Model.Text("Pajak potong termasuk dalam pelunasan bruto. Kas dan biaya bank ditampilkan terpisah.", "Withholding forms part of gross invoice settlement. Cash and bank fees are shown separately.")</p></div>
+<div class="action-bar"><a class="btn @(d.Status == PaymentStatuses.Draft && d.Withheld > 0 ? "btn-primary" : "btn-outline")" asp-page="/Payments/Overview" asp-route-id="@d.PaymentId" asp-route-type="payment">@(d.Status == PaymentStatuses.Draft && d.Withheld > 0 ? Model.Text("Lanjutkan pembayaran", "Continue payment") : Model.Text("Kembali ke pembayaran", "Back to payment"))</a>
+<a class="btn btn-outline" asp-page="/Payments/Details" asp-route-paymentId="@d.PaymentId">@Model.Text("Alokasi dan giro", "Allocations and instruments")</a></div>
+<p><a asp-page="/Reports/Financial" asp-route-Report="withholding">@Model.Text("Laporan pajak potong", "Withholding tax register")</a></p>
+@if (d.Direction == PaymentDirections.Outbound && d.Status == PaymentStatuses.Posted)
+{
+<details><summary>Advanced · BPPU XML</summary><p>@Model.Text("Ekspor normal PPh 23 pemeliharaan komputer 2%, tanpa fasilitas. Periksa NPWP/NITKU dan isi file sebelum impor eksternal. File DEMO hanya untuk simulasi lokal.", "Normal BPPU export for 2% PPh 23 computer maintenance without a tax facility. Verify taxpayer identities, NITKU and file contents before external import. DEMO files are for local simulation only.")</p>
+<form method="post" asp-page-handler="Bppu"><input type="hidden" asp-for="PaymentId"/><button class="btn btn-outline">@Model.Text("Unduh BPPU XML untuk diperiksa", "Download BPPU XML for review")</button></form></details>
+}
+<div asp-validation-summary="All" class="validation-summary"></div>
+<section class="content-card form-section"><h2>@Model.Text("Dampak pembayaran", "Payment impact") · @d.Currency</h2><div class="form-grid">
+<p>@Model.Text("Bruto", "Gross") <strong>@d.Gross.ToString("N2")</strong></p><p>@Model.Text("Pajak potong", "Withholding") <strong>@d.Withheld.ToString("N2")</strong></p>
+<p>@Model.Text("Pembayaran bersih", "Net payment") <strong>@d.NetPayment.ToString("N2")</strong></p><p>@Model.Text("Biaya bank", "Bank fee") <strong>@d.BankFee.ToString("N2")</strong></p><p>@Model.Text("Kas", "Cash") <strong>@d.Cash.ToString("N2")</strong></p></div>
+<p>@Model.Text("Submit dan approval belum mengubah outstanding atau jurnal. Posting mengakui pajak pada tanggal pajak dan kas pada tanggal pembayaran.", "Submit and approval do not change outstanding or journals. Posting recognizes withholding on the tax date and cash on the payment date.")</p></section>
+@if (d.IsDemoDeployment) { <p>@Model.Text("Panduan demo: Finance (demo.user05) mencatat transaksi dan pajak potong. Pada konfigurasi default, Administrator menyetujui pembayaran dengan pajak potong melalui Approval Inbox. Setelah disetujui, Finance melakukan Posting.", "Demo guide: Finance (demo.user05) records the payment and withholding. In the default configuration, the Administrator approves payments with withholding through the Approval Inbox. Finance then posts the approved payment.")</p> }
+<section class="content-card table-card"><h2>@Model.Text("Tagihan sumber", "Source invoices")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Tagihan", "Invoice")</th><th>@Model.Text("Tanggal", "Date")</th><th>@Model.Text("Alokasi bruto", "Gross allocation")</th><th>@Model.Text("Pajak potong", "Withheld")</th><th>@Model.Text("Dasar proporsional", "Proportional basis")</th><th></th></tr></thead><tbody>
+@foreach (var line in d.Allocations)
+{
+<tr><td><a asp-page="/Payments/Overview" asp-route-id="@line.OpenItemId" asp-route-type="open-item">@line.SourceNumber</a></td><td>@line.InvoiceDate.ToString("yyyy-MM-dd")</td><td>@line.Gross.ToString("N2")</td><td>@line.Withheld.ToString("N2")</td><td>@(line.SuggestedConsideration?.ToString("N2") ?? Model.Text("Isi dasar beserta alasan", "Enter basis and reason"))</td><td>
+@if (d.CanEdit && d.Status == PaymentStatuses.Draft && d.Direction is PaymentDirections.Inbound or PaymentDirections.Outbound)
+{ <a asp-route-paymentId="@d.PaymentId" asp-route-allocationId="@line.Id">@Model.Text("Catat pajak potong", "Record withholding")</a> }
+</td></tr>
+}
+</tbody></table></div></section>
+@if (d.Allocations.Count == 0)
+{
+<section class="content-card form-section"><p>@Model.Text("Belum ada alokasi tagihan pada pembayaran ini.", "This payment has no invoice allocations.")</p>
+@if (d.CanEdit && d.Status == PaymentStatuses.Draft && d.Direction is PaymentDirections.Inbound or PaymentDirections.Outbound)
+{ <a class="btn btn-primary" asp-page="/Payments/AddAllocation" asp-route-paymentId="@d.PaymentId">@Model.Text("Alokasikan tagihan", "Allocate an invoice")</a> }
+</section>
+}
+@if (Model.AllocationId.HasValue && d.CanEdit && d.Status == PaymentStatuses.Draft)
+{
+<form method="post" asp-page-handler="Add"><input type="hidden" asp-for="PaymentId"/><input type="hidden" asp-for="AllocationId"/><input type="hidden" asp-for="PaymentVersion"/><input type="hidden" asp-for="Input.RequestId"/>
+<section class="content-card form-section"><h2>@Model.Text("Catat pajak potong", "Record withholding") · @d.Allocations.First(x => x.Id == Model.AllocationId).SourceNumber</h2>
+<div class="form-grid"><label>@Model.Text("Kode pajak", "Tax Code")<select asp-for="Input.TaxCodeId" required><option value="">@Model.Text("Pilih kode PPh", "Select a PPh code")</option>@foreach (var tax in d.TaxCodes) { <option value="@tax.Id">@tax.Code · @tax.Name</option> }</select></label>
+<label>@Model.Text("Tanggal pengakuan pajak", "Tax recognition date")<input asp-for="Input.TaxDate" type="date" max="@d.PaymentDate.ToString("yyyy-MM-dd")" required/></label>
+<label>@Model.Text("Dasar penghasilan sebelum PPN", "Consideration excluding VAT")<input asp-for="Input.Consideration" type="number" min="0.0001" step="0.0001" required/></label>
+<label>@Model.Text("Alasan dasar pajak", "Tax basis explanation")<textarea asp-for="Input.BasisReason" maxlength="500"></textarea></label></div>
+<p>@Model.Text("Dasar dari faktur diwariskan proporsional. Jika dasar diubah atau rincian pajak sumber belum tersedia, isi alasan minimal 8 karakter.", "The invoice basis is inherited proportionally. Explain any override or missing source tax breakdown in at least 8 characters.")</p>
+<p>@Model.Text("Untuk PPh IDR, DPP dibulatkan ke rupiah penuh sebelum tarif diterapkan, lalu PPh dibulatkan ke rupiah penuh. Aturan dan hasil pembulatan tersimpan pada snapshot.", "For IDR PPh, the taxable base is rounded to whole rupiah before applying the rate, then PPh is rounded to whole rupiah. The policy and rounded values are stored in the snapshot.")</p>
+<details><summary>Advanced</summary><div class="form-grid"><label>NITKU @Model.Text("pemotong", "issuer")<input asp-for="Input.IssuerNitku" maxlength="22" inputmode="numeric"/></label><label>NITKU @Model.Text("penerima", "recipient")<input asp-for="Input.RecipientNitku" maxlength="22" inputmode="numeric"/></label></div>
+@if (d.IsDemoDeployment) { <label><input asp-for="Input.UseDemoCertificate"/>@Model.Text("Gunakan bukti simulasi lokal berlabel DEMO", "Use a local simulated certificate labelled DEMO")</label><p>@Model.Text("Identitas pajak sumber yang belum lengkap disimulasikan sebagai nol dalam bukti DEMO. Master sumber tetap tersimpan seperti semula.", "Incomplete source taxpayer identities use zero placeholders in DEMO evidence. Source master records retain their existing values.")</p> }
+</details><button class="btn btn-primary" type="submit">@Model.Text("Simpan pajak potong", "Save withholding")</button></section></form>
+}
+@foreach (var row in d.Assessments)
+{
+<section class="content-card form-section" data-withholding-id="@row.Id"><h2>@row.Number · @T[row.Status]</h2>
+<document-print kind="payment-withholding" record-id="@row.Id" />
+<p>@row.SourceNumber · @row.TaxCode · @row.GovernmentCode · @row.TaxDate.ToString("yyyy-MM-dd")</p>
+<div class="form-grid"><p>@Model.Text("Dasar penghasilan", "Consideration"): <strong>@row.Consideration.ToString("N2")</strong></p><p>DPP: <strong>@row.TaxableBase.ToString("N2")</strong> (@row.BaseNumerator.ToString("0.####") / @row.BaseDenominator.ToString("0.####"))</p>
+<p>@Model.Text("Tarif", "Rate"): @row.RatePercentage.ToString("0.####")%</p><p>@Model.Text("Pajak potong", "Withheld"): <strong>@row.Amount.ToString("N2")</strong></p><p>@Model.Text("Akun", "Account"): @row.Account</p></div>
+<p>@Model.Text("Pemotong", "Issuer"): @row.IssuerName · NPWP @row.IssuerTaxId · NITKU @row.IssuerNitku</p><p>@Model.Text("Penerima", "Recipient"): @row.RecipientName · NPWP @row.RecipientTaxId · NITKU @row.RecipientNitku</p>
+@if (row.IsDemo) { <p class="alert alert-info">@Model.Text("DEMO — bukti dan identitas pajak simulasi, belum diverifikasi. Tidak diterbitkan atau dikirim ke DJP.", "DEMO — simulated evidence and unverified taxpayer identities. Not issued by or sent to the tax authority.")</p> }
+@if (row.ReversalDate.HasValue) { <p>@Model.Text("Reversal akuntansi", "Accounting reversal"): @row.ReversalDate.Value.ToString("yyyy-MM-dd") · @row.CorrectionReason</p> }
+@if (row.PostingJournalId.HasValue) { <a class="btn btn-outline" asp-page="/GeneralJournals/Overview" asp-route-id="@row.PostingJournalId">@Model.Text("Lihat jurnal pajak potong", "View withholding journal")</a> }
+@if (row.ReversalJournalId.HasValue) { <a class="btn btn-outline" asp-page="/GeneralJournals/Overview" asp-route-id="@row.ReversalJournalId">@Model.Text("Lihat jurnal pembalik pajak", "View tax reversal journal")</a> }
+@if (row.Status == PaymentWithholdingStatuses.Reversed && row.Certificates.Any(x => x.Action == WithholdingCertificateActions.CorrectionRequired) && !row.Certificates.Any(x => x.Action == WithholdingCertificateActions.CancellationConfirmed))
+{ <p class="alert alert-warning">@Model.Text("Reversal jurnal sudah tercatat. Konfirmasi pembatalan bukti potong secara terpisah setelah proses pajak diselesaikan.", "The accounting reversal is recorded. Confirm certificate cancellation separately after completing the tax process.")</p> }
+<details><summary>@Model.Text("Histori dan bukti potong", "History and certificate evidence")</summary><p>@row.BasisReason</p>
+@if (row.RoundingReference is not null) { <p>@Model.Text("Aturan pembulatan", "Rounding policy"): @row.RoundingReference · DPP @row.TaxableBaseRoundingIncrement?.ToString("0.####") · PPh @row.TaxAmountRoundingIncrement?.ToString("0.####")</p> }
+<div class="table-responsive"><table class="data-table"><thead><tr><th>#</th><th>@Model.Text("Tindakan", "Action")</th><th>@Model.Text("Referensi", "Reference")</th><th>@Model.Text("Tanggal", "Date")</th><th>@Model.Text("Catatan", "Note")</th></tr></thead><tbody>
+@foreach (var history in row.Certificates) { <tr><td>@history.Sequence</td><td>@Model.CertificateAction(history.Action)</td><td>@history.Reference</td><td>@history.Date.ToString("yyyy-MM-dd")</td><td>@history.Reason</td></tr> }
+</tbody></table></div>
+@if (d.CanEdit && (d.Status is PaymentStatuses.Draft or PaymentStatuses.Posted && row.Status is PaymentWithholdingStatuses.Draft or PaymentWithholdingStatuses.Posted || row.Status == PaymentWithholdingStatuses.Reversed && !row.Certificates.Any(x => x.Action == WithholdingCertificateActions.CancellationConfirmed)))
+{
+<form method="post" asp-page-handler="Certificate"><input type="hidden" name="PaymentId" value="@d.PaymentId"/><input type="hidden" name="withholdingId" value="@row.Id"/><input type="hidden" name="withholdingVersion" value="@row.Version"/><input type="hidden" name="requestId" value="@Guid.NewGuid()"/><input type="hidden" name="cancellation" value="@(row.Status == PaymentWithholdingStatuses.Reversed ? "true" : "false")"/>
+<div class="form-grid"><label>@Model.Text("Referensi bukti/konfirmasi", "Certificate/confirmation reference")<input name="reference" maxlength="100" required value="@(row.IsDemo ? "DEMO-" : "")"/></label>
+<label>@Model.Text("Tanggal bukti/konfirmasi", "Certificate/confirmation date")<input name="certificateDate" type="date" min="@((row.ReversalDate ?? row.TaxDate).ToString("yyyy-MM-dd"))" required/></label><label>@Model.Text("Alasan koreksi", "Correction reason")<textarea name="reason" maxlength="500"></textarea></label></div>
+<button class="btn btn-outline" type="submit">@(row.Status == PaymentWithholdingStatuses.Reversed ? Model.Text("Konfirmasi pembatalan bukti", "Confirm certificate cancellation") : Model.Text("Catat referensi bukti", "Record certificate reference"))</button></form>
+}
+</details>
+@if (d.CanEdit && d.Status == PaymentStatuses.Draft && row.Status == PaymentWithholdingStatuses.Draft)
+{
+<details><summary>@Model.Text("Batalkan penilaian Draft", "Cancel Draft assessment")</summary><form method="post" asp-page-handler="Cancel"><input type="hidden" name="PaymentId" value="@d.PaymentId"/><input type="hidden" name="PaymentVersion" value="@d.Version"/><input type="hidden" name="withholdingId" value="@row.Id"/><label>@Model.Text("Alasan", "Reason")<input name="reason" minlength="8" maxlength="500" required/></label><button class="btn btn-outline" type="submit">@Model.Text("Batalkan pajak potong", "Cancel withholding")</button></form></details>
+}
+</section>
+}

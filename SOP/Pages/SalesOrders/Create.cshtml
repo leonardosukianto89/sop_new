@@ -1,0 +1,153 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.SalesOrders.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Sales Order"];
+    var canCreateLine = Model.Lines.Any(x => x.RemainingQuantity > 0);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Sales Order > Tambah"]</span>
+        <h1>@T["Tambah Sales Order"]</h1>
+        <p>@T["Sales Order wajib dibuat dari Quotation Accepted dan hanya mengambil sisa accepted quantity."]</p>
+    </div>
+    <a asp-page="/SalesOrders/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="get" class="form-grid">
+        <label class="form-span-2">
+            @T["Quotation Accepted"]
+            <select asp-for="QuotationId" asp-items="Model.QuotationOptions"></select>
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-outline">@T["Lihat Line"]</button>
+        </div>
+    </form>
+</section>
+
+@if (Model.SelectedQuotation is null)
+{
+    <section class="content-card">
+        <div class="empty-state">
+            <strong>@T["Belum ada Quotation Accepted"]</strong>
+            <span>@T["Accept Quotation terlebih dahulu sebelum membuat Sales Order."]</span>
+        </div>
+    </section>
+}
+else
+{
+    <section class="content-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["Source Quotation"]</h2>
+                <p>
+                    <a asp-page="/Quotations/Overview" asp-route-id="@Model.SelectedQuotation.Id">
+                        <code class="inline-code">@Model.SelectedQuotation.Number</code>
+                    </a>
+                    · @Model.SelectedQuotation.Customer · @Model.SelectedQuotation.CurrencyCode
+                </p>
+            </div>
+            <span class="status-pill status-active">@Model.SelectedQuotation.Status</span>
+        </div>
+        <dl class="overview-grid">
+            <div>
+                <dt>@T["Opportunity"]</dt>
+                <dd>
+                    <a asp-page="/Opportunities/Overview" asp-route-id="@Model.SelectedQuotation.OpportunityId">
+                        @Model.SelectedQuotation.OpportunityNumber · @Model.SelectedQuotation.OpportunityTitle
+                    </a>
+                </dd>
+            </div>
+            <div><dt>@T["Quotation date"]</dt><dd>@Model.SelectedQuotation.QuotationDate.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>@T["Valid Until"]</dt><dd>@Model.SelectedQuotation.ValidUntil.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>@T["Total"]</dt><dd>@Model.SelectedQuotation.CurrencyCode @Model.SelectedQuotation.GrandTotal.ToString("N2")</dd></div>
+        </dl>
+    </section>
+
+    <section class="content-card table-card">
+        <form method="post" class="compact-form">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <input type="hidden" asp-for="Input.QuotationId" />
+            <input type="hidden" asp-for="Input.IdempotencyKey" />
+            <div class="form-grid">
+                <label>@T["Status Awal"]<input value="@SalesOrderStatuses.Draft" readonly /></label>
+                <label>
+                    @T["Order Date"]
+                    <input asp-for="Input.OrderDate" type="date" />
+                </label>
+                <label>
+                    @T["Warehouse Default"]
+                    <select asp-for="Input.WarehouseId" asp-items="Model.WarehouseOptions"></select>
+                </label>
+                <label class="form-span-2">
+                    @T["Notes"]
+                    <textarea asp-for="Input.Notes" rows="3" placeholder="@T["Catatan Sales Order"]"></textarea>
+                </label>
+            </div>
+
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T["Line dari Quotation"]</h2>
+                    <p>@T["Quantity default adalah sisa accepted quantity yang belum dibuat Sales Order."]</p>
+                </div>
+                <span class="result-count">@Model.Lines.Count line</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>@T["Number"]</th>
+                        <th>@T["Product"]</th>
+                        <th>@T["Uom"]</th>
+                        <th>@T["Accepted"]</th>
+                        <th>@T["Sudah SO"]</th>
+                        <th>@T["Sisa"]</th>
+                        <th>@T["Harga"]</th>
+                        <th>@T["Qty SO"]</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Lines.Count == 0)
+                    {
+                        <tr><td colspan="8"><div class="empty-state"><strong>@T["Tidak ada accepted line"]</strong><span>@T["Quotation perlu accepted quantity terlebih dahulu."]</span></div></td></tr>
+                    }
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        var line = Model.Lines[i];
+                        <tr>
+                            <td><code class="inline-code">#@line.LineNumber</code></td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@line.ProductId">
+                                    <code class="inline-code">@line.ProductCode</code>
+                                </a>
+                                <br />
+                                <strong>@line.ProductName</strong>
+                            </td>
+                            <td>@line.UomCode</td>
+                            <td>@line.AcceptedQuantity.ToString("N4")</td>
+                            <td>@line.OrderedQuantity.ToString("N4")</td>
+                            <td>@line.RemainingQuantity.ToString("N4")</td>
+                            <td>
+                                @line.BaseUnitPrice.ToString("N2")<br />
+                                <small>Disc @line.DiscountPercent.ToString("N2")% · Tax @line.TaxPercent.ToString("N2")%</small>
+                            </td>
+                            <td>
+                                <input type="hidden" asp-for="Input.Lines[i].QuotationLineId" />
+                                <input asp-for="Input.Lines[i].Quantity" type="number"
+                                       min="0" max="@line.RemainingQuantity" step="0.0001" />
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" disabled="@(!canCreateLine)">@T["Buat Sales Order"]</button>
+                <a asp-page="/SalesOrders/Index" class="btn btn-secondary">@T["Kembali"]</a>
+            </div>
+        </form>
+    </section>
+}

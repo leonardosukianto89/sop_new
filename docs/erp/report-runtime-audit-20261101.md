@@ -1,0 +1,15 @@
+# Reporting runtime: Saved Views and dashboard widgets
+
+Saved View details and Report Definition pages expose one run form with view selection, as-of date, preview and CSV/XLSX/PDF export. Successful runs open their immutable execution snapshot. Execution pages link back to the originating view and date. Additional filters are available under Advanced. Creating a private view can set filter, sort and columns; the executor validates those references before a code or audit entry is allocated.
+
+Only the submitted form's run fields participate in validation. Empty fields from the separate Save View and Schedule forms cannot reject a valid preview or dashboard run.
+
+Existing demo row-count definitions use `operator: count` with `field: count`. The executor reads that legacy contract as a count of scoped source rows, ignoring its unused generic display-column metadata. It retains the published definition and version. Canonical aggregates still validate their projection; filters, sorting, source permission and Field Access checks remain active for both formats. The default dashboard widgets therefore display their existing count snapshots; custom table and chart reports can use detailed columns and grouping.
+
+Dashboard runtime uses the existing Report Execution service for each widget. Dataset permission, record scope, Field Access and Saved View sharing apply before reading data. KPI, table and bar chart presentations use the resulting snapshot, with execution links, active filters, timestamp and independent widget errors. A run creates fresh snapshots; it does not reuse cached results from another request or account. KPI default values use a single numeric aggregate cell when present, otherwise the number of returned snapshot rows. Configured metrics support count/sum/average. Charts show at most 20 categories from the snapshot; the underlying snapshot table remains inspectable.
+
+Private user dashboards remain private, including against other administrators. Role dashboards require membership or the built-in administrator account. Dashboard listing, details and runtime share that policy. Execution lists show only the current user's snapshots whose permission/scope fingerprint is still valid; direct viewing and download retain their independent checks.
+
+The inventory release candidate is immutable and is the base for this subsequent reporting candidate. Reporting changes add no database columns or migrations. Deployment includes all four application assemblies, English and Indonesian resource satellites, the stylesheet and dashboard script.
+
+Validation artifacts distinguish unit tests, isolated PostgreSQL/browser tests, and the external deployment. Local report testing uses a separate PostgreSQL database and never imports or resets the demo server database. Overall local health can remain unavailable because no local attachment scanner, encrypted attachment storage, SMTP delivery or Google SSO is configured; this report test does not claim those services are ready.

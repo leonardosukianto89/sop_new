@@ -1,0 +1,51 @@
+@page "{id:guid}"
+@model SOP.Pages.ProductCatalog.OverviewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/ProductCatalog/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a><span class="breadcrumb-separator">&gt;</span><strong>@Model.Code</strong></span>
+    <div class="title-line"><h1>@Model.Title</h1><span class="record-code">@Model.Code</span><span class="status-pill @(Model.IsActive ? "status-active" : "status-disabled")">@T[Model.IsActive ? "Aktif" : "Tidak Aktif"]</span></div>
+</div>
+<div class="master-form" data-tab-root>
+    <div class="action-bar"><div class="action-bar-left"><a asp-page="/ProductCatalog/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a></div><div class="action-bar-meta">@T["PRODUCT · 1 relation"]</div></div>
+    <nav class="record-tabs" data-tabs><button type="button" class="active" data-tab-target="overview">@T["Overview"]</button><button type="button" data-tab-target="relation-related">@Model.RelationLabel <span>@Model.Related.Count</span></button><record-audit-tab resource="PRODUCT" entity-id="@Model.Id" /></nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading"><div><h2>@T["Informasi utama"]</h2><p>@T["Main {0} fields", T[Model.TypeLabel]]</p></div>@if (Model.CanEdit) { <a asp-page="/ProductCatalog/Create" asp-route-type="@Model.Type" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a> }</div>
+        <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>
+                    @if (field.TargetPage is not null && field.TargetId.HasValue)
+                    {
+                        <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                           asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                </dd>
+            </div>
+        }
+        </dl>
+    </section>
+    <section class="content-card form-section relation-list-section" data-tab-panel="relation-related" data-list-root data-page-size="@Model.PageSize" hidden>
+        <div class="section-heading"><div><h2>@Model.RelationLabel</h2><p>Record yang menggunakan @Model.Code.</p></div><span class="result-count"><span data-list-count>@Model.Related.Count</span> @T["record"]</span></div>
+        <div class="table-filter-bar"><div class="search-input"><span>⌕</span><input type="search" data-list-filter placeholder="@T["Filter kode atau nama"]" /></div></div>
+        <div class="table-responsive"><table class="data-table"><thead><tr><th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th><th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"]</button></th><th>@T["Tipe"]</th><th>@T["Ringkasan"]</th></tr></thead><tbody>
+            <tr data-list-empty hidden><td colspan="4"><div class="empty-state"><strong>@T["Belum ada data"]</strong></div></td></tr>
+            @foreach (var row in Model.Related)
+            {
+                <tr data-list-row><td>
+                    @if (Model.RelationLabel == "Product") { <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@row.Id" class="master-code-link"><code class="inline-code">@row.Code</code></a> }
+                    else { <a asp-page="/ProductCatalog/Overview" asp-route-type="uom" asp-route-id="@row.Id" class="master-code-link"><code class="inline-code">@row.Code</code></a> }
+                </td><td><strong>@row.Name</strong></td><td>@row.Category</td><td>@row.Summary</td></tr>
+            }
+        </tbody></table></div>
+        <nav class="pagination-bar compact"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+    <record-audit-panel resource="PRODUCT" entity-id="@Model.Id" />
+</div>

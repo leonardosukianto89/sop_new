@@ -1,0 +1,32 @@
+@page
+@model SOP.Pages.Reports.DatasetsModel
+@{ ViewData["Title"] = "Custom Dataset"; }
+<div class="page-heading"><h1>Custom Dataset</h1><p>Simpan sumber data gabungan untuk dipakai kembali di Report Definition.</p></div>
+<div asp-validation-summary="All"></div>
+<section class="content-card form-section">
+    <h2>Buat dataset</h2>
+    @if (Model.Options.Count == 0)
+    {
+        <p>Tidak ada relasi yang tersedia untuk akses Anda.</p>
+    }
+    else
+    {
+        <form method="post" class="form-grid">
+            <label>Nama dataset<input asp-for="Name" maxlength="150" required /></label>
+            <label>Relasi<select asp-for="Relation" required><option value="">Pilih relasi</option>
+                @foreach (var relation in Model.Options) { <option value="@relation.Code">@relation.Label</option> }
+            </select></label>
+            <div class="form-actions"><button class="btn btn-primary">Simpan dan buat laporan</button></div>
+        </form>
+    }
+</section>
+<section class="content-card form-section">
+    <h2>Dataset tersimpan</h2>
+    <ul>
+        @foreach (var dataset in Model.Datasets)
+        {
+            <li><a asp-page="Create" asp-route-dataset="@dataset.SettingKey">@dataset.Label</a>
+                · @Model.Options.First(x => x.Code == dataset.Value).Label</li>
+        }
+    </ul>
+</section>

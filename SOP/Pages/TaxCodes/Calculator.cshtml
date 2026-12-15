@@ -1,0 +1,29 @@
+@page
+@model SOP.Pages.TaxCodes.CalculatorModel
+@{ ViewData["Title"] = T["Tax Calculator"]; }
+<div class="page-heading"><h1>@T["Tax Calculator"]</h1><p>@T["Approved rates are selected by tax date. Withholding is separate from invoice tax."]</p></div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+<form method="post" class="content-card form-section master-form"><div class="form-grid">
+    <label>@T["Date"]<input asp-for="Input.Date" type="date" required /></label>
+    <label>@T["Currency"]<select asp-for="Input.CurrencyId" asp-items="Model.Currencies"></select></label>
+    <label>@T["Direction"]<select asp-for="Input.Direction"><option value="Sales">@T["Sales"]</option><option value="Purchase">@T["Purchase"]</option></select></label>
+    <label>@T["Amount"]<input asp-for="Input.Amount" type="number" step="0.000001" /></label>
+    <label>@T["Tax Codes"]<select asp-for="Input.TaxCodeIds" asp-items="Model.Taxes" multiple size="6"></select></label>
+    <label><input asp-for="Input.Inclusive" /> @T["Prices include tax"]</label>
+</div><div class="form-actions"><button class="btn btn-primary">@T["Calculate"]</button></div></form>
+@if (Model.Result is { } result)
+{
+    <section class="content-card form-section"><div class="section-heading"><h2>@T["Tax Components"]</h2></div><div class="table-responsive"><table class="data-table">
+        <thead><tr><th>@T["Tax Code"]</th><th>@T["Rate"]</th><th>@T["DPP"]</th><th>@T["Taxable Base"]</th><th>@T["Amount"]</th><th>@T["Withholding"]</th></tr></thead>
+        <tbody>@foreach(var component in result.Components) { <tr><td>@component.Rule.Code</td><td>@component.Rule.RatePercentage.ToString("0.######")%</td><td>@component.Rule.BaseNumerator / @component.Rule.BaseDenominator</td><td>@component.TaxableBase.ToString("N6")</td><td>@component.Amount.ToString("N" + result.CurrencyDigits)</td><td>@(component.Rule.Withholding ? T["Yes"] : T["No"])</td></tr> }</tbody>
+    </table></div>
+    <dl class="overview-grid">
+        <div><dt>@T["Net Amount"]</dt><dd>@result.NetAmount.ToString("N" + result.CurrencyDigits)</dd></div>
+        <div><dt>@T["Tax"]</dt><dd>@result.TaxAmount.ToString("N" + result.CurrencyDigits)</dd></div>
+        <div><dt>@T["Total"]</dt><dd>@result.TotalAmount.ToString("N" + result.CurrencyDigits)</dd></div>
+        <div><dt>@T["Withholding"]</dt><dd>@result.WithholdingAmount.ToString("N" + result.CurrencyDigits)</dd></div>
+        <div><dt>@T["Net Settlement"]</dt><dd>@result.NetSettlement.ToString("N" + result.CurrencyDigits) @result.CurrencyCode</dd></div>
+    </dl>
+    <details><summary>@T["Calculation Snapshot"]</summary><pre>@System.Text.Json.JsonSerializer.Serialize(result, new System.Text.Json.JsonSerializerOptions { WriteIndented = true })</pre></details>
+    </section>
+}

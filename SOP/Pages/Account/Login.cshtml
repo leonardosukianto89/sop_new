@@ -1,0 +1,66 @@
+@page
+@model SOP.Pages.Account.LoginModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["Masuk"];
+}
+
+<div class="auth-heading">
+    <span class="eyebrow">@T["ERP workspace"]</span>
+    <h1>@T["Selamat datang kembali"]</h1>
+    <p>@T["Masuk untuk melanjutkan pekerjaan di satu ruang operasional perusahaan."]</p>
+</div>
+
+<form method="post" class="auth-form">
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div asp-validation-summary="ModelOnly"
+         class="validation-summary auth-notification"
+         role="alert"
+         aria-live="assertive"></div>
+
+    <div class="field-group">
+        <label asp-for="Input.Login">@T["Username atau email"]</label>
+        <input asp-for="Input.Login" class="form-control" autocomplete="username" placeholder="nama@perusahaan.co.id" autofocus />
+        <span asp-validation-for="Input.Login" class="field-error"></span>
+    </div>
+
+    <div class="field-group">
+        <div class="label-row">
+            <label asp-for="Input.Password">@T["Password"]</label>
+            <a asp-page="/Account/ForgotPassword">@T["Lupa password?"]</a>
+        </div>
+        <div class="password-field">
+            <input asp-for="Input.Password" class="form-control" autocomplete="current-password" placeholder="@T["Masukkan password"]" />
+            <button type="button" class="password-toggle" data-password-toggle aria-label="@T["Tampilkan password"]">@T["Lihat"]</button>
+        </div>
+        <span asp-validation-for="Input.Password" class="field-error"></span>
+    </div>
+
+    <label class="checkbox-row">
+        <input asp-for="Input.RememberMe" />
+        <span>@T["Ingat saya di perangkat ini"]</span>
+    </label>
+
+    <button type="submit" class="btn btn-primary btn-block">@T["Masuk ke ERP"]</button>
+</form>
+
+<div class="auth-divider"><span>@T["atau"]</span></div>
+@if (Model.GoogleEnabled)
+{
+    <form method="post" asp-page-handler="Google">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <button type="submit" class="btn btn-outline btn-block">@T["Masuk dengan Google"]</button>
+    </form>
+}
+else
+{
+    <button type="button" class="btn btn-outline btn-block" disabled title="@T["Google SSO memerlukan konfigurasi provider"]">
+        @T["Google SSO belum dikonfigurasi"]
+    </button>
+}
+
+<p class="auth-footnote">@T["Belum memiliki akun? Hubungi administrator perusahaan. Pendaftaran publik tidak tersedia."]</p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

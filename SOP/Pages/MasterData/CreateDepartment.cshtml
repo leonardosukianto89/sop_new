@@ -1,0 +1,87 @@
+@page
+@model SOP.Pages.MasterData.CreateDepartmentModel
+@{
+    ViewData["Title"] = T["Tambah Department"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            @if (Model.ParentId.HasValue && Model.ParentType is "company" or "branch")
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="@Model.ParentType">@T[Model.ParentType == "company" ? "Company" : "Branch"]</a>
+                <span class="breadcrumb-separator">&gt;</span>
+                <a asp-page="/MasterData/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId">@Model.ParentCode</a>
+                <span class="breadcrumb-separator">&gt;</span>
+            }
+            else
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="department">@T["Department"]</a>
+                <span class="breadcrumb-separator">&gt;</span>
+            }
+            <strong>@T["Department Baru"]</strong>
+        </span>
+        <div class="title-line"><h1>@T["Tambah Department"]</h1><span class="record-code">@Model.Input.Code</span></div>
+        <p>@T["Tambahkan department pada company dan branch yang sesuai."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ParentType" />
+    <input type="hidden" asp-for="ParentId" />
+    <input type="hidden" asp-for="Input.Code" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Department"]</button>
+            @if (Model.ParentId.HasValue && Model.ParentType is "company" or "branch")
+            {
+                <a asp-page="/MasterData/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId"
+                   asp-fragment="relation-department" class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="department" class="btn btn-outline">@T["Kembali"]</a>
+            }
+        </div>
+        <div class="action-bar-meta">@T["Department · One-to-many relation"]</div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Informasi Department"]</h2><p>@T["Company wajib dipilih; branch dapat dikosongkan."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Code">@T["Kode"]</label>
+                <input asp-for="Input.Code" class="form-control" disabled />
+                <small>@T["Dibuat otomatis dari prefix Department di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama Department"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group">
+                <label asp-for="Input.CompanyId">@T["Company"] <b>*</b></label>
+                <select asp-for="Input.CompanyId" class="form-control">
+                    <option value="">@T["Pilih company"]</option>
+                    @foreach (var company in Model.Companies) { <option value="@company.Id">@company.Code · @company.Name</option> }
+                </select>
+                <span asp-validation-for="Input.CompanyId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Branch"]</label>
+                <select asp-for="Input.BranchId" class="form-control">
+                    <option value="">@T["Tanpa branch spesifik"]</option>
+                    @foreach (var branch in Model.Branches) { <option value="@branch.Id">@branch.Code · @branch.Name</option> }
+                </select>
+                <span asp-validation-for="Input.BranchId" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

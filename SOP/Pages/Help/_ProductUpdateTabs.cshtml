@@ -1,0 +1,24 @@
+<h2>Fungsi tab pada detail Master Product</h2>
+<p>Tab tersedia setelah Anda membuka kode produk. Beberapa tab dan tombol tindakan bergantung pada jenis produk serta hak akses Anda.</p>
+<div class="table-responsive">
+    <table class="data-table">
+        <thead><tr><th scope="col">Tab</th><th scope="col">Fungsi</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Overview</th><td>Lihat data utama produk. Klik Edit untuk mengubah nama, kategori, merek, satuan dasar, tracking, dan pengaturan produk lainnya.</td></tr>
+            <tr><th scope="row">Warehouse &amp; Shelf</th><td>Lihat atau tambahkan lokasi gudang dan rak produk, termasuk lokasi default penerimaan atau pengeluaran. <a asp-page="Guide" asp-route-id="warehouse">Panduan lokasi produk</a></td></tr>
+            <tr><th scope="row">UOM &amp; Konversi</th><td>Atur satuan alternatif beserta faktor konversinya ke satuan dasar, misalnya 1 Box = 12 PCS. <a asp-page="Guide" asp-route-id="product-uom">Panduan konversi satuan</a></td></tr>
+            <tr><th scope="row">Identifier</th><td>Kelola barcode, QR, atau kode pemindaian untuk satuan produk tertentu. <a asp-page="Guide" asp-route-id="identifier">Panduan identifier</a></td></tr>
+            <tr><th scope="row">Supplier</th><td>Lihat atau tambahkan pemasok produk beserta satuan pembelian, waktu pengiriman, minimum pembelian, dan pemasok pilihan. <a asp-page="Guide" asp-route-id="supplier">Panduan supplier produk</a></td></tr>
+            <tr><th scope="row">Stok</th><td>Lihat jumlah fisik, jumlah yang dicadangkan, dan jumlah yang tersedia per gudang. <a asp-page="Guide" asp-route-id="product-stock">Panduan Stok</a></td></tr>
+            <tr><th scope="row">Lot/Serial</th><td>Lihat lot, serial number atau IMEI beserta status dan lokasi penyimpanannya. <a asp-page="Guide" asp-route-id="product-lot-serial">Panduan Lot/Serial</a></td></tr>
+            <tr><th scope="row">Stock Ledger</th><td>Telusuri pergerakan stok untuk mengetahui transaksi yang menambah atau mengurangi saldo. <a asp-page="Guide" asp-route-id="product-ledger">Panduan Stock Ledger</a></td></tr>
+            <tr><th scope="row">Reorder Policy</th><td>Lihat atau tambahkan batas stok dan jumlah pengisian ulang per gudang. <a asp-page="Guide" asp-route-id="reorder">Panduan pengisian ulang</a></td></tr>
+            <tr><th scope="row">Quotation</th><td>Lihat baris penawaran penjualan yang mencantumkan produk ini. <a asp-page="Guide" asp-route-id="product-quotation">Panduan Quotation</a></td></tr>
+            <tr><th scope="row">Sales Order</th><td>Lihat baris pesanan penjualan yang mencantumkan produk ini. <a asp-page="Guide" asp-route-id="product-sales-order">Panduan Sales Order</a></td></tr>
+            <tr><th scope="row">Sales Price</th><td>Lihat tingkat harga jual berdasarkan satuan dan jumlah minimum. <a asp-page="Guide" asp-route-id="sales-price">Panduan harga jual</a></td></tr>
+            <tr><th scope="row">Purchase Price</th><td>Lihat tingkat harga beli berdasarkan pemasok, satuan, dan jumlah minimum. <a asp-page="Guide" asp-route-id="purchase-price">Panduan harga beli</a></td></tr>
+            <tr><th scope="row">Audit Trail</th><td>Lihat riwayat perubahan produk, termasuk siapa yang melakukan perubahan dan kapan. <a asp-page="Guide" asp-route-id="product-audit">Panduan Audit Trail</a></td></tr>
+        </tbody>
+    </table>
+</div>
+

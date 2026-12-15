@@ -1,0 +1,803 @@
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using SOPDB.Persistence
+@using SOPDB.Security
+@using SOPMODEL.Entities
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext Db
+@inject IPermissionChecker PermissionChecker
+@inject SOPAPPLICATION.Communication.IEmailDelivery EmailDelivery
+@inject SOPDB.Services.WorkspaceSelectionService WorkspaceSelection
+@{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var workspace = await WorkspaceSelection.OptionsAsync(User, Context.RequestAborted);
+    var companyName = workspace.Companies.FirstOrDefault(x => x.Id == workspace.CompanyId)?.Name
+        ?? (workspace.CompanyId.HasValue ? T["Pilihan tidak tersedia"].Value : workspace.Companies.Count == 1 ? workspace.Companies[0].Name : T["Semua company yang diizinkan"].Value);
+    var branchName = workspace.Branches.FirstOrDefault(x => x.Id == workspace.BranchId)?.Name ?? T["Semua cabang yang diizinkan"].Value;
+    var canDashboard = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Dashboard, PermissionActions.View);
+    var canCompany = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Company, PermissionActions.View);
+    var canBranch = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Branch, PermissionActions.View);
+    var canWarehouse = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Warehouse, PermissionActions.View);
+    var canDepartment = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Department, PermissionActions.View);
+    var canPartner = await PermissionChecker.HasPermissionAsync(User, PermissionResources.BusinessPartner, PermissionActions.View);
+    var canPartnerGroup = await PermissionChecker.HasPermissionAsync(User, PermissionResources.BusinessPartnerGroup, PermissionActions.View);
+    var canHolidayCalendar = await PermissionChecker.HasPermissionAsync(User, PermissionResources.HolidayCalendar, PermissionActions.View);
+    var canProduct = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Product, PermissionActions.View);
+    var canCurrency = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Currency, PermissionActions.View);
+    var canBank = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Bank, PermissionActions.View);
+    var canPartnerBankAccount = await PermissionChecker.HasPermissionAsync(User, PermissionResources.PartnerBankAccount, PermissionActions.View);
+    var canExchangeRate = await PermissionChecker.HasPermissionAsync(User, PermissionResources.ExchangeRate, PermissionActions.View);
+    var canSalesPriceList = await PermissionChecker.HasPermissionAsync(User, PermissionResources.SalesPriceList, PermissionActions.View);
+    var canPurchasePriceList = await PermissionChecker.HasPermissionAsync(User, PermissionResources.PurchasePriceList, PermissionActions.View);
+    var canPaymentTerm = await PermissionChecker.HasPermissionAsync(User, PermissionResources.PaymentTerm, PermissionActions.View);
+    var canPaymentMethod = await PermissionChecker.HasPermissionAsync(User, PermissionResources.PaymentMethod, PermissionActions.View);
+    var canPayment = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Payment, PermissionActions.View);
+    var canGeneralJournal = await PermissionChecker.HasPermissionAsync(User, PermissionResources.GeneralJournal, PermissionActions.View);
+    var canJournalSchedules = canGeneralJournal;
+    var canBudgets = canGeneralJournal;
+    var canFxValuations = canGeneralJournal && canPayment;
+    if (canJournalSchedules && await Db.FieldDefinitions.AnyAsync(x => x.Resource == PermissionResources.GeneralJournal))
+    {
+        var scheduleFields = await new FieldAccessService(Db).GetPolicyAsync(User, PermissionResources.GeneralJournal, cancellationToken: Context.RequestAborted);
+        canJournalSchedules = SOPDB.Finance.JournalScheduleService.RequiredFieldKeys.All(key => scheduleFields.Rules.TryGetValue(key, out var field) &&
+            field.FormVisible && field.TableVisible && (!field.IsSensitive || field.CanViewUnmasked));
+        canBudgets = SOPDB.Finance.BudgetService.RequiredFieldKeys.All(key => scheduleFields.Rules.TryGetValue(key, out var field) &&
+            field.FormVisible && field.TableVisible && (!field.IsSensitive || field.CanViewUnmasked));
+        canFxValuations = canFxValuations && SOPDB.Finance.FxValuationService.RequiredFieldKeys.All(key => scheduleFields.Rules.TryGetValue(key, out var field) &&
+            field.FormVisible && field.TableVisible && (!field.IsSensitive || field.CanViewUnmasked));
+    }
+    var canPurchasing = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Purchasing, PermissionActions.View);
+    var canRfq = canPurchasing && await PermissionChecker.HasPermissionAsync(User, PermissionResources.PurchaseRfq, PermissionActions.View);
+    var canQualification = await PermissionChecker.HasPermissionAsync(User, PermissionResources.SupplierQualification, PermissionActions.View)
+        && await PermissionChecker.HasPermissionAsync(User, PermissionResources.BusinessPartner, PermissionActions.View);
+    var canReporting = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Reporting, PermissionActions.View);
+    var canIntegrationApi = await PermissionChecker.HasPermissionAsync(User, PermissionResources.IntegrationApi, PermissionActions.View);
+    var canFinanceAccount = await PermissionChecker.HasPermissionAsync(User, PermissionResources.FinanceAccount, PermissionActions.View);
+    var canTaxCode = await PermissionChecker.HasPermissionAsync(User, PermissionResources.TaxCode, PermissionActions.View);
+    var canFiscalPeriod = await PermissionChecker.HasPermissionAsync(User, PermissionResources.FiscalPeriod, PermissionActions.View);
+    var canInventory = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Inventory, PermissionActions.View);
+    var canCase = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Case, PermissionActions.View);
+    var canWorkOrder = await PermissionChecker.HasPermissionAsync(User, PermissionResources.WorkOrder, PermissionActions.View);
+    var canServiceAssignment = await PermissionChecker.HasPermissionAsync(User, PermissionResources.ServiceAssignment, PermissionActions.View);
+    var canLead = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Lead, PermissionActions.View);
+    var canOpportunity = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Opportunity, PermissionActions.View);
+    var canQuotation = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Quotation, PermissionActions.View);
+    var canSalesOrder = await PermissionChecker.HasPermissionAsync(User, PermissionResources.SalesOrder, PermissionActions.View);
+    var canSalesInvoice = await PermissionChecker.HasPermissionAsync(User, PermissionResources.SalesInvoice, PermissionActions.View);
+    var canTask = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Task, PermissionActions.View);
+    var canWorkflow = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Workflow, PermissionActions.View);
+    var canPosition = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Position, PermissionActions.View);
+    var canCustomField = await PermissionChecker.HasPermissionAsync(User, PermissionResources.CustomField, PermissionActions.View);
+    var canFormConfiguration = await PermissionChecker.HasPermissionAsync(User, PermissionResources.FormConfiguration, PermissionActions.View);
+    var canMaster = canCompany || canBranch || canWarehouse || canDepartment ||
+        canPartner || canPartnerGroup || canHolidayCalendar || canCurrency || canBank || canPartnerBankAccount || canPosition;
+    var canRole = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Role, PermissionActions.View);
+    var canUser = await PermissionChecker.HasPermissionAsync(User, PermissionResources.User, PermissionActions.View);
+    var canSetting = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Setting, PermissionActions.View);
+    var path = Context.Request.Path;
+    var masterType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var catalogType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var inventoryType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var paymentType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var purchasingType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var reportingType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var integrationType = Context.Request.Query["type"].ToString().Trim().ToLowerInvariant();
+    var priceListKind = Context.Request.Query["kind"].ToString().Trim();
+    var canFinanceReference = canExchangeRate || canSalesPriceList ||
+        canPurchasePriceList || canPaymentTerm || canPaymentMethod || canFinanceAccount ||
+        canTaxCode || canFiscalPeriod;
+    var canFinanceTransaction = canPayment || canGeneralJournal;
+    var canSalesCrm = canLead || canOpportunity || canQuotation || canSalesOrder || canSalesInvoice;
+    var canService = canCase || canWorkOrder || canServiceAssignment;
+    var unreadNotificationCount = currentUser is null
+        ? 0
+        : await Db.Notifications.AsNoTracking().CountAsync(x =>
+            x.RecipientUserId == currentUser.Id &&
+            x.ReadAt == null &&
+            x.DismissedAt == null);
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · SOP ERP</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="app-body">
+    <div class="app-shell">
+        <aside class="sidebar" id="app-sidebar">
+            <div class="sidebar-brand brand-lockup brand-lockup-light">
+                <span class="brand-mark">S</span>
+                <span class="brand-name">SOP ERP</span>
+                <button type="button" class="sidebar-collapse" data-sidebar-collapse
+                        aria-label="@T["Ciutkan sidebar"]" aria-expanded="true">‹</button>
+                <button type="button" class="sidebar-close" data-sidebar-close aria-label="@T["Tutup menu"]">×</button>
+            </div>
+
+            <nav class="sidebar-nav" aria-label="@T["Navigasi utama"]">
+                @if (canDashboard)
+                {
+                    <a asp-page="/Index" title="@T["Dashboard"]"
+                       class="nav-link @(path == "/" || path.StartsWithSegments("/Index") ? "active" : "")">
+                        <span class="nav-icon">D</span><span class="nav-link-label">@T["Dashboard"]</span>
+                    </a>
+                }
+
+                <a asp-page="/Presence/DailyCheckIn" title="Daily Check In"
+                   class="nav-link @(path.StartsWithSegments("/Presence/DailyCheckIn") ? "active" : "")">
+                    <span class="nav-icon">D</span><span class="nav-link-label">Daily Check In</span>
+                </a>
+                <a asp-page="/Presence/Index" title="Presence"
+                   class="nav-link @(path.StartsWithSegments("/Presence") && !path.StartsWithSegments("/Presence/DailyCheckIn") ? "active" : "")">
+                    <span class="nav-icon">P</span><span class="nav-link-label">Presence</span>
+                </a>
+
+                <a asp-page="/Workflow/Inbox" title="@T["Approval Inbox"]"
+                   class="nav-link @(path.StartsWithSegments("/Workflow/Inbox") ? "active" : "")">
+                    <span class="nav-icon">A</span><span class="nav-link-label">@T["Approval Inbox"]</span>
+                </a>
+
+                @if (canTask)
+                {
+                    <details class="nav-tree" data-nav-tree="work" open>
+                        <summary title="@T["Pekerjaan"]">
+                            <span class="nav-icon">T</span>
+                            <span class="nav-tree-label">@T["Pekerjaan"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Pekerjaan"]</div>
+                            <a asp-page="/Tasks/Index"
+                               class="nav-link @(path.StartsWithSegments("/Tasks") ? "active" : "")">
+                                <span class="nav-icon">T</span><span class="nav-link-label">@T["Task"]</span>
+                            </a>
+                        </div>
+                    </details>
+                }
+
+                @if (canService)
+                {
+                    <details class="nav-tree" data-nav-tree="service" open>
+                        <summary title="@T["Service"]">
+                            <span class="nav-icon">S</span>
+                            <span class="nav-tree-label">@T["Service"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Service"]</div>
+                            @if (canCase)
+                            {
+                                <a asp-page="/Cases/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Cases") ? "active" : "")">
+                                    <span class="nav-icon">C</span><span class="nav-link-label">@T["Case"]</span>
+                                </a>
+                            }
+                            @if (canWorkOrder)
+                            {
+                                <a asp-page="/WorkOrders/Index"
+                                   class="nav-link @(path.StartsWithSegments("/WorkOrders") ? "active" : "")">
+                                    <span class="nav-icon">W</span><span class="nav-link-label">@T["Work Order"]</span>
+                                </a>
+                            }
+                            @if (canServiceAssignment)
+                            {
+                                <a asp-page="/ServiceAssignments/Index"
+                                   class="nav-link @(path.StartsWithSegments("/ServiceAssignments") ? "active" : "")">
+                                    <span class="nav-icon">A</span><span class="nav-link-label">@T["Service Assignment"]</span>
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canMaster)
+                {
+                    <details class="nav-tree" data-nav-tree="master" open>
+                        <summary title="Master">
+                            <span class="nav-icon">M</span>
+                            <span class="nav-tree-label">Master</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">Master</div>
+                            @if (canCompany)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="company"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "company") || path.StartsWithSegments("/Company") ? "active" : "")">
+                                    <span class="nav-icon">C</span><span class="nav-link-label">@T["Company"]</span>
+                                </a>
+                            }
+                            @if (canBranch)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="branch"
+                                   class="nav-link @(path.StartsWithSegments("/MasterData") && masterType == "branch" ? "active" : "")">
+                                    <span class="nav-icon">B</span><span class="nav-link-label">@T["Branch"]</span>
+                                </a>
+                            }
+                            @if (canWarehouse)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="warehouse"
+                                   class="nav-link @(path.StartsWithSegments("/MasterData") && masterType == "warehouse" ? "active" : "")">
+                                    <span class="nav-icon">W</span><span class="nav-link-label">@T["Warehouse"]</span>
+                                </a>
+                            }
+                            @if (canDepartment)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="department"
+                                   class="nav-link @(path.StartsWithSegments("/MasterData") && masterType == "department" ? "active" : "")">
+                                    <span class="nav-icon">D</span><span class="nav-link-label">@T["Department"]</span>
+                                </a>
+                            }
+                            @if (canPartner)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="business-partner"
+                                   class="nav-link @(path.StartsWithSegments("/MasterData") && masterType == "business-partner" ? "active" : "")">
+                                    <span class="nav-icon">P</span><span class="nav-link-label">@T["Business Partner"]</span>
+                                </a>
+                            }
+                            @if (canPartnerGroup)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="business-partner-group"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "business-partner-group") || path.StartsWithSegments("/BusinessPartnerGroups") ? "active" : "")">
+                                    <span class="nav-icon">G</span><span class="nav-link-label">@T["Business Partner Group"]</span>
+                                </a>
+                            }
+                            @if (canHolidayCalendar)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="holiday-calendar"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "holiday-calendar") || path.StartsWithSegments("/HolidayCalendars") ? "active" : "")">
+                                    <span class="nav-icon">H</span><span class="nav-link-label">@T["Holiday Calendar"]</span>
+                                </a>
+                            }
+                            @if (canCurrency)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="currency"
+                                   class="nav-link @(path.StartsWithSegments("/MasterData") && masterType == "currency" ? "active" : "")">
+                                    <span class="nav-icon">C</span><span class="nav-link-label">@T["Currency"]</span>
+                                </a>
+                            }
+                            @if (canBank)
+                            {
+                                <a asp-page="/MasterData/Index" asp-route-type="bank"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "bank") || path.StartsWithSegments("/Banks") || path.StartsWithSegments("/PartnerBankAccounts") ? "active" : "")">
+                                    <span class="nav-icon">B</span><span class="nav-link-label">@T["Bank"]</span>
+                                </a>
+                            }
+                            @if (canPosition)
+                            {
+                                <a asp-page="/Positions/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Positions") ? "active" : "")">
+                                    <span class="nav-icon">P</span><span class="nav-link-label">@T["Position"]</span>
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canProduct)
+                {
+                    <details class="nav-tree" data-nav-tree="product" open>
+                        <summary title="@T["Product"]">
+                            <span class="nav-icon">P</span>
+                            <span class="nav-tree-label">@T["Product"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Product"]</div>
+                            <a asp-page="/MasterData/Index" asp-route-type="product"
+                               class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "product") || path.StartsWithSegments("/MasterData/CreateProduct") || (path.StartsWithSegments("/MasterData/Overview") && masterType == "product") ? "active" : "")">
+                                <span class="nav-icon">P</span><span class="nav-link-label">@T["Product"]</span>
+                            </a>
+                            <a asp-page="/ProductCatalog/Index" asp-route-type="category"
+                               class="nav-link @(path.StartsWithSegments("/ProductCatalog") && catalogType == "category" ? "active" : "")">
+                                <span class="nav-icon">C</span><span class="nav-link-label">@T["Category"]</span>
+                            </a>
+                            <a asp-page="/ProductCatalog/Index" asp-route-type="brand"
+                               class="nav-link @(path.StartsWithSegments("/ProductCatalog") && catalogType == "brand" ? "active" : "")">
+                                <span class="nav-icon">B</span><span class="nav-link-label">@T["Brand"]</span>
+                            </a>
+                            <a asp-page="/ProductCatalog/Index" asp-route-type="product-type"
+                               class="nav-link @(path.StartsWithSegments("/ProductCatalog") && catalogType == "product-type" ? "active" : "")">
+                                <span class="nav-icon">T</span><span class="nav-link-label">@T["Product Type"]</span>
+                            </a>
+                            <a asp-page="/ProductCatalog/Index" asp-route-type="uom-category"
+                               class="nav-link @(path.StartsWithSegments("/ProductCatalog") && catalogType == "uom-category" ? "active" : "")">
+                                <span class="nav-icon">U</span><span class="nav-link-label">@T["UOM Category"]</span>
+                            </a>
+                            <a asp-page="/ProductCatalog/Index" asp-route-type="uom"
+                               class="nav-link @(path.StartsWithSegments("/ProductCatalog") && catalogType == "uom" ? "active" : "")">
+                                <span class="nav-icon">U</span><span class="nav-link-label">@T["Unit of Measure"]</span>
+                            </a>
+                        </div>
+                    </details>
+                }
+
+                @if (canSalesCrm)
+                {
+                    <details class="nav-tree" data-nav-tree="sales-crm" open>
+                        <summary title="CRM & Sales">
+                            <span class="nav-icon">S</span>
+                            <span class="nav-tree-label">CRM & Sales</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">CRM &amp; Sales</div>
+                            @if (canLead)
+                            {
+                                <a asp-page="/Leads/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Leads") ? "active" : "")">
+                                    <span class="nav-icon">L</span><span class="nav-link-label">@T["Lead"]</span>
+                                </a>
+                            }
+                            @if (canOpportunity)
+                            {
+                                <a asp-page="/Opportunities/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Opportunities") ? "active" : "")">
+                                    <span class="nav-icon">O</span><span class="nav-link-label">@T["Opportunity"]</span>
+                                </a>
+                            }
+                            @if (canQuotation)
+                            {
+                                <a asp-page="/Quotations/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Quotations") ? "active" : "")">
+                                    <span class="nav-icon">Q</span><span class="nav-link-label">@T["Quotation"]</span>
+                                </a>
+                            }
+                            @if (canSalesOrder)
+                            {
+                                <a asp-page="/SalesOrders/Index"
+                                   class="nav-link @(path.StartsWithSegments("/SalesOrders") ? "active" : "")">
+                                    <span class="nav-icon">S</span><span class="nav-link-label">@T["Sales Order"]</span>
+                                </a>
+                            }
+                            @if (canSalesInvoice)
+                            {
+                                <a asp-page="/SalesInvoices/Index"
+                                   class="nav-link @(path.StartsWithSegments("/SalesInvoices") ? "active" : "")">
+                                    <span class="nav-icon">I</span><span class="nav-link-label">@T["Sales Invoice"]</span>
+                                </a>
+                            }
+                            @if (canSalesOrder)
+                            {
+                                <a asp-page="/SalesLogistics/Index" asp-route-kind="delivery" class="nav-link @(path.StartsWithSegments("/SalesLogistics") && Context.Request.Query["kind"] == "delivery" ? "active" : "")">
+                                    <span class="nav-icon">D</span><span class="nav-link-label">@T["Delivery Order"]</span>
+                                </a>
+                                <a asp-page="/SalesLogistics/Index" asp-route-kind="issue" class="nav-link @(path.StartsWithSegments("/SalesLogistics") && Context.Request.Query["kind"] == "issue" ? "active" : "")">
+                                    <span class="nav-icon">G</span><span class="nav-link-label">@T["Goods Issue"]</span>
+                                </a>
+                            }
+                            @if (canSalesOrder || canSalesInvoice)
+                            {
+                                <a asp-page="/CustomerReturns/Index"
+                                   class="nav-link @(path.StartsWithSegments("/CustomerReturns") ? "active" : "")">
+                                    <span class="nav-icon">R</span><span class="nav-link-label">@T["Retur Customer"]</span>
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canFinanceReference)
+                {
+                    <details class="nav-tree" data-nav-tree="finance-reference" open>
+                        <summary title="@T["Finance Reference"]">
+                            <span class="nav-icon">F</span>
+                            <span class="nav-tree-label">@T["Finance Reference"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Finance Reference"]</div>
+                            @if (canExchangeRate)
+                            {
+                                <a asp-page="/FinanceReferences/Index"
+                                   class="nav-link @(path.StartsWithSegments("/FinanceReferences") ? "active" : "")">
+                                    <span class="nav-icon">R</span><span class="nav-link-label">@T["Exchange Rate"]</span>
+                                </a>
+                            }
+                            @if (canSalesPriceList)
+                            {
+                                <a asp-page="/PriceLists/Index" asp-route-kind="Sales"
+                                   class="nav-link @(path.StartsWithSegments("/PriceLists") && priceListKind.Equals("Sales", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                    <span class="nav-icon">S</span><span class="nav-link-label">@T["Sales Price List"]</span>
+                                </a>
+                            }
+                            @if (canPurchasePriceList)
+                            {
+                                <a asp-page="/PriceLists/Index" asp-route-kind="Purchase"
+                                   class="nav-link @(path.StartsWithSegments("/PriceLists") && priceListKind.Equals("Purchase", StringComparison.OrdinalIgnoreCase) ? "active" : "")">
+                                    <span class="nav-icon">P</span><span class="nav-link-label">@T["Purchase Price List"]</span>
+                                </a>
+                            }
+                            @if (canPaymentTerm)
+                            {
+                                <a asp-page="/MasterData/Index"
+                                   asp-route-type="payment-term"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "payment-term") || path.StartsWithSegments("/PaymentTerms") ? "active" : "")">
+                                    <span class="nav-icon">T</span><span class="nav-link-label">@T["Payment Term"]</span>
+                                </a>
+                            }
+                            @if (canPaymentMethod)
+                            {
+                                <a asp-page="/MasterData/Index"
+                                   asp-route-type="payment-method"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "payment-method") || path.StartsWithSegments("/Payments/CreateMethod") ? "active" : "")">
+                                    <span class="nav-icon">M</span><span class="nav-link-label">@T["Payment Method"]</span>
+                                </a>
+                            }
+                            @if (canFinanceAccount)
+                            {
+                                <a asp-page="/MasterData/Index"
+                                   asp-route-type="finance-account"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "finance-account") || path.StartsWithSegments("/FinanceAccounts/Create") || path.StartsWithSegments("/FinanceAccounts/Edit") ? "active" : "")">
+                                    <span class="nav-icon">A</span><span class="nav-link-label">@T["Chart of Accounts"]</span>
+                                </a>
+                                <a asp-page="/MasterData/Index"
+                                   asp-route-type="finance-account-subtype"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "finance-account-subtype") || path.StartsWithSegments("/FinanceAccounts/CreateSubtype") || path.StartsWithSegments("/FinanceAccounts/EditSubtype") ? "active" : "")">
+                                    <span class="nav-icon">S</span><span class="nav-link-label">@T["Account Subtype"]</span>
+                                </a>
+                            }
+                            @if (canTaxCode)
+                            {
+                                <a asp-page="/MasterData/Index"
+                                   asp-route-type="tax-code"
+                                   class="nav-link @((path.StartsWithSegments("/MasterData") && masterType == "tax-code") || path.StartsWithSegments("/TaxCodes") ? "active" : "")">
+                                    <span class="nav-icon">%</span><span class="nav-link-label">@T["Tax Code"]</span>
+                                </a>
+                            }
+                            @if (canFiscalPeriod)
+                            {
+                                <a asp-page="/FiscalCalendar/Index"
+                                   class="nav-link @(path.StartsWithSegments("/FiscalCalendar") ? "active" : "")">
+                                    <span class="nav-icon">F</span><span class="nav-link-label">@T["Fiscal Calendar"]</span>
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canFinanceTransaction)
+                {
+                    <details class="nav-tree" data-nav-tree="finance" open>
+                        <summary title="@T["Finance"]">
+                            <span class="nav-icon">F</span>
+                            <span class="nav-tree-label">@T["Finance"]</span>
+                            <span class="nav-tree-chevron">&#8964;</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Finance"]</div>
+                            @if (canPayment)
+                            {
+                                <a asp-page="/Payments/Index" asp-route-type="payment"
+                                   class="nav-link @(path.StartsWithSegments("/Payments") && paymentType != "open-item" && !path.StartsWithSegments("/Payments/CreateMethod") ? "active" : "")">
+                                    <span class="nav-icon">P</span><span class="nav-link-label">@T["Payment"]</span>
+                                </a>
+                                <a asp-page="/Payments/Index" asp-route-type="open-item"
+                                   class="nav-link @(path.StartsWithSegments("/Payments") && paymentType == "open-item" ? "active" : "")">
+                                    <span class="nav-icon">O</span><span class="nav-link-label">@T["Open Item"]</span>
+                                </a>
+                            }
+                            @if (canGeneralJournal)
+                            {
+                                <a asp-page="/GeneralJournals/Index"
+                                   class="nav-link @(path.StartsWithSegments("/GeneralJournals") ? "active" : "")">
+                                    <span class="nav-icon">J</span><span class="nav-link-label">@T["General Journal"]</span>
+                                </a>
+                                @if (canJournalSchedules)
+                                {
+                                    <a asp-page="/Finance/JournalSchedules" class="nav-link @(path.StartsWithSegments("/Finance/JournalSchedules") ? "active" : "")">
+                                        <span class="nav-icon">↻</span><span class="nav-link-label">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "Jurnal berulang & accrual" : "Recurring & accrual")</span>
+                                    </a>
+                                }
+                                @if (canBudgets)
+                                {
+                                    <a asp-page="/Finance/Budgets" class="nav-link @(path.StartsWithSegments("/Finance/Budgets") ? "active" : "")">
+                                        <span class="nav-icon">B</span><span class="nav-link-label">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "Budget & komitmen" : "Budgets & commitments")</span>
+                                    </a>
+                                }
+                                @if (canFxValuations)
+                                {
+                                    <a asp-page="/Finance/FxValuations" class="nav-link @(path.StartsWithSegments("/Finance/FxValuations") ? "active" : "")">
+                                        <span class="nav-icon">↔</span><span class="nav-link-label">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "Revaluasi kurs" : "FX revaluation")</span>
+                                    </a>
+                                }
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canPurchasing)
+                {
+                    <details class="nav-tree" data-nav-tree="purchasing" open>
+                        <summary title="@T["Purchasing"]">
+                            <span class="nav-icon">P</span>
+                            <span class="nav-tree-label">@T["Purchasing"]</span>
+                            <span class="nav-tree-chevron">&#8964;</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Purchasing"]</div>
+                            @if (canQualification)
+                            {
+                                <a asp-page="/SupplierQualifications/Index" class="nav-link @(path.StartsWithSegments("/SupplierQualifications") ? "active" : "")">
+                                    <span class="nav-icon">Q</span><span class="nav-link-label">@T["Supplier qualification"]</span>
+                                </a>
+                            }
+                            <a asp-page="/Purchasing/Index" asp-route-type="request"
+                               class="nav-link @(path.StartsWithSegments("/Purchasing") && purchasingType == "request" ? "active" : "")">
+                                <span class="nav-icon">R</span><span class="nav-link-label">@T["Purchase Request"]</span>
+                            </a>
+                            @if (canRfq)
+                            {
+                                <a asp-page="/Purchasing/Rfqs/Index" class="nav-link @(path.StartsWithSegments("/Purchasing/Rfqs") ? "active" : "")"><span class="nav-icon">R</span><span class="nav-link-label">@T["RFQ and supplier comparison"]</span></a>
+                            }
+                            <a asp-page="/Purchasing/Index" asp-route-type="order"
+                               class="nav-link @(path.StartsWithSegments("/Purchasing") && purchasingType == "order" ? "active" : "")">
+                                <span class="nav-icon">O</span><span class="nav-link-label">@T["Purchase Order"]</span>
+                            </a>
+                            <a asp-page="/Purchasing/Index" asp-route-type="receipt"
+                               class="nav-link @(path.StartsWithSegments("/Purchasing") && purchasingType == "receipt" ? "active" : "")">
+                                <span class="nav-icon">G</span><span class="nav-link-label">@T["Goods Receipt"]</span>
+                            </a>
+                            <a asp-page="/Purchasing/Index" asp-route-type="invoice"
+                               class="nav-link @(path.StartsWithSegments("/Purchasing") && purchasingType == "invoice" ? "active" : "")">
+                                <span class="nav-icon">I</span><span class="nav-link-label">@T["Supplier Invoice"]</span>
+                            </a>
+                            <a asp-page="/SupplierReturns/Index"
+                               class="nav-link @(path.StartsWithSegments("/SupplierReturns") ? "active" : "")">
+                                <span class="nav-icon">R</span><span class="nav-link-label">@T["Retur Supplier"]</span>
+                            </a>
+                            <a asp-page="/SupplierRefunds/Index"
+                               class="nav-link @(path.StartsWithSegments("/SupplierRefunds") ? "active" : "")">
+                                <span class="nav-icon">R</span><span class="nav-link-label">@T["Refund Supplier"]</span>
+                            </a>
+                        </div>
+                    </details>
+                }
+
+                @if (canPartner || canProduct) { <a asp-page="/Distribution/References" asp-route-kind="@(canPartner ? "Province" : "Color")" class="nav-link"><span class="nav-icon">D</span><span class="nav-link-label">@T["Referensi Distribusi"]</span></a> }
+                @if (canReporting)
+                {
+                    <details class="nav-tree" data-nav-tree="reporting" open>
+                        <summary title="@T["Reporting"]">
+                            <span class="nav-icon">R</span>
+                            <span class="nav-tree-label">@T["Reporting"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Reporting"]</div>
+                            <a asp-page="/Reports/Operational" class="nav-link"><span class="nav-icon">O</span><span class="nav-link-label">@T["Operational Reports"]</span></a>
+                            <a asp-page="/Reports/Index" asp-route-type="definition"
+                               class="nav-link @(path.StartsWithSegments("/Reports") && (string.IsNullOrWhiteSpace(reportingType) || reportingType == "definition") ? "active" : "")">
+                                <span class="nav-icon">D</span><span class="nav-link-label">@T["Report Definition"]</span>
+                            </a>
+                            <a asp-page="/Reports/Index" asp-route-type="saved-view"
+                               class="nav-link @(path.StartsWithSegments("/Reports") && reportingType == "saved-view" ? "active" : "")">
+                                <span class="nav-icon">V</span><span class="nav-link-label">@T["Saved View"]</span>
+                            </a>
+                            <a asp-page="/Reports/Index" asp-route-type="dashboard"
+                               class="nav-link @(path.StartsWithSegments("/Reports") && reportingType == "dashboard" ? "active" : "")">
+                                <span class="nav-icon">B</span><span class="nav-link-label">@T["Dashboard"]</span>
+                            </a>
+                            <a asp-page="/Reports/Index" asp-route-type="schedule"
+                               class="nav-link @(path.StartsWithSegments("/Reports") && reportingType == "schedule" ? "active" : "")">
+                                <span class="nav-icon">S</span><span class="nav-link-label">@T["Schedule"]</span>
+                            </a>
+                            <a asp-page="/Reports/Index" asp-route-type="execution"
+                               class="nav-link @(path.StartsWithSegments("/Reports") && reportingType == "execution" ? "active" : "")">
+                                <span class="nav-icon">E</span><span class="nav-link-label">@T["Execution"]</span>
+                            </a>
+                        </div>
+                    </details>
+                }
+
+                @if (canIntegrationApi)
+                {
+                    <details class="nav-tree" data-nav-tree="integration" open>
+                        <summary title="@T["Integration"]">
+                            <span class="nav-icon">I</span>
+                            <span class="nav-tree-label">@T["Integration"]</span>
+                            <span class="nav-tree-chevron">&#x2304;</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Integration"]</div>
+                            <a asp-page="/Integrations/Index" asp-route-type="outbox"
+                               class="nav-link @(path.StartsWithSegments("/Integrations") && (string.IsNullOrWhiteSpace(integrationType) || integrationType == "outbox") ? "active" : "")">
+                                <span class="nav-icon">O</span><span class="nav-link-label">@T["Outbox"]</span>
+                            </a>
+                            <a asp-page="/Integrations/Index" asp-route-type="delivery"
+                               class="nav-link @(path.StartsWithSegments("/Integrations") && integrationType == "delivery" ? "active" : "")">
+                                <span class="nav-icon">D</span><span class="nav-link-label">@T["Delivery"]</span>
+                            </a>
+                            <a asp-page="/Integrations/Index" asp-route-type="webhook"
+                               class="nav-link @(path.StartsWithSegments("/Integrations") && integrationType == "webhook" ? "active" : "")">
+                                <span class="nav-icon">W</span><span class="nav-link-label">@T["Webhook"]</span>
+                            </a>
+                            <a asp-page="/Integrations/Index" asp-route-type="api-client"
+                               class="nav-link @(path.StartsWithSegments("/Integrations") && integrationType == "api-client" ? "active" : "")">
+                                <span class="nav-icon">A</span><span class="nav-link-label">@T["API Client"]</span>
+                            </a>
+                        </div>
+                    </details>
+                }
+
+                @if (canInventory)
+                {
+                    <details class="nav-tree" data-nav-tree="inventory" open>
+                        <summary title="@T["Inventory"]">
+                            <span class="nav-icon">I</span>
+                            <span class="nav-tree-label">@T["Inventory"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Inventory"]</div>
+                            @if (canSetting) { <a asp-page="/Distribution/Utility" class="nav-link"><span class="nav-icon">C</span><span class="nav-link-label">@T["Distribution Utility"]</span></a> }
+                            <a asp-page="/Distribution/Units" class="nav-link"><span class="nav-icon">U</span><span class="nav-link-label">@T["Unit History & Operations"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="stock" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "stock" ? "active" : "")"><span class="nav-icon">S</span><span class="nav-link-label">@T["Stock Balance"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="lot-serial" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "lot-serial" ? "active" : "")"><span class="nav-icon">L</span><span class="nav-link-label">Lot &amp; Serial</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="ledger" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "ledger" ? "active" : "")"><span class="nav-icon">L</span><span class="nav-link-label">@T["Stock Ledger"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="reservation" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "reservation" ? "active" : "")"><span class="nav-icon">R</span><span class="nav-link-label">@T["Reservation"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="transfer" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "transfer" ? "active" : "")"><span class="nav-icon">T</span><span class="nav-link-label">@T["Transfer"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="adjustment" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "adjustment" ? "active" : "")"><span class="nav-icon">A</span><span class="nav-link-label">@T["Adjustment"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="adjustment-reason" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "adjustment-reason" ? "active" : "")"><span class="nav-icon">R</span><span class="nav-link-label">@T["Adjustment Reason"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="stock-count" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "stock-count" ? "active" : "")"><span class="nav-icon">C</span><span class="nav-link-label">@T["Stock Count"]</span></a>
+                            <a asp-page="/Inventory/Index" asp-route-type="reorder" class="nav-link @(path.StartsWithSegments("/Inventory") && inventoryType == "reorder" ? "active" : "")"><span class="nav-icon">P</span><span class="nav-link-label">@T["Reorder Policy"]</span></a>
+                        </div>
+                    </details>
+                }
+
+                @if (canRole || canUser)
+                {
+                    <details class="nav-tree" data-nav-tree="access" open>
+                        <summary title="@T["Akses & Pengguna"]">
+                            <span class="nav-icon">A</span>
+                            <span class="nav-tree-label">@T["Akses & Pengguna"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Akses & Pengguna"]</div>
+                            @if (canRole)
+                            {
+                                <a asp-page="/Roles/Index" class="nav-link @(path.StartsWithSegments("/Roles") ? "active" : "")">
+                                    <span class="nav-icon">R</span><span class="nav-link-label">@T["Role & Permission"]</span>
+                                </a>
+                            }
+                            @if (canUser)
+                            {
+                                <a asp-page="/Users/Index" class="nav-link @(path.StartsWithSegments("/Users") ? "active" : "")">
+                                    <span class="nav-icon">U</span><span class="nav-link-label">@T["User"]</span>
+                                </a>
+                            }
+                            @if (currentUser?.IsBuiltinAdmin == true && EmailDelivery.Channel == "local-demo")
+                            {
+                                <a asp-page="/DemoMail/Index" class="nav-link @(path.StartsWithSegments("/DemoMail") ? "active" : "")"><span class="nav-icon">E</span><span class="nav-link-label">@T["Demo email inbox"]</span></a>
+                            }
+                        </div>
+                    </details>
+                }
+
+                @if (canSetting || canWorkflow || canCustomField || canFormConfiguration)
+                {
+                    <details class="nav-tree" data-nav-tree="configuration" open>
+                        <summary title="@T["Konfigurasi"]">
+                            <span class="nav-icon">K</span>
+                            <span class="nav-tree-label">@T["Konfigurasi"]</span>
+                            <span class="nav-tree-chevron">⌄</span>
+                        </summary>
+                        <div class="nav-tree-children">
+                            <div class="nav-flyout-title">@T["Konfigurasi"]</div>
+                            @if (canSetting)
+                            {
+                                <a asp-page="/Settings/Index" class="nav-link @(path.StartsWithSegments("/Settings") ? "active" : "")">
+                                    <span class="nav-icon">S</span><span class="nav-link-label">@T["Setting"]</span>
+                                </a>
+                            }
+                            @if (canWorkflow)
+                            {
+                                <a asp-page="/Workflow/Index"
+                                   class="nav-link @(path.StartsWithSegments("/Workflow") && !path.StartsWithSegments("/Workflow/Inbox") ? "active" : "")">
+                                    <span class="nav-icon">W</span><span class="nav-link-label">@T["Workflow Approval"]</span>
+                                </a>
+                            }
+                            @if (canCustomField)
+                            {
+                                <a asp-page="/CustomFields/Index"
+                                   class="nav-link @(path.StartsWithSegments("/CustomFields") ? "active" : "")">
+                                    <span class="nav-icon">F</span><span class="nav-link-label">@T["Custom Field"]</span>
+                                </a>
+                            }
+                            @if (canFormConfiguration)
+                            {
+                                <a asp-page="/FormConfigurations/Index"
+                                   class="nav-link @(path.StartsWithSegments("/FormConfigurations") ? "active" : "")">
+                                    <span class="nav-icon">L</span><span class="nav-link-label">@T["Form Configuration"]</span>
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+            </nav>
+
+            <div class="sidebar-footer">
+                <a asp-page="/Help/Index" class="sidebar-help" aria-current="@(path.StartsWithSegments("/Help") ? "page" : null)">
+                    <span class="help-icon">?</span>
+                    <div><strong>@T["Butuh bantuan?"]</strong><span>@T["Lihat dokumentasi ERP"]</span></div>
+                </a>
+                <span class="version-label">Prototype · v0.1</span>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" data-sidebar-close></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="menu-toggle" data-sidebar-open aria-label="@T["Buka menu"]">☰</button>
+                    <details class="workspace-menu">
+                        <summary class="company-context" aria-label="@T["Ganti company dan cabang aktif"]">
+                            <span class="context-label">@T["Company aktif"] <span aria-hidden="true">⌄</span></span>
+                            <strong>@companyName</strong><small>@branchName</small>
+                        </summary>
+                        <div class="workspace-popover"><h2>@T["Filter Company dan Branch"]</h2><partial name="_WorkspaceSelector" model="workspace" /></div>
+                    </details>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" class="icon-button" aria-label="@T["Cari"]">⌕</button>
+                    <a asp-page="/Notifications/Index" class="icon-button notification-button"
+                       aria-label="@T["Notifikasi"] (@unreadNotificationCount @T["belum dibaca"])">
+                        <svg class="notification-bell" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+                        @if (unreadNotificationCount > 0)
+                        {
+                            <span class="notification-count">@(unreadNotificationCount > 99 ? "99+" : unreadNotificationCount)</span>
+                        }
+                    </a>
+                    <details class="user-menu">
+                        <summary>
+                            <span class="avatar">@GetInitials(currentUser?.FullName)</span>
+                            <span class="user-summary"><strong>@(currentUser?.FullName ?? User.Identity?.Name)</strong><small>@T[currentUser?.IsBuiltinAdmin == true ? "Administrator" : "ERP User"]</small></span>
+                            <span class="chevron">⌄</span>
+                        </summary>
+                        <div class="user-menu-popover">
+                            <div class="popover-account"><strong>@currentUser?.FullName</strong><span>@currentUser?.Email</span></div>
+                            <a asp-page="/Account/Profile">@T["Profil & keamanan"]</a>
+                            <a asp-page="/Account/Preferences">@T["Preferensi & setting"]</a>
+                            <a asp-page="/Account/Preferences" asp-fragment="workspace-preferences">@T["Company dan cabang aktif"]</a>
+                            <form method="post" asp-page="/Account/Logout">
+                                <button type="submit">@T["Keluar"]</button>
+                            </form>
+                        </div>
+                    </details>
+                </div>
+            </header>
+
+            <main class="page-content">
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="flash flash-success" data-flash><span>✓</span>@SOP.Localization.UiText.Message(success)<button type="button" data-flash-close>×</button></div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="flash flash-error" data-flash><span>!</span>@SOP.Localization.UiText.Message(error)<button type="button" data-flash-close>×</button></div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <partial name="_UiClientMessages" />
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/sales-lookups.js" asp-append-version="true"></script>
+    <script src="~/js/searchable-select.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+@functions {
+    private static string GetInitials(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "U";
+        return string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => char.ToUpperInvariant(x[0])));
+    }
+}

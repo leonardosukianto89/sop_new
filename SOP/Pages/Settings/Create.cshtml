@@ -1,0 +1,25 @@
+@page
+@model SOP.Pages.Settings.CreateModel
+@{
+    ViewData["Title"] = T["Custom Setting"];
+}
+
+<div class="page-heading"><div><span class="breadcrumb"><a asp-page="/Settings/Index">@T["Setting"]</a> @T["/ Custom"]</span><h1>@T["Buat custom setting"]</h1><p>@T["Tambahkan konfigurasi bertipe tanpa mengubah source code inti."]</p></div></div>
+<form method="post" class="master-form">
+    <div class="action-bar"><div class="action-bar-left"><button type="submit" class="btn btn-primary">@T["Buat setting"]</button><a asp-page="/Settings/Index" class="btn btn-outline">@T["Batal"]</a></div><div class="action-bar-meta">@T["Versioned scope · Audit enabled"]</div></div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <section class="form-section content-card">
+        <div class="section-heading"><div><h2>@T["Definisi setting"]</h2><p>@T["Key custom dapat dikelola administrator dan tidak mengubah invariant sistem."]</p></div><span class="custom-badge">@T["Custom"]</span></div>
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.Module">@T["Modul"] <b>*</b></label><input asp-for="Input.Module" class="form-control" placeholder="@T["Contoh: Purchasing"]" /><span asp-validation-for="Input.Module" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.SettingKey">@T["Setting key"] <b>*</b></label><div class="prefixed-input"><span>custom.</span><input asp-for="Input.SettingKey" placeholder="approval_reminder_days" /></div><span asp-validation-for="Input.SettingKey" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Label">@T["Label"] <b>*</b></label><input asp-for="Input.Label" class="form-control" placeholder="@T["Nama yang mudah dipahami user"]" /><span asp-validation-for="Input.Label" class="field-error"></span></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control" rows="3" placeholder="@T["Tujuan dan dampak konfigurasi"]"></textarea></div>
+            <div class="field-group"><label asp-for="Input.DataType">@T["Tipe data"]</label><select asp-for="Input.DataType" class="form-control"><option value="Text">@T["Text"]</option><option value="Integer">@T["Integer"]</option><option value="Decimal">@T["Decimal"]</option><option value="Boolean">@T["Boolean"]</option><option value="Date">@T["Date"]</option><option value="Select">@T["Select"]</option></select></div>
+            <div class="field-group"><label asp-for="Input.Scope">@T["Scope"]</label><select asp-for="Input.Scope" class="form-control"><option value="Company">@T["Company"]</option><option value="Branch">@T["Branch"]</option><option value="Warehouse">@T["Warehouse"]</option><option value="User">@T["User"]</option></select></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Value">@T["Initial setting value"] <b>*</b></label><input asp-for="Input.Value" class="form-control" placeholder="@T["Nilai sesuai tipe data"]" /><span asp-validation-for="Input.Value" class="field-error"></span></div>
+            <div class="field-group form-span-2 checkbox-field"><label class="switch-row"><input asp-for="Input.IsCritical" /><span class="switch"></span><span><strong>@T["Konfigurasi kritis"]</strong><small>@T["Tandai jika perubahan berdampak pada fiscal, security, retention, atau integrasi."]</small></span></label></div>
+        </div>
+    </section>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

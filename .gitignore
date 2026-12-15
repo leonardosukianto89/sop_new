@@ -1,0 +1,69 @@
+# IDE and user-specific files
+.vs/
+.idea/
+.vscode/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+
+# .NET build output and test artifacts
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+TestResults/
+*.trx
+coverage/
+coverage-*/
+*.coverage
+*.coveragexml
+*.nupkg
+*.snupkg
+
+# Package and frontend caches
+.nuget/
+packages/
+node_modules/
+playwright-report/
+test-results/
+
+# Local databases, logs, and runtime files
+.codex-run/
+**/App_Data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.pid
+*.pid.lock
+*.tmp
+*.bak
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+appsettings.*.Local.json
+secrets.json
+*.secrets.json
+*.local.json
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Private key material and local reports
+*.pem
+*.pfx
+*.p12
+*.key
+*.jks
+id_rsa
+id_ed25519
+/outputs/
+*.inspect.ndjson
+/inspect.txt
+/SOP/document/UAT.xlsx

@@ -1,0 +1,38 @@
+@page
+@model SOP.Pages.Purchasing.AddRequestLineModel
+@{
+    ViewData["Title"] = T["Tambah Line PR"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Purchasing/Overview" asp-route-type="request" asp-route-id="@Model.PurchaseRequestId">@Model.PurchaseRequestNumber</a>
+        @T["> Tambah Line"]
+    </span>
+    <div class="title-line"><h1>@T["Tambah Line Purchase Request"]</h1></div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.PurchaseRequestId" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <label>@T["Product"]<select asp-for="Input.ProductId" asp-items="Model.Products"></select></label>
+            <label>
+                @T["Need Type"]
+                <select asp-for="Input.NeedType" asp-items="Model.NeedTypes"></select>
+                <small>@T["Untuk kebutuhan Stock, warehouse dapat ditentukan pada Purchase Order sebelum penerimaan barang."]</small>
+            </label>
+            <label>@T["Uom"]<input asp-for="Input.Uom" /></label>
+            <label>@T["Quantity"]<input asp-for="Input.RequestedQuantity" type="number" step="0.000001" /></label>
+            <label>@T["Required Date"]<input asp-for="Input.RequiredDate" type="date" /></label>
+            <label>@T["Suggested Supplier"]<select asp-for="Input.SuggestedSupplierId" asp-items="Model.Suppliers"><option value="">-</option></select></label>
+            <label>@T["Estimated Unit Price"]<input asp-for="Input.EstimatedUnitPrice" type="number" step="0.01" /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note"></textarea></label>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Purchasing/Overview" asp-route-type="request" asp-route-id="@Model.PurchaseRequestId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Tambah Line"]</button>
+    </div>
+</form>

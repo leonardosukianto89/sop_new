@@ -1,0 +1,90 @@
+@model SOP.Pages.Workflow.StepEditorView
+@using SOPMODEL.Entities.Workflow
+@{
+    var prefix = Model.Index < 0 ? "template" : $"Input.Steps[{Model.Index}]";
+}
+<article class="workflow-step-editor" data-workflow-step>
+    <details open="@(Model.Index == 0)">
+    <summary class="workflow-step-heading">
+        <strong data-step-number>Step @(Model.Index + 1)</strong>
+        <span data-step-summary>@(string.IsNullOrWhiteSpace(Model.Step.Name) ? "Tahap baru" : Model.Step.Name) · @Model.Step.ApproverType · @Model.Step.DecisionMethod</span>
+    </summary>
+    <div class="form-grid">
+        <div class="field-group">
+            <label>@T["Nama"]</label>
+            <input name="@($"{prefix}.Name")" value="@Model.Step.Name" class="form-control" data-step-field="Name" />
+        </div>
+        <div class="field-group">
+            <label>@T["Approver Type"]</label>
+            <select name="@($"{prefix}.ApproverType")" class="form-control" data-step-field="ApproverType">
+                @foreach (var type in WorkflowApproverTypes.All)
+                {
+                    <option value="@type" selected="@(type == Model.Step.ApproverType)">@type</option>
+                }
+            </select>
+        </div>
+        <div class="field-group form-span-2">
+            <label>@T["Approver Reference"]</label>
+            <input name="@($"{prefix}.ApproverReference")" value="@Model.Step.ApproverReference"
+                   class="form-control" data-step-field="ApproverReference"
+                   list="workflow-approver-options" placeholder="@T["UUID atau context field path"]" />
+            <small>@T["User/Role/Position/ParentPosition memakai UUID; ReferenceField memakai path seperti approverUserId."]</small>
+        </div>
+        <div class="field-group form-span-2">
+            <label>@T["Step Condition JSON"]</label>
+            <textarea name="@($"{prefix}.ConditionJson")" class="form-control code-editor"
+                      rows="3" data-step-field="ConditionJson">@Model.Step.ConditionJson</textarea>
+        </div>
+        <div class="field-group">
+            <label>@T["Decision Method"]</label>
+            <select name="@($"{prefix}.DecisionMethod")" class="form-control" data-step-field="DecisionMethod">
+                @foreach (var method in WorkflowDecisionMethods.All)
+                {
+                    <option value="@method" selected="@(method == Model.Step.DecisionMethod)">@method</option>
+                }
+            </select>
+        </div>
+        <div class="field-group">
+            <label>@T["Minimum Count"]</label>
+            <input name="@($"{prefix}.MinimumCount")" value="@Model.Step.MinimumCount"
+                   class="form-control" type="number" min="1" data-step-field="MinimumCount" />
+        </div>
+        <div class="field-group">
+            <label>@T["Minimum Percentage"]</label>
+            <input name="@($"{prefix}.MinimumPercentage")" value="@Model.Step.MinimumPercentage"
+                   class="form-control" type="number" min="0.01" max="100" step="0.01"
+                   data-step-field="MinimumPercentage" />
+        </div>
+        <div class="field-group">
+            <label>@T["Due (menit)"]</label>
+            <input name="@($"{prefix}.DueMinutes")" value="@Model.Step.DueMinutes"
+                   class="form-control" type="number" min="0" data-step-field="DueMinutes" />
+        </div>
+        <div class="field-group">
+            <label>@T["Reminder offset (menit)"]</label>
+            <input name="@($"{prefix}.ReminderOffsetMinutes")" value="@Model.Step.ReminderOffsetMinutes"
+                   class="form-control" type="number" min="0" data-step-field="ReminderOffsetMinutes" />
+        </div>
+        <div class="field-group">
+            <label>@T["Repeat reminder (menit)"]</label>
+            <input name="@($"{prefix}.ReminderRepeatMinutes")" value="@Model.Step.ReminderRepeatMinutes"
+                   class="form-control" type="number" min="0" data-step-field="ReminderRepeatMinutes" />
+        </div>
+        <div class="field-group">
+            <label>@T["Escalation (menit)"]</label>
+            <input name="@($"{prefix}.EscalationMinutes")" value="@Model.Step.EscalationMinutes"
+                   class="form-control" type="number" min="0" data-step-field="EscalationMinutes" />
+        </div>
+        <div class="field-group checkbox-field">
+            <label class="checkbox-row">
+                <input name="@($"{prefix}.AllowDelegation")" value="true" type="checkbox"
+                       checked="@Model.Step.AllowDelegation" data-step-field="AllowDelegation" />
+                @T["Delegation"]
+            </label>
+        </div>
+    </div>
+    <div class="workflow-card-actions">
+        <button type="button" class="btn btn-small btn-ghost bulk-row-delete" data-remove-workflow-step aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+    </div>
+    </details>
+</article>

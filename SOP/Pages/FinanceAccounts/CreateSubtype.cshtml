@@ -1,0 +1,70 @@
+@page
+@model SOP.Pages.FinanceAccounts.CreateSubtypeModel
+@{
+    ViewData["Title"] = T["Tambah Account Subtype"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account-subtype">@T["Account Subtype"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Tambah"]</strong>
+        </span>
+        <h1>@T["Tambah Account Subtype"]</h1>
+        <p>@T["Subtype custom wajib dipetakan ke system behavior agar reporting dan posting tetap konsisten."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account-subtype"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <button type="submit" class="btn btn-primary">@T["Tambah Subtype"]</button>
+        </div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Metadata Subtype"]</h2>
+                <p>@T["Account Type menentukan normal balance; behavior key menentukan perilaku sistem."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Code">@T["Kode"]</label>
+                <input asp-for="Input.Code" class="form-control" />
+                <span asp-validation-for="Input.Code"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AccountTypeId">@T["Account Type"]</label>
+                <select asp-for="Input.AccountTypeId" class="form-control">
+                    @foreach (var option in Model.AccountTypes)
+                    {
+                        <option value="@option.Id">
+                            @option.SystemType / @option.Name / @option.NormalBalance
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Name">@T["Nama"]</label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.SystemBehaviorKey">@T["System Behavior Key"]</label>
+                <input asp-for="Input.SystemBehaviorKey" class="form-control" />
+                <span asp-validation-for="Input.SystemBehaviorKey"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

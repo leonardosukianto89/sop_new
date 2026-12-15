@@ -1,0 +1,5 @@
+Service and Task time display correction, 1 November 2026
+
+Case, Work Order, Service Assignment and Task list/detail pages now format stored UTC instants using the company timezone. Detail pages identify that timezone. Input models retain UTC so the datetime-local TagHelper performs exactly one conversion; Task edit no longer converts through the server timezone. Dynamically added checklist due-time inputs explicitly accept seconds, matching initial rows.
+
+The shared UI formatter has regression coverage for timezone day rollover and nullable/custom-format output. Domain tests cover local-to-UTC storage, service scheduling, assignments, task checklist requirements and notifications. Normal browser forms must additionally prove Case default/edited targets, Work Order scheduling, inherited Assignment dates and Task create/comment/checklist/attachment flows against PostgreSQL. Evidence and final statuses are recorded in the Chrome audit workbook; a successful build alone does not close these findings.

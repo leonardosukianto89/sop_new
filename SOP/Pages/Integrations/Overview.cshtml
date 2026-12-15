@@ -1,0 +1,126 @@
+@page
+@model SOP.Pages.Integrations.OverviewModel
+@{
+    ViewData["Title"] = Model.Code;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@Model.Breadcrumb</span>
+        <h1><code class="inline-code">@Model.Code</code> @Model.Title</h1>
+        <p>@Model.Summary</p>
+    </div>
+    <a asp-page="/Integrations/Index" asp-route-type="@Model.Type" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<div class="tab-nav">
+    <a href="#overview" class="active">@T["Overview"]</a>
+    @foreach (var relatedSection in Model.Sections)
+    {
+        <a href="#@relatedSection.Title.ToLowerInvariant().Replace(" ", "-")">@relatedSection.Title</a>
+    }
+    <record-audit-link resource="INTEGRATION_API" entity-id="@Model.Id" />
+</div>
+
+@if (Model.CanRetry && Model.IsRetryableDeadLetter)
+{
+    <dialog id="integration-retry-dialog" class="modal-dialog" aria-labelledby="integration-retry-title">
+        <div class="modal-card">
+            <header class="modal-header">
+                <div>
+                    <h2 id="integration-retry-title">@T["Retry Manual"]</h2>
+                    <p>@T["Manual retry mengembalikan outbox DeadLetter ke antrean worker tanpa menghapus histori delivery."]</p>
+                </div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+            </header>
+            <form method="post" asp-page-handler="Retry" asp-route-id="@Model.Id" class="modal-body">
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                    <button type="submit" class="btn btn-primary">@T["Retry Manual"]</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+}
+
+<section id="overview" class="content-card">
+    @if (Model.ReplacementEventId.HasValue)
+    {
+        <p>@T["This is a retained synthetic fixture."] <a asp-page="/Integrations/Overview" asp-route-type="outbox" asp-route-id="@Model.ReplacementEventId">@T["Open its audited replacement event"]</a>.</p>
+    }
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Overview"]</h2>
+            <p>@T["Status:"] <span class="status-pill status-active">@T[Model.Status]</span></p>
+        </div>
+        @if (Model.CanRetry && Model.IsRetryableDeadLetter)
+        {
+            <div class="table-heading-actions">
+                <button type="button" class="btn btn-primary" data-dialog-target="integration-retry-dialog">@T["Retry Manual"]</button>
+            </div>
+        }
+    </div>
+    <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>@field.Value</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+@foreach (var relatedSection in Model.Sections)
+{
+    <section id="@relatedSection.Title.ToLowerInvariant().Replace(" ", "-")" class="content-card table-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>@relatedSection.Title</h2>
+                <p>@T["Kode terkait bisa diklik untuk masuk ke overview masing-masing."]</p>
+            </div>
+            <span class="result-count">@relatedSection.Rows.Count record</span>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>@T["Kode"]</th>
+                    <th>@T["Nama/Event"]</th>
+                    <th>@T["Kategori"]</th>
+                    <th>@T["Status"]</th>
+                    <th>@T["Ringkasan"]</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (relatedSection.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <strong>Belum ada @relatedSection.Title</strong>
+                                <span>@T["Data terkait akan muncul setelah worker/API menghasilkan aktivitas."]</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in relatedSection.Rows)
+                {
+                    <tr>
+                        <td>
+                            <a asp-page="/Integrations/Overview" asp-route-type="@row.Type" asp-route-id="@row.Id"
+                               class="master-code-link"><code class="inline-code">@row.Code</code></a>
+                        </td>
+                        <td><strong>@row.Name</strong></td>
+                        <td>@row.Category</td>
+                        <td><span class="status-pill status-active">@row.Status</span></td>
+                        <td>@row.Summary</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<record-audit-panel resource="INTEGRATION_API" entity-id="@Model.Id" tab-panel="false" />

@@ -1,0 +1,66 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.Cases.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Case"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Service > Case > Tambah"]</span>
+        <h1>@T["Tambah Case"]</h1>
+        <p>@T["Catat laporan customer dan tentukan owner serta target resolusinya."]</p>
+    </div>
+    <a asp-page="/Cases/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+        <label>@T["Status Awal"]<input value="@ServiceCaseStatuses.New" readonly /></label>
+        <label>
+            @T["Business Partner"]
+            <select asp-for="Input.BusinessPartnerId" asp-items="Model.BusinessPartnerOptions"></select>
+        </label>
+        <label>
+            @T["Owner"]
+            <select asp-for="Input.OwnerUserId" asp-items="Model.OwnerOptions"></select>
+        </label>
+        <label class="form-span-2">
+            @T["Subject"]
+            <input asp-for="Input.Subject" maxlength="200" placeholder="@T["Ringkasan masalah customer"]" />
+        </label>
+        <label class="form-span-2">
+            @T["Description"]
+            <textarea asp-for="Input.Description" maxlength="4000" rows="5" placeholder="@T["Jelaskan masalah, gejala, dan konteks laporan"]"></textarea>
+        </label>
+        <label>
+            @T["Priority"]
+            <select asp-for="Input.Priority" asp-items="Model.PriorityOptions"></select>
+        </label>
+        <label>
+            @T["Origin"]
+            <select asp-for="Input.Origin" asp-items="Model.OriginOptions"></select>
+        </label>
+        <label>
+            @T["Contact Name"]
+            <input asp-for="Input.ContactName" maxlength="150" />
+        </label>
+        <label>
+            @T["Contact Email"]
+            <input asp-for="Input.ContactEmail" type="email" maxlength="254" />
+        </label>
+        <label>
+            @T["Contact Phone"]
+            <input asp-for="Input.ContactPhone" maxlength="50" />
+        </label>
+        <label>
+            @T["Target Resolution"]
+            <input asp-for="Input.TargetResolutionAt" type="datetime-local" />
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@T["Simpan Case"]</button>
+            <a asp-page="/Cases/Index" class="btn btn-secondary">@T["Batal"]</a>
+        </div>
+    </form>
+</section>

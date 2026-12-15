@@ -1,0 +1,36 @@
+@page
+@model SOP.Pages.Distribution.ProfileModel
+@{ ViewData["Title"] = "Profil Distribusi · " + Model.Title; }
+<div class="page-heading"><span class="breadcrumb">Master &gt; @Model.Title &gt; Profil Distribusi</span><h1>@Model.Title</h1></div>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Type" /><input type="hidden" asp-for="Version" />
+    <div class="action-bar"><div class="action-bar-left">
+        <a asp-page="@Model.ReturnPage" asp-route-type="@Model.Type" asp-route-id="@Model.Id" class="btn btn-outline">@T["Kembali"]</a>
+        @if (Model.CanEdit) { <button class="btn btn-primary" type="submit">@T["Simpan Profil"]</button> }
+        <a asp-page="/Distribution/References" class="btn btn-outline">@T["Referensi Distribusi"]</a>
+    </div></div>
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    @if (Model.Message is not null) { <div class="alert-info">@SOP.Localization.UiText.Message(Model.Message)</div> }
+    <section class="content-card form-section"><div class="form-grid">
+    @foreach (var spec in Model.Specs.Where(x => Model.Policy.IsFormVisible(x.Key)))
+    {
+        var value = Model.Values.GetValueOrDefault(spec.Name);
+        var editable = Model.CanEdit && Model.Policy.CanEdit(spec.Key) && (!spec.Sensitive || Model.Policy.Rules[spec.Key].CanViewUnmasked);
+        <div class="field-group">
+        <label for="profile-@spec.Name">@T[spec.Label]</label>
+        @if (!editable) { <input id="profile-@spec.Name" value="@value" class="form-control" readonly /> }
+        else if (spec.ReferenceKind is not null)
+        {
+            <select id="profile-@spec.Name" name="Values[@spec.Name]" class="form-control" data-searchable-select="@(Model.Type == "product" ? "true" : "false")"><option value="">—</option>
+            @foreach (var option in Model.Options[spec.Name]) { <option value="@option.Id" selected="@(value == option.Id.ToString())">@option.Label</option> }
+            </select>
+        }
+        else if (spec.Type == "checkbox")
+        { <select id="profile-@spec.Name" name="Values[@spec.Name]" class="form-control"><option value="false" selected="@(!string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))">@T["Tidak"]</option><option value="true" selected="@(string.Equals(value, "true", StringComparison.OrdinalIgnoreCase))">@T["Ya"]</option></select> }
+        else if (spec.Type == "textarea") { <textarea id="profile-@spec.Name" name="Values[@spec.Name]" class="form-control" rows="3">@value</textarea> }
+        else { <input id="profile-@spec.Name" name="Values[@spec.Name]" value="@value" type="@spec.Type" step="any" class="form-control" /> }
+        </div>
+    }
+    </div></section>
+    <record-audit-panel resource="@Model.Resource" entity-id="@Model.Id" tab-panel="false" />
+</form>

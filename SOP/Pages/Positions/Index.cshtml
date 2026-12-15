@@ -1,0 +1,70 @@
+@page
+@model SOP.Pages.Positions.IndexModel
+@{
+    ViewData["Title"] = T["Position"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Position"]</span>
+        <h1>@T["Position"]</h1>
+        <p>@T["Struktur jabatan organisasi untuk assignment, manager, dan approval."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/Positions/Create" class="btn btn-primary">@T["+ Tambah Position"]</a>
+    }
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="@Model.PageSize">
+    <div class="table-card-heading">
+        <div><h2>@T["Daftar Position"]</h2><p>@T["Klik kode untuk membuka overview dan relasinya."]</p></div>
+        <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span>
+    </div>
+    <div class="table-filter-bar">
+        <div class="search-input"><span>⌕</span><input type="search" data-list-filter
+            placeholder="@T["Filter kode, nama, company, atau department"]" /></div>
+    </div>
+    <bulk-delete-toolbar kind="position" form-id="bulk-delete-position"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr>
+                <bulk-delete-header kind="position" form-id="bulk-delete-position" />
+                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+                <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"] <span></span></button></th>
+                <th><button type="button" class="sort-button" data-list-sort="2">@T["Company/Department"] <span></span></button></th>
+                <th><button type="button" class="sort-button" data-list-sort="3">@T["Level"] <span></span></button></th>
+                <th><button type="button" class="sort-button" data-list-sort="4">@T["Status"] <span></span></button></th>
+                <th>@T["User"]</th><th>@T["Parent"]</th><th class="action-cell">@T["Aksi"]</th>
+            </tr></thead>
+            <tbody>
+                <tr data-list-empty hidden><td colspan="9"><div class="empty-state"><strong>@T["Position tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-list-row>
+                        <record-delete-cell kind="position" record-id="@item.Id"
+                                            form-id="bulk-delete-position"
+                                            return-url="@($"{Request.Path}{Request.QueryString}")" />
+                        <td><a asp-page="/Positions/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">@item.Code</code></a>@if (item.ReferenceCode is not null) { <small>@item.ReferenceCode</small> }</td>
+                        <td><strong>@item.Name</strong>@if (item.IsManagerial) { <small>@T["Managerial"]</small> }</td>
+                        <td>@item.Company<br /><small>@(item.Department ?? "Lintas department")</small></td>
+                        <td>@(item.Level?.ToString() ?? "—")</td>
+                        <td><span class="status-pill @(item.IsActive ? "status-active" : "status-disabled")">@T[item.IsActive ? "Aktif" : "Tidak Aktif"]</span></td>
+                        <td>@item.UserCount</td>
+                        <td>@item.ParentCount</td>
+                        <td class="action-cell">
+                            <record-actions kind="position" record-id="@item.Id" show-delete="false"
+                                            edit-page="/Positions/Overview"
+                                            return-url="@($"{Request.Path}{Request.QueryString}")" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar">
+        <span data-list-range></span>
+        <div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div>
+    </nav>
+</section>

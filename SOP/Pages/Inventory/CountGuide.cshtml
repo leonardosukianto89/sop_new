@@ -1,0 +1,36 @@
+@page
+@model SOP.Pages.Inventory.CountGuideModel
+@{ ViewData["Title"] = T["Stock count and adjustment guide"]; }
+<div class="page-heading"><h1>@T["Stock count and adjustment guide"]</h1><p>@T["Start from current stock, record the physical result, then post the verified variance."]</p></div>
+<section class="content-card form-section">
+    <h2>@T["Count flow"]</h2><p>@T["Draft → Recount → Posted"]</p>
+    <p>@T["Warehouse (demo.user04) counts and posts. Adjustments follow Draft, approval when required, then Posted. Check the assigned role before approval."]</p>
+    <p>@T["Counted and adjusted quantities are final balances, not the amount to add or remove. Increase requires a higher balance; Decrease requires a lower balance."]</p>
+    <p>@T["Recount changes the physical result. It does not replace an old stock snapshot. If stock has moved, start a fresh document and count again."]</p>
+    <p>@T["Posting changes stock, valuation and the inventory adjustment journal together. A count gain uses existing warehouse carrying cost. Use a costed adjustment for the first stock receipt."]</p>
+</section>
+<section class="content-card form-section"><h2>@T["Current stock for a fresh document"]</h2>
+    <p>@T["These examples use inventory products without serial tracking. Existing documents and their history remain available below."]</p>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Product"]</th><th>@T["Warehouse"]</th><th>@T["On hand"]</th><th>@T["Next step"]</th></tr></thead><tbody>
+    @foreach (var source in Model.Sources)
+    {
+        <tr><td>@source.ProductCode</td><td>@source.WarehouseCode</td><td>@source.OnHand.ToString("0.######")</td><td>
+        @if (Model.CanCreate) { <a asp-page="/Inventory/Create" asp-route-type="stock-count" asp-route-SourceBalanceId="@source.Id" class="btn btn-primary">@T["Start fresh count"]</a>
+            <a asp-page="/Inventory/Create" asp-route-type="adjustment" asp-route-SourceBalanceId="@source.Id" class="btn btn-outline">@T["Start fresh adjustment"]</a> }
+        </td></tr>
+    }
+    </tbody></table></div>
+</section>
+<section class="content-card form-section"><h2>@T["Recent count and adjustment examples"]</h2>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Document"]</th><th>@T["Warehouse"]</th><th>@T["Status"]</th></tr></thead><tbody>
+    @foreach (var example in Model.Examples)
+    {
+        <tr data-count-example="@example.Id"><td><a asp-page="/Inventory/Overview" asp-route-id="@example.Id" asp-route-type="@example.Type">@T[example.Type == "stock-count" ? "Stock Count" : "Inventory Adjustment"] · @example.Number</a></td><td>@example.WarehouseCode</td><td>@T[example.Status]</td></tr>
+    }
+    </tbody></table></div>
+</section>
+<details class="content-card form-section"><summary>@T["Advanced: serial counts"]</summary>
+    <p>@T["Serial items must identify an existing unit. Count each unit as zero or one; recover only a previously missing or adjusted-out unit. Use the unit history to check its status and date before counting."]</p>
+    <a asp-page="/Distribution/Units" class="btn btn-outline">@T["Unit History & Operations"]</a>
+    <a asp-page="/Inventory/Reconciliation" class="btn btn-outline">@T["Inventory reconciliation"]</a>
+</details>

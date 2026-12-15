@@ -1,0 +1,36 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.WorkOrderLineItems.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Work Order Line Item"];
+}
+
+@if (Model.Parent is not null)
+{
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Service &gt; Case &gt; @Model.Parent.CaseNumber &gt; Work Order &gt; @Model.Parent.Number &gt; Line Item</span>
+            <h1>@T["Tambah Work Order Line Item"]</h1>
+            <p>@Model.Parent.Number · @Model.Parent.Subject</p>
+        </div>
+        <a asp-page="/WorkOrders/Overview" asp-route-id="@Model.Parent.Id" class="btn btn-secondary">@T["Kembali ke Work Order"]</a>
+    </div>
+
+    <section class="content-card">
+        <form method="post" class="form-grid">
+            <input type="hidden" asp-for="WorkOrderId" />
+            <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+            <label>@T["Status Awal"]<input value="@WorkOrderLineItemStatuses.Planned" readonly /></label>
+            <label>@T["Item Type"]<select asp-for="Input.ItemType" asp-items="Model.ItemTypeOptions"></select></label>
+            <label>@T["Product (wajib untuk Material/Service)"]<select asp-for="Input.ProductId" asp-items="Model.ProductOptions"></select></label>
+            <label class="form-span-2">@T["Description"]<textarea asp-for="Input.Description" maxlength="500" rows="4"></textarea></label>
+            <label>@T["Uom"]<input asp-for="Input.Uom" maxlength="30" /></label>
+            <label>@T["Planned Quantity"]<input asp-for="Input.PlannedQuantity" type="number" min="0.000001" step="0.000001" /></label>
+            <label>@T["Unit Cost (base currency)"]<input asp-for="Input.UnitCost" type="number" min="0" step="0.01" /></label>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">@T["Simpan Line Item"]</button>
+                <a asp-page="/WorkOrders/Overview" asp-route-id="@Model.Parent.Id" class="btn btn-secondary">@T["Batal"]</a>
+            </div>
+        </form>
+    </section>
+}

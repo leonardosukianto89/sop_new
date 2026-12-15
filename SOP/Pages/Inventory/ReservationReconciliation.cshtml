@@ -1,0 +1,22 @@
+@page
+@model SOP.Pages.Inventory.ReservationReconciliationModel
+@{ ViewData["Title"] = T["Rekonsiliasi reservasi"]; }
+<div class="page-heading"><span class="breadcrumb">@T["Inventory > Reservation"]</span><h1>@T["Rekonsiliasi reservasi"]</h1>
+<p>@T["Administrator meninjau saldo reserved, dokumen reservasi, dan Sales Order sebelum menyesuaikan data."]</p></div>
+@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+<section class="content-card form-section">
+    <p>@T["Reservasi kedaluwarsa akan dilepas. Saldo reserved dan quantity reserved Sales Order mengikuti sisa dokumen yang valid. Stok fisik dan jurnal tidak berubah. Semua perubahan tercatat di audit."]</p>
+    <p>@T["Expiry pending:"] <strong>@Model.Reconciliation.ExpiryPendingCount</strong> @T["· Invalid quantity:"] <strong>@Model.Reconciliation.InvalidQuantityCount</strong> @T["· Invalid source:"] <strong>@Model.Reconciliation.InvalidSourceCount</strong></p>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Product"]</th><th>@T["Warehouse"]</th><th>@T["Balance reserved"]</th><th>@T["Document reserved"]</th><th>@T["Expiry pending"]</th><th>@T["Sales order reserved"]</th><th>@T["Source document reserved"]</th></tr></thead><tbody>
+    @foreach (var row in Model.Reconciliation.Rows)
+    {
+        <tr><td>@row.ProductCode</td><td>@row.WarehouseCode</td><td>@row.BalanceReserved</td><td>@row.DocumentReserved</td><td>@row.ExpiryPending</td><td>@row.SourceReserved</td><td>@row.SourceDocumentReserved</td></tr>
+    }
+    </tbody></table></div>
+    <form method="post">
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input type="hidden" asp-for="RequestId" />
+        <div class="form-field"><label asp-for="Reason">@T["Alasan"]</label><input asp-for="Reason" required maxlength="500" /></div>
+        <div class="action-bar"><a asp-page="/Inventory/Index" asp-route-type="reservation" class="btn btn-outline">@T["Kembali"]</a><button class="btn btn-primary" type="submit">@T["Jalankan rekonsiliasi"]</button></div>
+    </form>
+</section>

@@ -1,0 +1,46 @@
+@page
+@model SOP.Pages.Reports.FinancialModel
+@{ ViewData["Title"] = T["Financial Statements"]; }
+<div class="page-heading"><h1>@T[Model.IsWithholding ? "Withholding Tax Register" : "Financial Statements"]</h1><p>@T[Model.IsWithholding ? "Posted withholding by tax recognition date. Amounts use the document currency; dated reversals determine the effective withholding at cutoff." : Model.IsReconciliation ? "Compare AR/AP balances with their control accounts at the cutoff date. Open source documents to resolve differences." : "Posted journals only. Amounts are in the company base currency."]</p></div>
+@if (Model.IsReconciliation)
+{
+<div class="action-bar"><a class="btn btn-outline" asp-page="/Reports/Financial" asp-route-Report="ar-ap-controls" asp-route-To="@Model.To.ToString("yyyy-MM-dd")" asp-route-BranchId="@Model.BranchId">@T["Control balances"]</a><a class="btn btn-outline" asp-page="/Reports/Financial" asp-route-Report="ar-ap-sources" asp-route-To="@Model.To.ToString("yyyy-MM-dd")" asp-route-BranchId="@Model.BranchId">@T["Source documents"]</a></div>
+}
+<div asp-validation-summary="All" class="validation-summary"></div>
+<form method="get" class="content-card form-section master-form"><div class="form-grid">
+    <label>@T["Report"]<select asp-for="Report">@foreach(var definition in Model.Definitions) { <option value="@definition.Code">@T[definition.Name]</option> }</select></label>
+    @if (Model.IsBudget) { <label>@T["Budget revision"]<select asp-for="BudgetVersionId"><option value="">@T["Current published plans"]</option>@foreach(var option in Model.BudgetVersions) { <option value="@option.Id">@option.Code · r@option.RevisionNo · @option.Branch · @option.Name</option> }</select></label> }
+    @if (!Model.IsReconciliation) { <label>@T["From"]<input asp-for="From" type="date" required /></label> }
+    <label>@T[Model.IsReconciliation ? "As Of" : "To"]<input asp-for="To" type="date" required /></label>
+    <label>@T["Branch"]<select asp-for="BranchId"><option value="">@T["All allowed branches"]</option>@foreach(var option in Model.Branches) { <option value="@option.Id">@option.Label</option> }</select></label>
+    @if (!Model.IsReconciliation && !Model.IsWithholding) { <label>@T["Department"]<select asp-for="DepartmentId"><option value="">@T["All allowed departments"]</option>@foreach(var option in Model.Departments) { <option value="@option.Id">@option.Label</option> }</select></label> }
+</div><div class="form-actions"><button class="btn btn-primary">@T["Run Report"]</button><a asp-page="/Reports/Financial" asp-route-Report="@Model.Report" asp-route-From="@Model.From.ToString("yyyy-MM-dd")" asp-route-To="@Model.To.ToString("yyyy-MM-dd")" class="btn btn-outline">@T["Clear filters"]</a></div></form>
+<p class="report-filter-summary">@T["Branch"]: @T[Model.BranchLabel] · @if (Model.IsReconciliation) { <span>@T["As Of"] @Model.To.ToString("yyyy-MM-dd")</span> } else { <span>@if (!Model.IsWithholding) { <text>@T["Department"]: @T[Model.DepartmentLabel] · </text> }@Model.From.ToString("yyyy-MM-dd") — @Model.To.ToString("yyyy-MM-dd")</span> }</p>
+@if (Model.Report == "ar-ap-sources") { <p>@T["Original source amounts are compared with their control postings. Settlement history determines the outstanding balance at cutoff."]</p> }
+@if (Model.Report == "ar-ap-controls") { <p>@T["Resolve missing history and source postings before accepting a zero difference. Verified foreign carrying values include dated settlement and FX valuation history."]</p> }
+@if (Model.Report == "fx-valuations") { <p>@T["Foreign outstanding is separate from base carrying amounts. Effective adjustment includes only posted valuations not yet reversed at cutoff; journal status shows the current workflow state."]</p> }
+@if (Model.IsBudget) { <p>@T["Plans cover whole fiscal periods. Actuals and reservations are measured at the cutoff; plans are not prorated."]</p> }
+@if (Model.Table is { } table)
+{
+    @if (Model.CanExport) { <form method="post" asp-page-handler="Export" class="action-bar">
+        <input type="hidden" asp-for="Report" /><input type="hidden" asp-for="From" /><input type="hidden" asp-for="To" />
+        <input type="hidden" asp-for="BranchId" /><input type="hidden" asp-for="DepartmentId" />
+        <input type="hidden" asp-for="BudgetVersionId" />
+        @foreach(var format in new[] { "CSV", "XLSX", "PDF" }) { <button class="btn btn-outline" name="format" value="@format">@T["Export"] @format</button> }
+    </form> }
+    <section class="content-card table-card"><p>@T["Rows"]: @table.Rows.Count</p><div class="table-responsive"><table class="data-table">
+        <thead><tr>@foreach(var column in table.Columns) { <th>@T[column]</th> }</tr></thead>
+        <tbody>@foreach(var row in table.Rows.Take(1000)) { <tr>@foreach(var column in table.Columns) { <td>
+        @if (Model.Report == "ar-ap-sources" && column == "Document" && row.GetValueOrDefault("OpenItemId") is Guid sourceId) { <a asp-page="/Payments/Overview" asp-route-type="open-item" asp-route-id="@sourceId">@row.GetValueOrDefault(column)</a> }
+        else if (Model.IsBudget && column == "Budget" && row.GetValueOrDefault("BudgetVersionId") is Guid budgetId) { <a asp-page="/Finance/Budgets" asp-route-id="@budgetId" asp-route-AsOf="@Model.To.ToString("yyyy-MM-dd")">@row.GetValueOrDefault(column)</a> }
+        else if (Model.Report == "fx-valuations" && column == "Valuation" && row.GetValueOrDefault("FxValuationId") is Guid valuationId) { <a asp-page="/Finance/FxValuations" asp-route-id="@valuationId">@row.GetValueOrDefault(column)</a> }
+        else if (Model.Report == "fx-valuations" && column == "Journal" && row.GetValueOrDefault("JournalId") is Guid fxJournalId) { <a asp-page="/GeneralJournals/Overview" asp-route-id="@fxJournalId">@row.GetValueOrDefault(column)</a> }
+        else if (Model.IsWithholding && column == "Payment" && row.GetValueOrDefault("PaymentId") is Guid paymentId) { <a asp-page="/Payments/Withholding" asp-route-paymentId="@paymentId">@row.GetValueOrDefault(column)</a> }
+        else if (Model.IsReconciliation && column == "Status") { @T[Model.StatusLabel(Convert.ToString(row.GetValueOrDefault(column)) ?? "")] }
+        else if (Model.Report == "fx-valuations" && column == "Journal status") { @T[Model.StatusLabel(Convert.ToString(row.GetValueOrDefault(column)) ?? "")] }
+        else if (Model.IsWithholding && column is "Status" or "Direction" or "Evidence" or "Certificate Action") { @T[Model.StatusLabel(Convert.ToString(row.GetValueOrDefault(column)) ?? "")] }
+        else if (row.GetValueOrDefault(column) is decimal amount) { @amount.ToString("N2") }
+        else { @row.GetValueOrDefault(column) }
+        </td> }</tr> }</tbody>
+    </table></div></section>
+}

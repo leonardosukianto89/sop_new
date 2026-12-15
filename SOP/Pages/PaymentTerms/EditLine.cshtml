@@ -1,0 +1,146 @@
+@page "{id:guid}"
+@model SOP.Pages.PaymentTerms.EditLineModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = $"Installment {Model.Input.SequenceNo}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="payment-term">@T["Payment Term"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="payment-term"
+               asp-route-id="@Model.PaymentTermId">@Model.TermCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>I@(Model.Input.SequenceNo.ToString("00"))</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Installment"]</h1>
+            <span class="record-code">I@(Model.Input.SequenceNo.ToString("00"))</span>
+        </div>
+        <p>@T["Field installment tersimpan otomatis melalui socket saat Payment Term nonaktif dan user memiliki permission Edit."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form"
+     data-autosave="@(!Model.IsReadOnly ? "true" : "false")"
+     data-resource="@PermissionResources.PaymentTerm"
+     data-entity-id="@Model.Input.Id"
+     data-version="@Model.Input.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="payment-term"
+               asp-route-id="@Model.PaymentTermId"
+               class="btn btn-outline">@T["Kembali"]</a>
+            @if (!Model.IsReadOnly)
+            {
+                <span class="autosave-status"
+                      data-save-status>@T["Menghubungkan"]</span>
+                <form method="post" asp-page-handler="Delete"
+                      class="inline-form">
+                    <input type="hidden" asp-for="Input.Id" />
+                    <input type="hidden" asp-for="Input.Version"
+                           data-current-version />
+                    <button type="submit" class="btn btn-outline"
+                            onclick="return confirm('Hapus installment ini?');">
+                        @T["Hapus"]
+                    </button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            @if (!Model.IsReadOnly)
+            {
+                <span data-presence>@T["Hanya Anda"]</span>
+                <span>@T["/ Version"] <span data-version-label>@Model.Input.Version</span></span>
+            }
+            else if (Model.TermIsActive)
+            {
+                <span>@T["Terkunci karena term aktif"]</span>
+            }
+            else
+            {
+                <span>@T["View only"]</span>
+            }
+        </div>
+    </div>
+
+    @if (Model.TermIsActive)
+    {
+        <div class="flash flash-warning">
+            @T["Nonaktifkan Payment Term untuk mengubah installment."]
+        </div>
+    }
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Aturan Due Date"]</h2>
+                <p>@T["Total seluruh line tidak boleh melebihi 100%; term hanya dapat aktif pada total tepat 100%."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.SequenceNo">@T["Sequence"]</label>
+                <input asp-for="Input.SequenceNo"
+                       class="form-control" type="number"
+                       min="1" max="1000"
+                       data-field="line.sequenceNo"
+                       disabled="@Model.IsReadOnly" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Percentage">@T["Percentage"]</label>
+                <input asp-for="Input.Percentage"
+                       class="form-control" type="number"
+                       min="0.0001" max="100" step="0.0001"
+                       data-field="line.percentage"
+                       disabled="@Model.IsReadOnly" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DueBasis">@T["Due Basis"]</label>
+                <select asp-for="Input.DueBasis"
+                        class="form-control"
+                        data-field="line.dueBasis"
+                        disabled="@Model.IsReadOnly">
+                    @foreach (var value in Model.DueBases)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DueDays">@T["Tambahan Hari"]</label>
+                <input asp-for="Input.DueDays"
+                       class="form-control" type="number"
+                       min="0" max="3650"
+                       data-field="line.dueDays"
+                       disabled="@Model.IsReadOnly" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DayOfMonth">@T["Tanggal Bulan Berikutnya"]</label>
+                <input asp-for="Input.DayOfMonth"
+                       class="form-control" type="number"
+                       min="1" max="31"
+                       data-field="line.dayOfMonth"
+                       disabled="@Model.IsReadOnly" />
+                <span class="field-hint">@T["Hanya berlaku untuk NextMonthDay."]</span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <input asp-for="Input.Description"
+                       class="form-control"
+                       data-field="line.description"
+                       disabled="@Model.IsReadOnly" />
+            </div>
+        </div>
+    </section>
+</div>

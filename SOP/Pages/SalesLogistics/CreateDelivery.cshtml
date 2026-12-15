@@ -1,0 +1,33 @@
+@page
+@model SOP.Pages.SalesLogistics.CreateDeliveryModel
+@{ ViewData["Title"] = "Buat Delivery Order"; }
+<div class="page-heading"><span class="breadcrumb">CRM &amp; Sales → Delivery Order</span><h1>Buat Delivery Order</h1></div>
+<form method="post" asp-page="/SalesLogistics/CreateDelivery" asp-page-handler="Save" class="master-form">
+    <input type="hidden" asp-for="Input.RequestId" />
+    <input type="hidden" asp-for="SalesOrderId" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            @if (!Model.SalesOrderId.HasValue)
+            {
+                <label>Customer<select asp-for="Input.CustomerId" asp-items="Model.Customers" required data-searchable-select><option value="">Pilih customer</option></select></label>
+                <label>Branch<select asp-for="Input.BranchId" asp-items="Model.Branches" required data-searchable-select><option value="">Pilih branch</option></select></label>
+            }
+            <label>Delivery Date<input asp-for="Input.Date" type="date" required /></label>
+            <label>Catatan<textarea asp-for="Input.Note" maxlength="1000"></textarea></label>
+        </div>
+    </section>
+    <section class="content-card form-section">
+        <h2>Line Item</h2><p>Kuantitas menggunakan satuan dasar produk. Delivery Order mencatat rencana pengiriman. Pengeluaran stok dicatat melalui Goods Issue.</p>
+        @for (var i = 0; i < Model.Input.Lines.Count; i++)
+        {
+            <div class="form-grid">
+                <label>@(Model.SalesOrderId.HasValue ? "Baris Sales Order" : "Product")<select asp-for="Input.Lines[i].ProductId" asp-items="Model.Products" required data-searchable-select><option value="">Pilih item</option></select></label>
+                <label>Quantity<input asp-for="Input.Lines[i].Quantity" type="number" min="0.000001" step="0.000001" required /></label>
+                <button type="submit" asp-page-handler="RemoveLine" name="index" value="@i" formnovalidate class="btn btn-outline">Hapus item</button>
+            </div>
+        }
+        <button type="submit" asp-page-handler="AddLine" formnovalidate class="btn btn-outline">Tambah item</button>
+    </section>
+    <div class="action-bar"><button type="submit" class="btn btn-primary">Buat Delivery Order</button><a asp-page="Index" asp-route-kind="delivery" class="btn btn-outline">Kembali</a></div>
+</form>

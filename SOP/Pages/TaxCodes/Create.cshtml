@@ -1,0 +1,77 @@
+@page
+@model SOP.Pages.TaxCodes.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Tax Code"];
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/MasterData/Index" asp-route-type="tax-code">@T["Tax Code"]</a> @T["> Tambah"]</span>
+    <h1>@T["Tambah Tax Code"]</h1>
+    <p>@T["Header dan rate pertama dibuat sebagai Draft. Draft rate kemudian dikirim untuk approval."]</p>
+</div>
+<form method="post" class="master-form">
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <div class="action-bar">
+        <a asp-page="/MasterData/Index" asp-route-type="tax-code" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Buat Draft"]</button>
+    </div>
+    <section class="content-card form-section">
+        <h2>@T["Identitas dan Perhitungan"]</h2>
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.ReferenceCode">@T["Reference Code"]</label><input asp-for="Input.ReferenceCode" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.GovernmentCode">@T["Government Code"]</label><input asp-for="Input.GovernmentCode" class="form-control" /></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Name">@T["Nama"]</label><input asp-for="Input.Name" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.TaxType">@T["Tax Type"]</label><select asp-for="Input.TaxType" class="form-control">@foreach(var x in Model.TaxTypeOptions){<option>@x</option>}</select></div>
+            <div class="field-group"><label asp-for="Input.AppliesTo">@T["Applies To"]</label><select asp-for="Input.AppliesTo" class="form-control">@foreach(var x in Model.AppliesToOptions){<option>@x</option>}</select></div>
+            <div class="field-group"><label asp-for="Input.CalculationMethod">@T["Calculation Method"]</label><select asp-for="Input.CalculationMethod" class="form-control">@foreach(var x in Model.CalculationMethodOptions){<option>@x</option>}</select></div>
+            <div class="field-group"><label asp-for="Input.RoundingLevel">@T["Rounding Level"]</label><select asp-for="Input.RoundingLevel" class="form-control">@foreach(var x in Model.RoundingOptions){<option>@x</option>}</select></div>
+            <div class="field-group"><label asp-for="Input.CalculationSequence">@T["Sequence"]</label><input asp-for="Input.CalculationSequence" class="form-control" /></div>
+            <div class="field-group choice-row"><label><input asp-for="Input.IsWithholding" /> @T["Withholding"]</label><label><input asp-for="Input.IsRecoverable" /> @T["Recoverable"]</label></div>
+        </div>
+    </section>
+    <section class="content-card form-section">
+        <h2>@T["Account Mapping"]</h2>
+        <div class="form-grid">
+            @foreach (var field in new[] { "InputTaxAccountId", "OutputTaxAccountId", "PayableAccountId", "ReceivableAccountId" })
+            {
+                <div class="field-group">
+                    <label>@field.Replace("AccountId", " Account")</label>
+                    <select name="Input.@field" class="form-control">
+                        <option value="">-</option>
+                        @foreach (var account in Model.Accounts) { <option value="@account.Id">@account.Number · @account.Name</option> }
+                    </select>
+                </div>
+            }
+        </div>
+    </section>
+    <section class="content-card form-section">
+        <h2>@T["Draft Rate v1"]</h2>
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.RatePercentage">@T["Rate %"]</label><input asp-for="Input.RatePercentage" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.FixedAmount">@T["Fixed Amount"]</label><input asp-for="Input.FixedAmount" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.ValidFrom">@T["Valid From"]</label><input asp-for="Input.ValidFrom" type="date" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.ValidTo">@T["Valid To"]</label><input asp-for="Input.ValidTo" type="date" class="form-control" /></div>
+            <div class="field-group"><label asp-for="Input.TaxableBaseNumerator">@T["DPP Numerator"]</label><input asp-for="Input.TaxableBaseNumerator" type="number" step="0.00000001" /></div>
+            <div class="field-group"><label asp-for="Input.TaxableBaseDenominator">@T["DPP Denominator"]</label><input asp-for="Input.TaxableBaseDenominator" type="number" step="0.00000001" /></div>
+            <label><input asp-for="Input.CompoundOnPrevious" /> @T["Include previous additive taxes in the tax base"]</label>
+            <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Catatan internal"]</label><textarea asp-for="Input.InternalNote" class="form-control"></textarea></div>
+        </div>
+    </section>
+</form>
+@section Scripts {
+<script>
+(() => {
+    const method = document.getElementById("Input_CalculationMethod");
+    const percentage = document.getElementById("Input_RatePercentage");
+    const fixedAmount = document.getElementById("Input_FixedAmount");
+    const sync = () => {
+        const isPercentage = method.value === "Percentage";
+        percentage.disabled = !isPercentage;
+        fixedAmount.disabled = isPercentage;
+        if (isPercentage) fixedAmount.value = "";
+        else percentage.value = "";
+    };
+    method.addEventListener("change", sync);
+    sync();
+})();
+</script>
+}

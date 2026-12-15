@@ -1,0 +1,73 @@
+@page
+@model SOP.Pages.Leads.IndexModel
+@{
+    ViewData["Title"] = T["Lead"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["CRM & Sales > Lead"]</span>
+        <h1>@T["Lead"]</h1>
+        <p>@T["Gunakan Lead sebagai tahap awal sebelum prospek menjadi Opportunity."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/Leads/Create" class="btn btn-primary">@T["＋ Tambah Lead"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Daftar Lead"]</h2>
+            <p>@T["Lead dapat dikonversi menjadi Business Partner dan Opportunity dari halaman overview."]</p>
+        </div>
+        <span class="result-count">@Model.Items.Count record</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search" placeholder="@T["Filter nomor, nama, company, kontak, owner, atau status"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/Leads/Index" class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+            <tr>
+                <th>@T["Nomor"]</th>
+                <th>@T["Lead"]</th>
+                <th>@T["Kontak"]</th>
+                <th>@T["Owner"]</th>
+                <th>@T["Source / Score"]</th>
+                <th>@T["Estimated Value"]</th>
+                <th>@T["Expected Close"]</th>
+                <th>@T["Status"]</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="8"><div class="empty-state"><strong>@T["Lead tidak ditemukan"]</strong><span>@T["Ubah filter atau tambahkan Lead baru."]</span></div></td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td><a asp-page="/Leads/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">@item.Number</code></a></td>
+                    <td><strong>@item.Name</strong><br /><small>@(item.CompanyName ?? "-")</small></td>
+                    <td>@(item.Email ?? "-")<br /><small>@(item.Phone ?? "-")</small></td>
+                    <td>@item.Owner</td>
+                    <td>@item.Source · @item.Score</td>
+                    <td>@item.CurrencyCode @item.EstimatedValue.ToString("N2")</td>
+                    <td>@item.ExpectedCloseDate.ToString("yyyy-MM-dd")</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

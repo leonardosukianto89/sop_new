@@ -1,0 +1,552 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.SalesOrders.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Sales Order";
+}
+
+@if (Model.Item is not null)
+{
+    var canEditDetails = Model.CanEdit && Model.Item.Status == SalesOrderStatuses.Draft;
+    var canSubmitAction = Model.CanSubmit && Model.Item.Status == SalesOrderStatuses.Draft;
+    var canApproveAction = Model.CanApprove && Model.Item.Status == SalesOrderStatuses.PendingApproval;
+    var canCancelAction = Model.CanCancel &&
+        Model.Item.Status != SalesOrderStatuses.Completed &&
+        Model.Item.Status != SalesOrderStatuses.Cancelled &&
+        Model.Item.Status != SalesOrderStatuses.Closed;
+    var canCloseAction = Model.CanClose &&
+        (Model.Item.Status == SalesOrderStatuses.Confirmed ||
+         Model.Item.Status == SalesOrderStatuses.Processing ||
+         Model.Item.Status == SalesOrderStatuses.PartiallyFulfilled ||
+         Model.Item.Status == SalesOrderStatuses.Completed);
+    var canShowActions = Model.CanEdit || canSubmitAction || canApproveAction || canCancelAction || canCloseAction;
+    var canCreateInvoiceAction = Model.CanCreateSalesInvoice &&
+        (Model.Item.Status == SalesOrderStatuses.Confirmed ||
+         Model.Item.Status == SalesOrderStatuses.Processing ||
+         Model.Item.Status == SalesOrderStatuses.PartiallyFulfilled ||
+         Model.Item.Status == SalesOrderStatuses.Completed);
+
+    <document-workflow resource="SALES_ORDER" document-id="@Model.Item!.Id" />
+
+<div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">
+                @if (Model.Item.QuotationId.HasValue) {
+                <a asp-page="/Opportunities/Overview" asp-route-id="@Model.Item.OpportunityId">@Model.Item.OpportunityNumber</a>
+                <span>&gt;</span>
+                <a asp-page="/Quotations/Overview" asp-route-id="@Model.Item.QuotationId">@Model.Item.QuotationNumber</a>
+                <span>&gt;</span>
+                } else { <span>@T["Direct sale"] &gt;</span> }
+                @Model.Item.Number
+            </span>
+            <h1><code class="inline-code">@Model.Item.Number</code></h1>
+    <transaction-organization entity="SalesOrder" entity-id="@Model.Id" />
+            <p>@Model.Item.CustomerCode · @Model.Item.CurrencyCode · @Model.Item.Status</p>
+        </div>
+        <div class="button-row">
+            <document-print kind="sales-order" record-id="@Model.Item.Id" />
+            <a asp-page="/SalesOrders/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert @(Model.FlashIsError ? "alert-danger" : "alert-success")">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root data-autosave="@(canEditDetails ? "true" : "false")"
+         data-resource="SALES_ORDER" data-entity-id="@Model.Item.Id" data-version="@Model.Item.Version"
+         data-autosave-field-prefix="Edit">
+        <div class="action-bar">
+            <div class="action-bar-left">
+                <span class="status-pill status-active">@Model.Item.Status</span>
+                <span>@Model.Item.CurrencyCode @Model.Item.GrandTotal.ToString("N2")</span>
+                @if (Model.CanCreatePurchaseRequest)
+                {
+                    <a asp-page="/Purchasing/CreateRequest" asp-route-salesOrderId="@Model.Item.Id" class="btn btn-outline">Buat Purchase Request</a>
+                }
+                @foreach (var request in Model.PurchaseRequests)
+                {
+                    <a asp-page="/Purchasing/Overview" asp-route-id="@request.Id" asp-route-type="request" class="btn btn-outline">@request.Number · @T[request.Status]</a>
+                }
+            </div>
+            <div class="action-bar-meta">@T["CRM &amp; SALES - Version"] <span data-version-label>@Model.Item.Version</span> @T["- 3 relation"]</div>
+        </div>
+
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="line">@T["Line"] <span>@Model.Lines.Count</span></button>
+            <button type="button" data-tab-target="sales-goods-issue">@T["Goods Issue"] <span>@Model.GoodsIssues.Select(x => x.Id).Distinct().Count()</span></button>
+            <button type="button" data-tab-target="delivery-order">@T["Delivery Order"] <span>@Model.Deliveries.Count</span></button>
+            <button type="button" data-tab-target="sales-invoice">@T["Sales Invoice"] <span>@Model.SalesInvoices.Count</span></button>
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="SALES_ORDER" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canEditDetails)
+        {
+            <dialog id="sales-order-edit-dialog" class="modal-dialog" aria-labelledby="sales-order-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="sales-order-edit-title">@T["Edit Sales Order"]</h2>
+                            <p>@T["Ubah header Sales Order Draft. Line berasal dari accepted Quotation."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <div class="compact-form modal-body">
+                        <label>
+                            @T["Sales Price List"]
+                            <select asp-for="EditSalesPriceListId" asp-items="Model.SalesPriceListOptions"></select>
+                        </label>
+                        <label>
+                            @T["Payment Term"]
+                            <select asp-for="EditPaymentTermId" asp-items="Model.PaymentTermOptions"></select>
+                        </label>
+                        <label>
+                            @T["Order Date"]
+                            <input asp-for="EditOrderDate" type="date" />
+                        </label>
+                        <label>
+                            @T["Exchange Rate"]
+                            <input asp-for="EditExchangeRate" type="number" min="0.000001" step="0.000001" />
+                        </label>
+                        <label>
+                            @T["Notes"]
+                            <textarea asp-for="EditNotes" rows="3"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <span class="autosave-status" data-save-status>@T["Semua perubahan tersimpan"]</span>
+                        </div>
+                    </div>
+                </div>
+            </dialog>
+        }
+
+        @if (canShowActions)
+        {
+            @if (canApproveAction)
+            {
+                <dialog id="sales-order-approve-dialog" class="modal-dialog" aria-labelledby="sales-order-approve-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="sales-order-approve-title">@T["Approve Sales Order"]</h2>
+                                <p>@T["Approve akan mengubah status menjadi Confirmed."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="modal-body">
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canCancelAction)
+            {
+                <dialog id="sales-order-cancel-dialog" class="modal-dialog" aria-labelledby="sales-order-cancel-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="sales-order-cancel-title">@T["Cancel Sales Order"]</h2>
+                                <p>@T["Cancel membutuhkan alasan dan ditolak bila line sudah delivery/invoice."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                            <label>
+                                @T["Reason"]
+                                <textarea asp-for="ActionReason" rows="3"></textarea>
+                            </label>
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-outline">@T["Cancel"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canCloseAction)
+            {
+                <dialog id="sales-order-close-dialog" class="modal-dialog" aria-labelledby="sales-order-close-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="sales-order-close-title">@T["Close Sales Order"]</h2>
+                                <p>@T["Close membutuhkan alasan dan memakai optimistic version."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Close" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                            <label>
+                                @T["Reason"]
+                                <textarea asp-for="ActionReason" rows="3"></textarea>
+                            </label>
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-outline">@T["Close"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T["Detail Sales Order"]</h2>
+                    <p>@T["Status:"] <span class="status-pill status-active">@Model.Item.Status</span></p>
+                </div>
+                @if (canShowActions)
+                {
+                    <div class="table-heading-actions">
+                        @if (canEditDetails)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="sales-order-edit-dialog">@T["Edit"]</button>
+                        }
+                        else if (Model.CanEdit)
+                        {
+                            <button type="button" class="btn btn-outline" disabled
+                                    title="@T["Sales Order hanya dapat diedit pada status Draft."]">@T["Edit"]</button>
+                        }
+                        @if (canSubmitAction)
+                        {
+                            <form method="post" asp-page-handler="Submit" asp-route-id="@Model.Item.Id"
+                                  asp-route-version="@Model.Item.Version"
+                                  data-confirm="@T["Submit Sales Order ini?"]">
+                                <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+                            </form>
+                        }
+                        @if (canApproveAction)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="sales-order-approve-dialog">@T["Approve"]</button>
+                        }
+                        @if (canCancelAction)
+                        {
+                            <button type="button" class="btn btn-outline" data-dialog-target="sales-order-cancel-dialog">@T["Cancel"]</button>
+                        }
+                        @if (canCloseAction)
+                        {
+                            <button type="button" class="btn btn-outline" data-dialog-target="sales-order-close-dialog">@T["Close"]</button>
+                        }
+                    </div>
+                }
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div>
+                        <dt>@T[field.Label]</dt>
+                        <dd>
+                            @if (field.Page is not null && field.Id.HasValue)
+                            {
+                                <a asp-page="@field.Page" asp-route-type="@field.Type" asp-route-id="@field.Id">
+                                    @field.Value
+                                </a>
+                            }
+                            else
+                            {
+                                @field.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </section>
+
+        <section id="line" class="content-card table-card relation-list-section"
+                 data-tab-panel="line" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Line"]</h2>
+                    <p>@T["Product dan Warehouse adalah relation link; klik kode untuk membuka overview terkait."]</p>
+                </div>
+                <span class="result-count"><span data-list-count>@Model.Lines.Count</span> @T["record"]</span>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter line"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["No"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Product"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Uom"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Warehouse"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">@T["Shelf"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="5">@T["Qty"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="6">@T["Harga"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="7">@T["Disc"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="8">@T["Tax"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="9">@T["Total"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="10">@T["Fulfillment"]</button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="11"><div class="empty-state"><strong>@T["Belum ada line"]</strong><span>@T["Sales Order dibuat dari accepted line Quotation."]</span></div></td>
+                    </tr>
+                    @foreach (var line in Model.Lines)
+                    {
+                        <tr data-list-row>
+                            <td><code class="inline-code">#@line.LineNumber</code></td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@line.ProductId">
+                                    <code class="inline-code">@line.ProductCode</code>
+                                </a>
+                                <br />
+                                <strong>@line.ProductName</strong>
+                            </td>
+                            <td>@line.UnitOfMeasureCode</td>
+                            <td>
+                                @if (line.WarehouseId.HasValue)
+                                {
+                                    <a asp-page="/MasterData/Overview" asp-route-type="warehouse" asp-route-id="@line.WarehouseId">
+                                        @line.WarehouseLabel
+                                    </a>
+                                }
+                                else
+                                {
+                                    @line.WarehouseLabel
+                                }
+                                @if (canEditDetails && line.ReservedQuantity == 0 && line.DeliveredQuantity == 0 && line.InvoicedQuantity == 0)
+                                {
+                                    <form method="post" asp-page-handler="UpdateWarehouse" asp-route-id="@Model.Item.Id"
+                                          asp-route-lineId="@line.Id" class="compact-form" data-line-warehouse="@line.Id">
+                                        <input type="hidden" name="version" value="@Model.Item.Version" data-current-version />
+                                        <label for="warehouse-@line.Id">@T["Warehouse"]</label>
+                                        <select id="warehouse-@line.Id" name="warehouseId" required data-searchable-select>
+                                            <option value="">@T["Pilih gudang"]</option>
+                                            @foreach (var option in Model.WarehouseOptions)
+                                            {
+                                                <option value="@option.Value" selected="@(option.Value == line.WarehouseId?.ToString())">@option.Text</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-outline">@T["Simpan"]</button>
+                                    </form>
+                                }
+                            </td>
+                            <td>@(line.Shelf ?? "-")</td>
+                            <td>
+                                @line.Quantity.ToString("N4")<br />
+                                <small>Reserved @line.ReservedQuantity.ToString("N4") · Delivered @line.DeliveredQuantity.ToString("N4") · Invoiced @line.InvoicedQuantity.ToString("N4")</small>
+                            </td>
+                            <td>@line.BaseUnitPrice.ToString("N2")</td>
+                            <td>@line.DiscountPercent.ToString("N2")%<br /><small>@line.DiscountAmount.ToString("N2")</small></td>
+                            <td>@line.TaxPercent.ToString("N2")%<br /><small>@line.TaxAmount.ToString("N2")</small></td>
+                            <td>@line.LineTotal.ToString("N2")</td>
+                            <td>
+                                <span class="status-pill status-active">@line.FulfillmentStatus</span>
+                                @if (line.CancelledQuantity > 0)
+                                {
+                                    <br /><small>Cancelled @line.CancelledQuantity.ToString("N4")</small>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+
+        <section id="sales-goods-issue" class="content-card table-card relation-list-section"
+                 data-tab-panel="sales-goods-issue" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Sales Goods Issue"]</h2>
+                    <p>@T["Dokumen pengeluaran stok khusus penjualan beserta warehouse dan shelf asal."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.GoodsIssues.Count</span> @T["Line"]</span>
+                    @if (Model.CanReserveStock)
+                    {
+                        <form method="post" asp-page-handler="Reserve" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version"
+                              data-confirm="@T["Reserve currently available stock for the outstanding order quantity?"]">
+                            <button type="submit" class="btn @(Model.CanCreateGoodsIssue ? "btn-outline" : "btn-primary")">@T["Reserve available stock"]</button>
+                        </form>
+                    }
+                    @if (Model.CanCreateGoodsIssue)
+                    {
+                        <a asp-page="/SalesOrders/CreateGoodsIssue" asp-route-salesOrderId="@Model.Item.Id"
+                           class="btn btn-primary">@T["＋ Buat Goods Issue"]</a>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter nomor, product, warehouse, atau shelf"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["Nomor"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Tanggal"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Product"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Warehouse"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">@T["Shelf"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="5">@T["Qty"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="6">@T["Status"]</button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="7"><div class="empty-state"><strong>@T["Belum ada Goods Issue"]</strong><span>@T["Posting barang reserved dari tombol di atas."]</span></div></td>
+                    </tr>
+                    @foreach (var issue in Model.GoodsIssues)
+                    {
+                        <tr data-list-row>
+                            <td><code class="inline-code">@issue.Number</code><br /><small>Line #@issue.LineNumber</small><br /><document-print kind="goods-issue" record-id="@issue.Id" /></td>
+                            <td>@issue.IssueDate.ToString("yyyy-MM-dd")</td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@issue.ProductId">
+                                    <code class="inline-code">@issue.ProductCode</code>
+                                </a><br /><strong>@issue.ProductName</strong>
+                            </td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="warehouse" asp-route-id="@issue.WarehouseId">
+                                    @issue.WarehouseLabel
+                                </a>
+                            </td>
+                            <td><strong>@issue.Shelf</strong></td>
+                            <td>@issue.Quantity.ToString("N4")</td>
+                            <td><span class="status-pill status-active">@issue.Status</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+
+        <section id="delivery-order" class="content-card table-card relation-list-section" data-tab-panel="delivery-order" hidden>
+            @if (Model.CanEdit && Model.Item.Status is (SalesOrderStatuses.Confirmed or SalesOrderStatuses.Processing or SalesOrderStatuses.PartiallyFulfilled))
+            {
+                <a asp-page="/SalesLogistics/CreateDelivery" asp-route-salesOrderId="@Model.Item.Id" class="btn btn-primary">Buat Delivery Order</a>
+            }
+            <div class="section-heading"><div><h2>@T["Delivery Order / Surat Jalan"]</h2><p>@T["Dokumen pengiriman yang terkait dengan Sales Order ini."]</p></div></div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>@T["Nomor"]</th><th>@T["Tanggal"]</th><th>@T["Status"]</th><th>@T["Cetak"]</th></tr></thead>
+                    <tbody>
+                    @foreach (var delivery in Model.Deliveries)
+                    {
+                        <tr><td><a asp-page="/SalesLogistics/Delivery" asp-route-id="@delivery.Id">@delivery.Number</a></td><td>@delivery.DeliveryDate.ToString("dd/MM/yyyy")</td><td>@delivery.Status</td><td><document-print kind="delivery-order" record-id="@delivery.Id" /></td></tr>
+                    }
+                    @if (Model.Deliveries.Count == 0) { <tr><td colspan="4"><div class="empty-state"><strong>@T["Belum ada Delivery Order terkait"]</strong></div></td></tr> }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="sales-invoice" class="content-card table-card relation-list-section"
+                 data-tab-panel="sales-invoice" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Sales Invoice"]</h2>
+                    <p>@T["Invoice yang dibuat dari Sales Order ini. Kode invoice dapat diklik untuk membuka overview."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.SalesInvoices.Count</span> @T["record"]</span>
+                    @if (canCreateInvoiceAction)
+                    {
+                        <a asp-page="/SalesInvoices/Create" asp-route-salesOrderId="@Model.Item.Id"
+                           class="btn btn-primary">@T["＋ Tambah Sales Invoice"]</a>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter sales invoice"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["Nomor"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Tanggal"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Due"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Amount dari SO"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">@T["Total Invoice"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="5">@T["Open Item"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="6">@T["Status"]</button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="7"><div class="empty-state"><strong>@T["Belum ada Sales Invoice"]</strong><span>@T["Tambah invoice dari tab ini."]</span></div></td>
+                    </tr>
+                    @foreach (var invoice in Model.SalesInvoices)
+                    {
+                        <tr data-list-row>
+                            <td>
+                                <a asp-page="/SalesInvoices/Overview" asp-route-id="@invoice.Id">
+                                    <code class="inline-code">@invoice.Number</code>
+                                </a>
+                            </td>
+                            <td>@invoice.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@invoice.DueDate.ToString("yyyy-MM-dd")</td>
+                            <td>@Model.Item.CurrencyCode @invoice.SourceOrderAmount.ToString("N2")</td>
+                            <td>@Model.Item.CurrencyCode @invoice.TotalAmount.ToString("N2")</td>
+                            <td>
+                                @if (invoice.OpenItemId.HasValue)
+                                {
+                                    <a asp-page="/Payments/Overview" asp-route-type="open-item" asp-route-id="@invoice.OpenItemId">
+                                        @invoice.OpenItemNumber
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td><span class="status-pill status-active">@invoice.Status</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "sales-order", recordId = Model.Item.Id })
+        <record-audit-panel resource="SALES_ORDER" entity-id="@Model.Item.Id" />
+    </div>
+}

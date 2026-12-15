@@ -1,0 +1,111 @@
+@page
+@model SOP.Pages.BusinessPartnerGroups.AssignPartnerModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = Model.Heading;
+    var fixedGroup = Model.Input.FixedGroupId.HasValue;
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner-group">@T["Business Partner Group"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Assignment"]</strong>
+        </span>
+        <h1>@Model.Heading</h1>
+        <p>@T["Assignment ini menentukan default komersial yang dipakai transaksi Sales/Purchase."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.ExpectedPartnerVersion" />
+    <input type="hidden" asp-for="Input.FixedGroupId" />
+    <input type="hidden" asp-for="Input.FixedGroupKind" />
+    <input type="hidden" asp-for="Input.ReturnType" />
+    <input type="hidden" asp-for="Input.ReturnId" />
+    @if (Model.FixedPartnerLabel is not null)
+    {
+        <input type="hidden" asp-for="Input.BusinessPartnerId" />
+    }
+
+    <div class="action-bar">
+        <div class="action-bar-left">
+            @if (Model.Input.ReturnType == "business-partner-group")
+            {
+                <a asp-page="/MasterData/Overview" asp-route-type="business-partner-group"
+                   asp-route-id="@Model.Input.ReturnId"
+                   class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <a asp-page="/MasterData/Overview" asp-route-type="business-partner"
+                   asp-route-id="@Model.Input.ReturnId"
+                   class="btn btn-outline">@T["Kembali"]</a>
+            }
+            <button type="submit" class="btn btn-primary">@T["Simpan Assignment"]</button>
+        </div>
+        <div class="action-bar-meta">@T["Business Partner Group · Assignment"]</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Partner dan Group"]</h2>
+                <p>@T["Pilih partner atau group yang akan dihubungkan."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group form-span-2">
+                <label asp-for="Input.BusinessPartnerId">@T["Business Partner"] <b>*</b></label>
+                @if (Model.FixedPartnerLabel is not null)
+                {
+                    <input value="@Model.FixedPartnerLabel" class="form-control" disabled />
+                }
+                else
+                {
+                    <select asp-for="Input.BusinessPartnerId" class="form-control" required>
+                        <option value="">@T["Pilih Business Partner"]</option>
+                        @foreach (var item in Model.Partners)
+                        {
+                            <option value="@item.Id">@item.Code · @item.Name</option>
+                        }
+                    </select>
+                }
+            </div>
+
+            @if (fixedGroup)
+            {
+                <div class="field-group form-span-2">
+                    <label>@T["Business Partner Group"]</label>
+                    <input value="@Model.FixedGroupLabel" class="form-control" disabled />
+                    <small>Group ini akan dipasang ke field @(Model.Input.FixedGroupKind == BusinessPartnerGroupKinds.Customer ? "Customer Group" : "Supplier Group").</small>
+                </div>
+            }
+            else
+            {
+                <div class="field-group">
+                    <label asp-for="Input.CustomerGroupId">@T["Customer Group"]</label>
+                    <select asp-for="Input.CustomerGroupId" class="form-control">
+                        <option value="">@T["Tidak di-assign"]</option>
+                        @foreach (var item in Model.CustomerGroups)
+                        {
+                            <option value="@item.Id">@item.Code · @item.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label asp-for="Input.SupplierGroupId">@T["Supplier Group"]</label>
+                    <select asp-for="Input.SupplierGroupId" class="form-control">
+                        <option value="">@T["Tidak di-assign"]</option>
+                        @foreach (var item in Model.SupplierGroups)
+                        {
+                            <option value="@item.Id">@item.Code · @item.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+    </section>
+</form>

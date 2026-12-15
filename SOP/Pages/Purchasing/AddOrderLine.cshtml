@@ -1,0 +1,17 @@
+@page
+@model SOP.Pages.Purchasing.AddOrderLineModel
+@{ ViewData["Title"] = T["Tambah Line"]; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="Overview" asp-route-id="@Model.PurchaseOrderId" asp-route-type="order" asp-fragment="relation-line">@Model.Number</a> &gt; @T["Tambah Line"]</span><h1>@T["Purchase Order"] - @T["Tambah Line"]</h1></div>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="PurchaseOrderId" /><input type="hidden" asp-for="Input.ExpectedVersion" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <section class="content-card form-section"><div class="form-grid">
+        <label>@T["Product"]<select asp-for="Input.ProductId" required data-sales-lookup="@Url.Page("/Lookups/PurchaseOrder", new { kind = "products" })"><option value="">@T["Select product"]</option>@if (Model.ProductLabel is not null) { <option value="@Model.Input.ProductId">@Model.ProductLabel</option> }</select><small>@T["Quantities use the product default unit of measure."]</small></label>
+        <label>@T["Quantity"]<input asp-for="Input.Quantity" type="number" min="0.0001" step="0.0001" required /></label>
+        <label>@T["Unit Price"]<input asp-for="Input.UnitPrice" type="number" min="0" step="0.0001" required /></label>
+        <label>@T["Discount"]<input asp-for="Input.DiscountAmount" type="number" min="0" step="0.01" /></label>
+        <label>@T["Tax"]<input asp-for="Input.TaxAmount" type="number" min="0" step="0.01" /></label>
+        <label class="form-grid-wide">@T["Note"]<textarea asp-for="Input.Note" maxlength="500"></textarea></label>
+    </div></section>
+    <div class="action-bar"><a asp-page="Overview" asp-route-id="@Model.PurchaseOrderId" asp-route-type="order" asp-fragment="relation-line" class="btn btn-outline">@T["Back"]</a><button type="submit" class="btn btn-primary">@T["Tambah Line"]</button></div>
+</form>

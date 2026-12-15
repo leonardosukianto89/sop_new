@@ -1,0 +1,51 @@
+@page "{id:guid}"
+@model SOP.Pages.Returns.OverviewModel
+@{ ViewData["Title"] = Model.Document.Number; }
+<div class="page-heading"><h1>@Model.Document.Number · @T[Model.Document.Direction == "Sales" ? "Retur Penjualan" : "Retur Pembelian"]</h1>
+    <transaction-organization entity="TradeReturn" entity-id="@Model.Id" /><p>@Model.Document.ReturnDate · @Model.Document.Status</p></div>
+<div class="action-bar"><a asp-page="Index" asp-route-direction="@Model.Document.Direction" class="btn btn-outline">@T["Back"]</a>
+@if (Model.CanPost) { <form method="post" asp-page-handler="Post"><input type="hidden" name="Id" value="@Model.Id" /><input type="hidden" name="Version" value="@Model.Document.Version" /><button class="btn btn-primary">@T["Post"]</button></form> }</div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+<div class="master-form" data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+    </nav>
+    <div data-tab-panel="overview">
+@if (Model.MissingLocations.Count > 0)
+{
+    <section class="content-card form-section">
+        <h2>@T["Product shelf required"]</h2>
+        <p>@T["Configure the return warehouse product shelf before posting. Stock, valuation and return credit are posted only after all prerequisites are valid."]</p>
+        @foreach (var location in Model.MissingLocations)
+        {
+            <p><strong>@location.Product</strong>
+            @if (Model.CanConfigureLocations)
+            {
+                <a asp-page="/MasterData/AssignWarehouseProduct" asp-route-parentType="warehouse" asp-route-parentId="@Model.Document.WarehouseId" asp-route-productId="@location.ProductId">@T["Configure product shelf"]</a>
+            }
+            else
+            {
+                <span>@T["Ask an administrator to configure the product shelf for this return warehouse."]</span>
+            }
+            </p>
+        }
+    </section>
+}
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Product"]</th><th>@T["Quantity"]</th><th>@T["Unit Price"]</th><th>@T["Tax"]</th><th>@T["Total"]</th></tr></thead><tbody>
+@foreach (var line in Model.Lines) { <tr><td>@line.Product</td><td>@line.Quantity</td><td>@line.Price.ToString("N2")</td><td>@line.Tax.ToString("N2")</td><td>@line.Total.ToString("N2")</td></tr> }
+</tbody></table></div><p>@T["Total"]: @Model.Document.TotalAmount.ToString("N2") · @T["Remaining Return Credit"]: @Model.Remaining.ToString("N2")</p><p>@Model.Document.Reason · @Model.Document.Note</p></section>
+@if (Model.CanOffset)
+{
+<form method="post" asp-page-handler="Offset"><input type="hidden" name="Id" value="@Model.Id" /><input type="hidden" name="Version" value="@Model.Document.Version" /><section class="content-card form-section"><h2>@T["Return Offset"]</h2><div class="form-grid">
+<label>@T["Source Return"]<input value="@Model.Document.Number" readonly /></label><label>@T["Target Invoice"]<select asp-for="TargetOpenItemId" asp-items="Model.Targets" required><option value="">—</option></select></label><label>@T["Date"]<input asp-for="OffsetDate" type="date" required /></label><label>@T["Offset Amount"]<input asp-for="Amount" type="number" min="0.0001" step="0.0001" max="@Model.Remaining" required /></label><label>@T["Note"]<textarea asp-for="Note" maxlength="500"></textarea></label>
+</div><button class="btn btn-primary">@T["Apply Return Offset"]</button></section></form>
+}
+<section class="content-card table-card"><h2>@T["Offset History"]</h2><table class="data-table"><thead><tr><th>@T["Number"]</th><th>@T["Date"]</th><th>@T["Amount"]</th><th>@T["Status"]</th><th></th></tr></thead><tbody>
+@foreach (var offset in Model.Offsets) { <tr><td>@offset.Number</td><td>@offset.OffsetDate</td><td>@offset.Amount.ToString("N2")</td><td>@offset.Status</td><td>
+@if (Model.CanCancelOffset && offset.Status == "Posted") { <form method="post" asp-page-handler="CancelOffset"><input type="hidden" name="Id" value="@Model.Id" /><input type="hidden" name="offsetId" value="@offset.Id" /><input type="hidden" name="offsetVersion" value="@offset.Version" /><input name="reason" placeholder="@T["Reason"]" required maxlength="500" /><button class="btn btn-outline">@T["Cancel"]</button></form> }
+</td></tr> }
+</tbody></table></section><record-audit-panel resource="@Model.Resource" entity-id="@Model.Id" tab-panel="false" />
+    </div>
+    @await Component.InvokeAsync("TransactionAttachments", new { kind = Model.Document.Direction == "Sales" ? "sales-return" : "purchase-return", recordId = Model.Id })
+</div>

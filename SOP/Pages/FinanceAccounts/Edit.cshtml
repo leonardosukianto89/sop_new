@@ -1,0 +1,323 @@
+@page "{id:guid}"
+@model SOP.Pages.FinanceAccounts.EditModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = $"Edit {Model.Draft.AccountNumber}";
+    var disabled = !Model.IsEditable;
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account">@T["Chart of Accounts"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="finance-account"
+               asp-route-id="@Model.AccountId">@Model.Draft.AccountNumber</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Edit Chart of Account"]</h1>
+            <span class="record-code">@Model.Code</span>
+            <span class="status-pill">@Model.AccountStatus</span>
+        </div>
+        <p>@T["Draft dan revision tersimpan otomatis melalui socket. Perubahan baru berlaku setelah approval."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form"
+     data-autosave="@(Model.IsEditable ? "true" : "false")"
+     data-resource="@PermissionResources.FinanceAccount"
+     data-entity-id="@Model.MutationEntityId"
+     data-version="@Model.MutationVersion">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="finance-account"
+               asp-route-id="@Model.AccountId"
+               class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.IsEditable)
+            {
+                <span class="autosave-status"
+                      data-save-status>@T["Menghubungkan"]</span>
+            }
+            @if (Model.CanStartRevision)
+            {
+                <form method="post" asp-page-handler="StartRevision"
+                      class="inline-form">
+                    <input type="hidden" name="AccountId" value="@Model.AccountId" />
+                    <input type="hidden" name="ActionVersion" value="@Model.ActionVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Buat Revision"]</button>
+                </form>
+            }
+            @if (Model.CanSubmit)
+            {
+                <form method="post" asp-page-handler="Submit"
+                      class="inline-form">
+                    <input type="hidden" name="AccountId" value="@Model.AccountId" />
+                    <input type="hidden" name="RequestId" value="@Model.RequestId" />
+                    <input type="hidden" name="ActionVersion"
+                           value="@Model.ActionVersion"
+                           data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Ajukan Approval"]</button>
+                </form>
+            }
+            @if (Model.CanRequestDelete)
+            {
+                <form method="post" asp-page-handler="RequestDelete"
+                      class="inline-form">
+                    <input type="hidden" name="AccountId" value="@Model.AccountId" />
+                    <input type="hidden" name="ActionVersion" value="@Model.ActionVersion" />
+                    <button type="submit" class="btn btn-outline"
+                            onclick="return confirm('Ajukan delete account unused ini?');">
+                        @T["Ajukan Delete"]
+                    </button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            @if (Model.RequestStatus is not null)
+            {
+                <span>Revision @Model.RevisionNo / @Model.RequestStatus</span>
+            }
+            @if (Model.IsEditable)
+            {
+                <span> / <span data-presence>@T["Hanya Anda"]</span> @T["/ Version"] <span data-version-label>@Model.MutationVersion</span>
+                </span>
+            }
+        </div>
+    </div>
+
+    @if (Model.RequestStatus == FinanceAccountApprovalStatuses.Pending)
+    {
+        <section class="content-card form-section">
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Keputusan Approval"]</h2>
+                    <p>@T["Creator boleh menyetujui request sendiri sesuai keputusan bisnis."]</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group form-span-2">
+                    <label for="decision-note">@T["Catatan Keputusan"]</label>
+                    <textarea id="decision-note" name="DecisionNote"
+                              form="approval-form"
+                              class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="action-bar">
+                <form id="approval-form" method="post" class="inline-form">
+                    <input type="hidden" name="AccountId" value="@Model.AccountId" />
+                    <input type="hidden" name="RequestId" value="@Model.RequestId" />
+                    <input type="hidden" name="ActionVersion" value="@Model.ActionVersion" />
+                    @if (Model.CanApprove)
+                    {
+                        <button type="submit" asp-page-handler="Approve"
+                                class="btn btn-primary">@T["Setujui"]</button>
+                    }
+                    @if (Model.CanReject)
+                    {
+                        <button type="submit" asp-page-handler="Reject"
+                                class="btn btn-outline">@T["Tolak"]</button>
+                    }
+                </form>
+            </div>
+        </section>
+    }
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T[Model.IsInitialDraft ? "Draft Account" : Model.RequestId.HasValue ? "Proposed Revision" : "Current Approved Data"]</h2>
+                <p>@T["Normal balance selalu derived dari Account Type."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Account Number"]</label>
+                <input value="@Model.Draft.AccountNumber"
+                       class="form-control" data-field="accountNumber"
+                       disabled="@disabled" />
+            </div>
+            <div class="field-group">
+                <label>@T["Kode Referensi"]</label>
+                <input value="@Model.Draft.ReferenceCode"
+                       class="form-control" data-field="referenceCode"
+                       disabled="@disabled" />
+            </div>
+            <div class="field-group form-span-2">
+                <label>@T["Nama Account"]</label>
+                <input value="@Model.Draft.Name"
+                       class="form-control" data-field="name"
+                       disabled="@disabled" />
+            </div>
+            <div class="field-group">
+                <label>@T["Parent Account"]</label>
+                <select class="form-control" data-field="parentAccountId"
+                        disabled="@disabled">
+                    <option value="">@T["Root account"]</option>
+                    @foreach (var option in Model.ParentAccounts)
+                    {
+                        <option value="@option.Id"
+                                selected="@(Model.Draft.ParentAccountId == option.Id)">
+                            @option.Label
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>@T["Account Type"]</label>
+                <select class="form-control" data-field="accountTypeId"
+                        data-account-type
+                        disabled="@disabled">
+                    @foreach (var option in Model.AccountTypes)
+                    {
+                        <option value="@option.Id"
+                                data-normal-balance="@option.NormalBalance"
+                                selected="@(Model.Draft.AccountTypeId == option.Id)">
+                            @option.SystemType / @option.Name
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>@T["Account Subtype"]</label>
+                <select class="form-control" data-field="accountSubtypeId"
+                        data-account-subtype
+                        disabled="@disabled">
+                    @foreach (var option in Model.AccountSubtypes)
+                    {
+                        <option value="@option.Id"
+                                data-account-type-id="@option.AccountTypeId"
+                                selected="@(Model.Draft.AccountSubtypeId == option.Id)">
+                            @option.Name / @option.SystemBehaviorKey
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>@T["Normal Balance"]</label>
+                <input value="@Model.NormalBalance"
+                       data-normal-balance
+                       class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label>@T["Fixed Currency"]</label>
+                <select class="form-control" data-field="currencyId"
+                        disabled="@disabled">
+                    <option value="">@T["Base / Multi-currency"]</option>
+                    @foreach (var option in Model.Currencies)
+                    {
+                        <option value="@option.Id"
+                                selected="@(Model.Draft.CurrencyId == option.Id)">
+                            @option.Label
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label>@T["System Account Key"]</label>
+                <input value="@Model.Draft.SystemAccountKey"
+                       class="form-control" data-field="systemAccountKey"
+                       disabled="@disabled" />
+            </div>
+            @if (Model.RequestId.HasValue)
+            {
+                <div class="field-group">
+                    <label>@T["Target Status"]</label>
+                    <select class="form-control" data-field="status"
+                            disabled="@disabled">
+                        <option value="@FinanceAccountStatuses.Active"
+                                selected="@(Model.Draft.Status == FinanceAccountStatuses.Active)">@T["Active"]</option>
+                        <option value="@FinanceAccountStatuses.Inactive"
+                                selected="@(Model.Draft.Status == FinanceAccountStatuses.Inactive)">@T["Inactive"]</option>
+                    </select>
+                </div>
+            }
+            <div class="field-group form-span-2 choice-row">
+                <label><input type="checkbox"
+                              checked="@Model.Draft.IsPostable"
+                              data-field="isPostable"
+                              disabled="@disabled" /> @T["Posting account"]</label>
+                <label><input type="checkbox"
+                              checked="@Model.Draft.IsControlAccount"
+                              data-field="isControlAccount"
+                              data-control-account
+                              disabled="@disabled" /> @T["Control account"]</label>
+                <label><input type="checkbox"
+                              checked="@Model.Draft.AllowManualJournal"
+                              data-field="allowManualJournal"
+                              data-manual-journal
+                              disabled="@disabled" /> @T["Izinkan manual journal"]</label>
+                <label><input type="checkbox"
+                              checked="@Model.Draft.RequiresReconciliation"
+                              data-field="requiresReconciliation"
+                              disabled="@disabled" /> @T["Wajib reconciliation"]</label>
+            </div>
+            <div class="field-group form-span-2">
+                <label>@T["Catatan internal"]</label>
+                <textarea class="form-control" rows="3"
+                          data-field="internalNote"
+                          disabled="@disabled">@Model.Draft.InternalNote</textarea>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const type = document.querySelector("[data-account-type]");
+            const subtype = document.querySelector("[data-account-subtype]");
+            const balance = document.querySelector("input[data-normal-balance]");
+            const syncSubtype = (notify) => {
+                if (!type || !subtype) return;
+                const typeId = type.value.toLowerCase();
+                const options = [...subtype.options];
+                options.forEach(option => {
+                    option.disabled =
+                        option.dataset.accountTypeId?.toLowerCase() !== typeId;
+                });
+                if (subtype.selectedOptions[0]?.disabled) {
+                    subtype.value =
+                        options.find(option => !option.disabled)?.value || "";
+                    if (notify) {
+                        subtype.dispatchEvent(
+                            new Event("change", { bubbles: true }));
+                    }
+                }
+                if (balance) {
+                    balance.value =
+                        type.selectedOptions[0]?.dataset.normalBalance || "";
+                }
+            };
+            type?.addEventListener("change", () => syncSubtype(true));
+            type?.addEventListener("realtime:updated", () => syncSubtype(false));
+            syncSubtype(false);
+
+            const control = document.querySelector("[data-control-account]");
+            const manual = document.querySelector("[data-manual-journal]");
+            const syncControl = (notify) => {
+                if (!control || !manual) return;
+                if (control.checked && manual.checked) {
+                    manual.checked = false;
+                    if (notify) {
+                        manual.dispatchEvent(
+                            new Event("change", { bubbles: true }));
+                    }
+                }
+            };
+            control?.addEventListener("change", () => syncControl(true));
+            control?.addEventListener("realtime:updated", () => syncControl(false));
+            syncControl(false);
+        })();
+    </script>
+}

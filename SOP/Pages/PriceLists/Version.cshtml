@@ -1,0 +1,375 @@
+@page "{id:guid}"
+@model SOP.Pages.PriceLists.VersionModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = $"{Model.PriceListCode} · V{Model.VersionNo}";
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.PriceListId">@Model.PriceListCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>V@(Model.VersionNo)</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.PriceListName · V@(Model.VersionNo)</h1>
+            <span class="status-pill @(Model.Status == PriceListVersionStatuses.Published
+                ? "status-active"
+                : Model.Status == PriceListVersionStatuses.Draft
+                    ? "status-warning"
+                    : "status-inactive")">@T[Model.Status]</span>
+        </div>
+        <p>@T["Currency dan tax mode mengikuti snapshot header Price List."]</p>
+    </div>
+    <div class="heading-actions">
+        @if (Model.Status == PriceListVersionStatuses.Published && Model.CanEdit)
+        {
+            <a asp-page="/PriceLists/CreateVersion" asp-route-kind="@Model.Kind"
+               asp-route-priceListId="@Model.PriceListId"
+               asp-route-sourceVersionId="@Model.Id"
+               class="btn btn-primary">@T["Buat Koreksi"]</a>
+        }
+        <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+           asp-route-id="@Model.PriceListId"
+           class="btn btn-outline">@T["Kembali"]</a>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="overview-shell" data-tab-root>
+    <div class="overview-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="items">@T["Item"]</button>
+        <button type="button" data-tab-target="imports">@T["Import"]</button>
+        <record-audit-tab resource="@Model.Resource" entity-id="@Model.Id" />
+    </div>
+
+    @if (Model.IsDraft && Model.CanEdit)
+    {
+        <section class="content-card overview-panel" data-tab-panel="overview"
+                 data-autosave data-resource="@Model.Resource"
+                 data-entity-id="@Model.Id" data-version="@Model.Version">
+            <div class="action-bar">
+                <div class="action-bar-left">
+                    <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+                    @if (Model.CanPublish)
+                    {
+                        <form method="post" asp-page-handler="Publish"
+                              class="inline-form"
+                              data-confirm="@T["Publish version ini? Published item akan immutable."]">
+                            <input type="hidden" name="kind" value="@Model.Kind" />
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="expectedVersion"
+                                   value="@Model.Version" data-current-version />
+                            <label class="inline-choice">
+                                <input type="checkbox" name="confirmZeroPrices"
+                                       value="true" />
+                                @T["Konfirmasi harga nol"]
+                            </label>
+                            <button type="submit" class="btn btn-primary">@T["Publish"]</button>
+                        </form>
+                    }
+                </div>
+                <div class="action-bar-meta">
+                    @T["Version"] <span data-version-label>@Model.Version</span>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group">
+                    <label>@T["Valid From"]</label>
+                    <input type="date" value="@Model.ValidFrom.ToString("yyyy-MM-dd")"
+                           class="form-control" data-field="version.validFrom" />
+                </div>
+                <div class="field-group">
+                    <label>@T["Valid To"]</label>
+                    <input type="date" value="@Model.ValidTo.ToString("yyyy-MM-dd")"
+                           class="form-control" data-field="version.validTo" />
+                </div>
+                <div class="field-group">
+                    <label>@T["Currency"]</label>
+                    <a asp-page="/MasterData/Overview" asp-route-type="currency"
+                       asp-route-id="@Model.CurrencyId"
+                       class="overview-relation-link">@Model.CurrencyLabel</a>
+                </div>
+                <div class="field-group">
+                    <label>@T["Tax Mode"]</label>
+                    <span>@T[Model.TaxInclusive ? "Tax Inclusive" : "Tax Exclusive"]</span>
+                </div>
+                <div class="field-group">
+                    <label>@T["Source Koreksi"]</label>
+                    @if (Model.SupersedesVersionId.HasValue)
+                    {
+                        <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind"
+                           asp-route-id="@Model.SupersedesVersionId"
+                           class="overview-relation-link">V@(Model.SupersedesVersionNo)</a>
+                    }
+                    else
+                    {
+                        <span>-</span>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+    else
+    {
+        <section class="content-card overview-panel" data-tab-panel="overview">
+            <dl class="overview-grid">
+                <div class="overview-field"><dt>@T["Valid From"]</dt><dd>@Model.ValidFrom.ToString("dd/MM/yyyy")</dd></div>
+                <div class="overview-field"><dt>@T["Valid To"]</dt><dd>@(Model.ValidTo == DateOnly.MaxValue ? "Tanpa batas" : Model.ValidTo.ToString("dd/MM/yyyy"))</dd></div>
+                <div class="overview-field"><dt>@T["Currency"]</dt><dd><a asp-page="/MasterData/Overview" asp-route-type="currency" asp-route-id="@Model.CurrencyId" class="overview-relation-link">@Model.CurrencyLabel</a></dd></div>
+                <div class="overview-field"><dt>@T["Tax Mode"]</dt><dd>@T[Model.TaxInclusive ? "Tax Inclusive" : "Tax Exclusive"]</dd></div>
+                <div class="overview-field"><dt>@T["Source Koreksi"]</dt><dd>
+                    @if (Model.SupersedesVersionId.HasValue)
+                    {
+                        <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind" asp-route-id="@Model.SupersedesVersionId" class="overview-relation-link">V@(Model.SupersedesVersionNo)</a>
+                    }
+                    else { <span>-</span> }
+                </dd></div>
+                <div class="overview-field"><dt>@T["Published At"]</dt><dd>@(Model.PublishedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") ?? "-")</dd></div>
+                <div class="overview-field"><dt>@T["Published By"]</dt><dd>@(Model.PublishedBy ?? "-")</dd></div>
+                <div class="overview-field"><dt>@T["Concurrency Version"]</dt><dd>@Model.Version</dd></div>
+            </dl>
+        </section>
+    }
+
+    <section class="content-card table-card" data-tab-panel="items" hidden>
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["{0} items", T[Model.Title]]</h2>
+                <p>@T["Tier terbesar yang tidak melebihi quantity dokumen akan dipilih."]</p>
+            </div>
+            @if (Model.IsDraft && Model.CanEdit)
+            {
+                <div class="heading-actions">
+                    <a asp-page="/PriceLists/CreateItem" asp-route-kind="@Model.Kind"
+                       asp-route-versionId="@Model.Id"
+                       class="btn btn-primary">@T["＋ Tambah Item"]</a>
+                    <a asp-page="/PriceLists/Import" asp-route-kind="@Model.Kind"
+                       asp-route-versionId="@Model.Id"
+                       class="btn btn-outline">@T["Import CSV/XLSX"]</a>
+                </div>
+            }
+        </div>
+        <form method="get" class="table-filter-bar">
+            <input type="hidden" name="kind" value="@Model.Kind" />
+            <input type="hidden" name="sort" value="@Model.Sort" />
+            <input type="hidden" name="direction" value="@Model.Direction" />
+            <div class="search-input">
+                <span>⌕</span>
+                <input asp-for="Search"
+                       placeholder="@T["Filter product, supplier, atau UOM"]" />
+            </div>
+            <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <a asp-route-id="@Model.Id" asp-route-kind="@Model.Kind"
+                   class="btn btn-ghost">@T["Reset"]</a>
+            }
+        </form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table price-item-table">
+                <thead>
+                    <tr>
+                        @if (Model.Kind == PriceListKinds.Purchase)
+                        {
+                            <th><a class="sort-link" asp-route-id="@Model.Id"
+                                   asp-route-kind="@Model.Kind"
+                                   asp-route-search="@Model.Search" asp-route-sort="supplier"
+                                   asp-route-direction="@Model.NextDirection("supplier")">
+                                @T["Supplier"] <span>@Model.SortIndicator("supplier")</span></a></th>
+                        }
+                        <th><a class="sort-link" asp-route-id="@Model.Id"
+                               asp-route-kind="@Model.Kind"
+                               asp-route-search="@Model.Search" asp-route-sort="product"
+                               asp-route-direction="@Model.NextDirection("product")">
+                            @T["Product"] <span>@Model.SortIndicator("product")</span></a></th>
+                        <th><a class="sort-link" asp-route-id="@Model.Id"
+                               asp-route-kind="@Model.Kind"
+                               asp-route-search="@Model.Search" asp-route-sort="uom"
+                               asp-route-direction="@Model.NextDirection("uom")">
+                            @T["Uom"] <span>@Model.SortIndicator("uom")</span></a></th>
+                        <th>@T["Minimum Quantity"]</th>
+                        <th>@T["Unit Price"]</th>
+                        <th>@T["Catatan"]</th>
+                        @if (Model.IsDraft && Model.CanEdit) { <th>@T["Sinkronisasi"]</th> }
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr><td colspan="@(Model.Kind == PriceListKinds.Purchase ? 8 : 7)">
+                        <div class="empty-state">
+                            <strong>@T["Item tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau tambahkan item Draft."]</span>
+                        </div>
+                    </td></tr>
+                }
+                @foreach (var item in Model.Items)
+                {
+                    var editableItem = Model.IsDraft && Model.CanEdit;
+                    <tr data-autosave="@(editableItem ? "true" : "false")"
+                        data-resource="@(editableItem ? Model.Resource : null)"
+                        data-entity-id="@(editableItem ? item.Id : null)"
+                        data-version="@(editableItem ? item.Version : null)">
+                        @if (Model.Kind == PriceListKinds.Purchase)
+                        {
+                            <td>
+                                <a asp-page="/MasterData/Overview"
+                                   asp-route-type="business-partner"
+                                   asp-route-id="@item.SupplierId"
+                                   class="overview-relation-link">
+                                    @item.SupplierCode · @item.SupplierName
+                                </a>
+                            </td>
+                        }
+                        <td>
+                            <a asp-page="/MasterData/Overview"
+                               asp-route-type="product"
+                               asp-route-id="@item.ProductId"
+                               class="overview-relation-link">
+                                @item.ProductCode · @item.ProductName
+                            </a>
+                        </td>
+                        <td>@item.UomCode · @item.UomName</td>
+                        @if (Model.IsDraft && Model.CanEdit)
+                        {
+                            <td><input type="number" min="0" step="0.000001"
+                                       value="@item.MinimumQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       class="form-control table-input"
+                                       data-field="item.minimumQuantity" /></td>
+                            <td><input type="number" min="0.000001" step="0.000001"
+                                       value="@item.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                       class="form-control table-input"
+                                       data-field="item.unitPrice" />
+                                @if (item.UnitPrice == 0)
+                                {
+                                    <small class="warning-text">@T["Harga nol dikonfirmasi"]</small>
+                                }
+                            </td>
+                            <td><input value="@item.InternalNote"
+                                       class="form-control table-input"
+                                       data-field="item.internalNote" /></td>
+                            <td>
+                                <span class="autosave-status compact"
+                                      data-save-status>@T["Menghubungkan"]</span>
+                                <small>v<span data-version-label>@item.Version</span></small>
+                            </td>
+                            <td class="action-cell">
+                                @if (item.UnitPrice != 0)
+                                {
+                                    <form method="post" asp-page-handler="SetZero"
+                                          class="inline-form"
+                                          data-confirm="@T["Set harga item ini menjadi nol?"]">
+                                        <input type="hidden" name="kind" value="@Model.Kind" />
+                                        <input type="hidden" name="id" value="@Model.Id" />
+                                        <input type="hidden" name="itemId" value="@item.Id" />
+                                        <input type="hidden" name="itemVersion"
+                                               value="@item.Version" data-current-version />
+                                        <input type="hidden" name="confirmZero" value="true" />
+                                        <button type="submit" class="link-button">@T["Set nol"]</button>
+                                    </form>
+                                }
+                                <form method="post" asp-page-handler="DeleteItem"
+                                      class="inline-form"
+                                      data-confirm="@T["Hapus item Draft ini?"]">
+                                    <input type="hidden" name="kind" value="@Model.Kind" />
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <input type="hidden" name="itemId" value="@item.Id" />
+                                    <input type="hidden" name="itemVersion"
+                                           value="@item.Version" data-current-version />
+                                    <button type="submit" class="link-button danger bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                </form>
+                            </td>
+                        }
+                        else
+                        {
+                            <td>@item.MinimumQuantity.ToString("0.######")</td>
+                            <td><strong>@item.UnitPrice.ToString("0.######")</strong></td>
+                            <td>@(item.InternalNote ?? "-")</td>
+                            <td></td>
+                        }
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar">
+            <span>@Model.FirstItemNumber–@Model.LastItemNumber dari
+                @Model.TotalCount · @Model.PageSize per halaman</span>
+            <div>
+                @if (Model.CurrentPage > 1)
+                {
+                    <a asp-route-id="@Model.Id" asp-route-kind="@Model.Kind"
+                       asp-route-search="@Model.Search"
+                       asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                       asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+                }
+                else { <span class="disabled">@T["Sebelumnya"]</span> }
+                @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+                {
+                    <a asp-route-id="@Model.Id" asp-route-kind="@Model.Kind"
+                       asp-route-search="@Model.Search"
+                       asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                       asp-route-currentPage="@pageNumber"
+                       class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+                }
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a asp-route-id="@Model.Id" asp-route-kind="@Model.Kind"
+                       asp-route-search="@Model.Search"
+                       asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                       asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+                }
+                else { <span class="disabled">@T["Berikutnya"]</span> }
+            </div>
+        </nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="imports" hidden>
+        <div class="table-card-heading">
+            <div><h2>@T["Riwayat Import"]</h2><p>@T["Hash file, preview, warning, error, dan commit tersimpan sebagai audit."]</p></div>
+            @if (Model.IsDraft && Model.CanEdit)
+            {
+                <a asp-page="/PriceLists/Import" asp-route-kind="@Model.Kind"
+                   asp-route-versionId="@Model.Id"
+                   class="btn btn-primary">@T["Import CSV/XLSX"]</a>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["Waktu"]</th><th>@T["File / Hash"]</th><th>@T["Row"]</th><th>@T["Error"]</th><th>@T["Warning"]</th><th>@T["Status"]</th><th>@T["Committed"]</th></tr></thead>
+                <tbody>
+                @if (Model.Imports.Count == 0)
+                {
+                    <tr><td colspan="7">@T["Belum ada import pada version ini."]</td></tr>
+                }
+                @foreach (var import in Model.Imports)
+                {
+                    <tr>
+                        <td>@import.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@import.FileName<br /><code class="inline-code">@import.ContentHash[..12]…</code></td>
+                        <td>@import.RowCount</td>
+                        <td>@import.ErrorCount</td>
+                        <td>@import.WarningCount</td>
+                        <td>@import.Status</td>
+                        <td>@(import.CommittedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <record-audit-panel resource="@Model.Resource" entity-id="@Model.Id" />
+</div>

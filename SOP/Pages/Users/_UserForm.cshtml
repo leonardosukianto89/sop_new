@@ -1,0 +1,132 @@
+@model SOP.Pages.Users.UserFormViewModel
+@using SOPMODEL.Entities
+
+<input type="hidden" asp-for="Input.Id" />
+<input type="hidden" asp-for="Input.IsBuiltinAdmin" />
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+<section class="form-section content-card">
+    <div class="section-heading">
+        <div><h2>@T["Profil user"]</h2><p>@T["Identitas internal yang digunakan pada transaksi dan audit trail."]</p></div>
+        @if (Model.Input.IsBuiltinAdmin) { <span class="status-pill status-system">@T["Protected account"]</span> }
+    </div>
+    <div class="form-grid">
+        <div class="field-group form-span-2">
+            <label asp-for="Input.FullName">@T["Nama lengkap"] <b>*</b></label>
+            <input asp-for="Input.FullName" class="form-control" data-field="fullName" placeholder="@T["Nama lengkap user"]" />
+            <span asp-validation-for="Input.FullName" class="field-error"></span>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.Username">@T["Username"] <b>*</b></label>
+            <input asp-for="Input.Username" class="form-control" autocomplete="off" data-field="username" placeholder="@T["contoh: nama.user"]" />
+            <span asp-validation-for="Input.Username" class="field-error"></span>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.Email">@T["Email"] <b>*</b></label>
+            <input asp-for="Input.Email" class="form-control" autocomplete="off" data-field="email" placeholder="nama@perusahaan.co.id" />
+            <span asp-validation-for="Input.Email" class="field-error"></span>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.Phone">@T["Telepon"]</label>
+            <input asp-for="Input.Phone" class="form-control" data-field="phone" placeholder="+62 ..." />
+        </div>
+        @if (!Model.IsCreate)
+        {
+            <div class="field-group">
+                <label asp-for="Input.Status">@T["Status akun"]</label>
+                <select asp-for="Input.Status" class="form-control" disabled="@Model.Input.IsBuiltinAdmin" data-field="status">
+                    @foreach (var status in UserStatuses.All) { <option value="@status">@status</option> }
+                </select>
+                @if (Model.Input.IsBuiltinAdmin) { <input type="hidden" asp-for="Input.Status" /> }
+            </div>
+        }
+        <div class="field-group">
+            <label asp-for="Input.PreferredLanguage">@T["Bahasa"]</label>
+            <select asp-for="Input.PreferredLanguage" class="form-control" data-field="preferredLanguage"><option value="">@T["Ikuti company"]</option><option value="id-ID">@T["Bahasa Indonesia"]</option><option value="en-US">@T["English"]</option></select>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.PreferredTimezone">@T["Zona waktu"]</label>
+            <select asp-for="Input.PreferredTimezone" class="form-control" data-field="preferredTimezone"><option value="">@T["Ikuti company"]</option><option value="Asia/Jakarta">Asia/Jakarta (WIB)</option><option value="Asia/Makassar">Asia/Makassar (WITA)</option><option value="Asia/Jayapura">Asia/Jayapura (WIT)</option></select>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.DefaultCompanyId">@T["Default Company"]</label>
+            <select asp-for="Input.DefaultCompanyId" class="form-control" data-field="defaultCompanyId">
+                <option value="">@T["Tidak ditentukan"]</option>
+                @foreach (var company in Model.Companies) { <option value="@company.Id">@company.Code · @company.Name</option> }
+            </select>
+            <small>@T["Default Company dan Default Branch dipakai saat membuat transaksi baru."]</small>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.DefaultBranchId">@T["Default Branch"]</label>
+            <select asp-for="Input.DefaultBranchId" class="form-control" data-field="defaultBranchId">
+                <option value="">@T["Tidak ditentukan"]</option>
+                @foreach (var branch in Model.Branches) { <option value="@branch.Id">@branch.Code · @branch.Name</option> }
+            </select>
+        </div>
+        <div class="field-group">
+            <label asp-for="Input.DefaultWarehouseId">@T["Default Warehouse"]</label>
+            <select asp-for="Input.DefaultWarehouseId" class="form-control" data-field="defaultWarehouseId">
+                <option value="">@T["Tidak ditentukan"]</option>
+                @foreach (var warehouse in Model.Warehouses) { <option value="@warehouse.Id">@warehouse.Code · @warehouse.Name</option> }
+            </select>
+            <small>@T["Harus berada dalam default branch jika keduanya dipilih."]</small>
+        </div>
+        <div class="field-group form-span-2">
+            <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+            <textarea asp-for="Input.InternalNote" class="form-control" rows="2" data-field="internalNote" placeholder="@T["Catatan administratif (opsional)"]"></textarea>
+        </div>
+        @if (!Model.IsCreate)
+        {
+            <div class="field-group form-span-2 checkbox-field">
+                <label class="switch-row">
+                    <input asp-for="Input.MustChangePassword" data-field="mustChangePassword" />
+                    <span class="switch"></span>
+                    <span><strong>@T["Wajib ganti password"]</strong><small>@T["User diminta memperbarui credential pada alur login berikutnya."]</small></span>
+                </label>
+            </div>
+        }
+    </div>
+</section>
+
+@if (Model.IsCreate)
+{
+    <section class="form-section content-card">
+        <div class="section-heading"><div><h2>@T["Aktivasi akun"]</h2><p>@T["Pilih undangan aman atau tetapkan password awal."]</p></div><span class="section-number">02</span></div>
+        <div class="setup-options">
+            <label class="setup-option">
+                <input type="radio" asp-for="Input.SetupMethod" value="Invite" />
+                <span class="radio-card"><b>✉</b><strong>@T["Kirim undangan"]</strong><small>@T["User membuat password melalui tautan sekali pakai."]</small></span>
+            </label>
+            <label class="setup-option">
+                <input type="radio" asp-for="Input.SetupMethod" value="Password" />
+                <span class="radio-card"><b>●</b><strong>@T["Password awal"]</strong><small>@T["Administrator menetapkan password untuk user."]</small></span>
+            </label>
+        </div>
+        <div class="field-group initial-password-field" data-password-method>
+            <label asp-for="Input.InitialPassword">@T["Password awal"]</label>
+            <div class="password-field"><input asp-for="Input.InitialPassword" class="form-control" autocomplete="new-password" placeholder="@T["Minimal 10 karakter"]" /><button type="button" class="password-toggle" data-password-toggle>@T["Lihat"]</button></div>
+            <span asp-validation-for="Input.InitialPassword" class="field-error"></span>
+        </div>
+    </section>
+}
+
+<section class="form-section content-card">
+    <div class="section-heading"><div><h2>@T["Role & scope"]</h2><p>@T["Satu user dapat memiliki beberapa role; satu role wajib menjadi primary."]</p></div><span class="section-hint">@T["Allow wins"]</span></div>
+    <div class="role-choice-grid">
+        @foreach (var role in Model.Roles)
+        {
+            <label class="role-choice">
+                <input type="checkbox" name="Input.SelectedRoleIds" value="@role.Id" checked="@Model.Input.SelectedRoleIds.Contains(role.Id)" data-field="@($"role.{role.Id}")" />
+                <span><strong>@role.Name</strong><small>@role.Code · @(role.IsSystem ? "System" : "Custom")</small></span>
+            </label>
+        }
+    </div>
+    <div class="field-group primary-role-field">
+        <label asp-for="Input.PrimaryRoleId">@T["Primary role"]</label>
+        <select asp-for="Input.PrimaryRoleId" class="form-control" data-field="primaryRoleId">
+            <option value="">@T["Pilih primary role"]</option>
+            @foreach (var role in Model.Roles) { <option value="@role.Id">@role.Name (@role.Code)</option> }
+        </select>
+        <small>@T["Field access dan layout mengikuti primary role."]</small>
+    </div>
+</section>

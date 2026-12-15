@@ -1,0 +1,69 @@
+@page
+@model SOP.Pages.PriceLists.CreateVersionModel
+@{
+    ViewData["Title"] = T["Add version {0}", Model.PriceListCode];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.PriceListId">@Model.PriceListCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Tambah Version"]</strong>
+        </span>
+        <h1>@T["Tambah Draft Version"]</h1>
+        <p>@Model.PriceListName · Published version dapat dipilih sebagai source koreksi.</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Kind" />
+    <input type="hidden" asp-for="PriceListId" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.PriceListId"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <button type="submit" class="btn btn-primary">@T["Tambah Draft Version"]</button>
+    </div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.ValidFrom">@T["Valid From"] <b>*</b></label>
+                <input asp-for="Input.ValidFrom" type="date"
+                       class="form-control" />
+                <span asp-validation-for="Input.ValidFrom"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ValidTo">@T["Valid To"] <b>*</b></label>
+                <input asp-for="Input.ValidTo" type="date"
+                       class="form-control" />
+                <span asp-validation-for="Input.ValidTo"></span>
+                <small>@T["Default 31/12/9999 berarti tanpa batas."]</small>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.SourceVersionId">
+                    @T["Source Version (opsional)"]
+                </label>
+                <select asp-for="Input.SourceVersionId"
+                        asp-items="Model.SourceVersions"
+                        class="form-control">
+                    <option value="">@T["Draft kosong · bukan koreksi"]</option>
+                </select>
+                <small>
+                    @T["Memilih source akan menyalin seluruh item dan menandai lineage koreksi. Source Published menjadi Superseded saat Draft baru berhasil dipublish."]
+                </small>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

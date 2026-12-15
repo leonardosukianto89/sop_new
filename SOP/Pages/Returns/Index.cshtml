@@ -1,0 +1,9 @@
+@page
+@model SOP.Pages.Returns.IndexModel
+@{ ViewData["Title"] = Model.Direction == "Sales" ? T["Retur Penjualan"] : T["Retur Pembelian"]; }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><p>@T["Nota retur dapat digunakan untuk memotong tagihan pihak yang sama."]</p></div>
+<div class="action-bar"><a asp-route-direction="Sales" class="btn btn-outline">@T["Retur Penjualan"]</a><a asp-route-direction="Purchase" class="btn btn-outline">@T["Retur Pembelian"]</a>
+@if (Model.CanCreate) { <a asp-page="Create" asp-route-direction="@Model.Direction" class="btn btn-primary">@T["Tambah Retur"]</a> <a asp-page="/Standalone/Create" asp-route-kind="@(Model.Direction == "Sales" ? "customer-return" : "supplier-return")" class="btn btn-outline">Buat Langsung</a> }</div>
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Number"]</th><th>@T["Date"]</th><th>@T["Status"]</th><th>@T["Total"]</th><th>@T["Reason"]</th></tr></thead><tbody>
+@foreach (var item in Model.Items) { <tr><td><a asp-page="Overview" asp-route-id="@item.Id">@item.Number</a></td><td>@item.ReturnDate</td><td>@T[item.Status]</td><td>@item.TotalAmount.ToString("N2")</td><td>@item.Reason</td></tr> }
+</tbody></table></div></section>

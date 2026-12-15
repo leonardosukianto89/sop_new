@@ -1,0 +1,23 @@
+@model ValueTuple<int, bool, bool>
+@{
+    var (pageNumber, next, corrections) = Model;
+    var route = ViewContext.HttpContext.Request.Query.ToDictionary(x => x.Key, x => x.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+    var key = corrections ? "RequestPage" : "PageNumber";
+    var previousRoute = new Dictionary<string, string>(route, StringComparer.OrdinalIgnoreCase) { [key] = (pageNumber - 1).ToString() };
+    var nextRoute = new Dictionary<string, string>(route, StringComparer.OrdinalIgnoreCase) { [key] = (pageNumber + 1).ToString() };
+    var fragment = corrections ? "perbaikan" : null;
+}
+@if (pageNumber > 1 || next)
+{
+    <nav class="presence-pagination" aria-label="@(corrections ? "Halaman perbaikan" : "Halaman absensi")">
+        @if (pageNumber > 1)
+        {
+            <a asp-page="/Presence/Index" asp-all-route-data="previousRoute" asp-fragment="@fragment" class="btn btn-outline">Sebelumnya</a>
+        }
+        <span>Halaman @pageNumber</span>
+        @if (next)
+        {
+            <a asp-page="/Presence/Index" asp-all-route-data="nextRoute" asp-fragment="@fragment" class="btn btn-outline">Berikutnya</a>
+        }
+    </nav>
+}

@@ -1,0 +1,139 @@
+@page
+@model SOP.Pages.PriceLists.CreateItemModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = T["Add item {0} V{1}", Model.PriceListCode, Model.VersionNo];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.PriceListId">@Model.PriceListCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.VersionId">V@(Model.VersionNo)</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Tambah Item"]</strong>
+        </span>
+        <h1>@T["Tambah Item Draft"]</h1>
+        <p>@T["Quantity dan harga mendukung maksimal enam angka desimal."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Kind" />
+    <input type="hidden" asp-for="VersionId" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.VersionId"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <button type="submit" class="btn btn-primary">@T["Tambah Item"]</button>
+    </div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            @if (Model.Kind == PriceListKinds.Purchase)
+            {
+                <div class="field-group form-span-2">
+                    <label asp-for="Input.ProductSupplierId">
+                        @T["Supplier–Product"] <b>*</b>
+                    </label>
+                    <select asp-for="Input.ProductSupplierId"
+                            class="form-control" data-supplier-product>
+                        <option value="">@T["Pilih Supplier–Product"]</option>
+                        @foreach (var option in Model.SupplierProducts)
+                        {
+                            <option value="@option.ProductSupplierId"
+                                    data-product-id="@option.ProductId">
+                                @option.SupplierCode · @option.SupplierName →
+                                @option.ProductCode · @option.ProductName
+                                @if (!string.IsNullOrWhiteSpace(option.SupplierProductCode))
+                                {
+                                    <text> · @option.SupplierProductCode</text>
+                                }
+                            </option>
+                        }
+                    </select>
+                    <span asp-validation-for="Input.ProductSupplierId"></span>
+                </div>
+            }
+            <div class="field-group form-span-2">
+                <label asp-for="Input.ProductUomId">
+                    @(Model.Kind == PriceListKinds.Sales
+                        ? "Product / Sales UOM"
+                        : "Purchase Product UOM") <b>*</b>
+                </label>
+                <select asp-for="Input.ProductUomId"
+                        class="form-control" data-product-uom>
+                    <option value="">@T["Pilih Product UOM"]</option>
+                    @foreach (var option in Model.ProductUoms)
+                    {
+                        <option value="@option.ProductUomId"
+                                data-product-id="@option.ProductId">
+                            @option.ProductCode · @option.ProductName /
+                            @option.UomCode · @option.UomName
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="Input.ProductUomId"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.MinimumQuantity">@T["Minimum Quantity"]</label>
+                <input asp-for="Input.MinimumQuantity" type="number" min="0"
+                       step="0.000001" class="form-control" />
+                <span asp-validation-for="Input.MinimumQuantity"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.UnitPrice">@T["Unit Price"] <b>*</b></label>
+                <input asp-for="Input.UnitPrice" type="number" min="0"
+                       step="0.000001" class="form-control" />
+                <span asp-validation-for="Input.UnitPrice"></span>
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label>
+                    <input asp-for="Input.ConfirmZeroPrice" />
+                    @T["Saya mengonfirmasi Unit Price nol dan memahami warning akan dicatat pada audit/publish"]
+                </label>
+                <span asp-validation-for="Input.ConfirmZeroPrice"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control"
+                          rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    @if (Model.Kind == PriceListKinds.Purchase)
+    {
+        <script>
+            (() => {
+                const supplier = document.querySelector("[data-supplier-product]");
+                const uom = document.querySelector("[data-product-uom]");
+                const filter = () => {
+                    const productId =
+                        supplier.selectedOptions[0]?.dataset.productId ?? "";
+                    [...uom.options].forEach((option, index) => {
+                        if (index === 0) return;
+                        const visible = !productId ||
+                            option.dataset.productId === productId;
+                        option.hidden = !visible;
+                        option.disabled = !visible;
+                    });
+                    if (uom.selectedOptions[0]?.disabled) uom.value = "";
+                };
+                supplier.addEventListener("change", filter);
+                filter();
+            })();
+        </script>
+    }
+}

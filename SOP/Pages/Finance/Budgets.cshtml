@@ -1,0 +1,107 @@
+@page "{id:guid?}"
+@model SOP.Pages.Finance.BudgetsModel
+@using SOPMODEL.Entities.Finance
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Text("Budget dan komitmen", "Budgets and commitments");
+    var doc = Model.Document;
+}
+<div class="page-heading page-heading-row"><div><span class="breadcrumb">Finance / Budget</span><h1>@ViewData["Title"]</h1>
+@if (doc is not null) { <transaction-organization entity="BudgetVersion" entity-id="@doc.Header.Id" /> }
+<p>@Model.Text("Tetapkan rencana, reservasi kebutuhan, lalu realisasikan melalui approval dan posting jurnal.", "Publish a plan, reserve spending, then realize it through journal approval and posting.")</p></div>
+<div class="button-row">
+@if(Model.Id.HasValue || Model.Create){<a asp-page="/Finance/Budgets" class="btn btn-secondary">@Model.Text("Daftar budget", "Budget list")</a>}
+@if(Model.CanConfigure && !Model.Create){<a asp-page="/Finance/Budgets" asp-route-create="true" class="btn btn-outline">@Model.Text("Tambah budget", "Add budget")</a>}
+</div></div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+@if(TempData["BudgetWarning"] is string warning){<div class="alert alert-warning" role="status">@SOP.Localization.UiText.Message(warning)</div>}
+@if(Model.Create)
+{
+<form method="post" asp-page="/Finance/Budgets" asp-page-handler="Create"><input type="hidden" asp-for="Input.RequestId"/><input type="hidden" asp-for="Input.PreviousRevisionId"/>
+<section class="content-card form-section"><h2>@Model.Text("Definisi administrator", "Administrator definition")</h2>
+<div class="form-grid"><div class="field-group"><label asp-for="Input.Name">@Model.Text("Nama budget", "Budget name")</label><input asp-for="Input.Name" class="form-control" required maxlength="150"/></div>
+<div class="field-group"><label asp-for="Input.BranchId">@Model.Text("Cabang", "Branch")</label><select asp-for="Input.BranchId" class="form-control" required>@foreach(var option in Model.Branches){<option value="@option.Id">@option.Label</option>}</select></div>
+<div class="field-group"><label asp-for="Input.FiscalYearId">@Model.Text("Tahun fiskal", "Fiscal year")</label><select asp-for="Input.FiscalYearId" class="form-control" required>@foreach(var option in Model.Years){<option value="@option.Id">@option.Label</option>}</select></div>
+<div class="field-group"><label asp-for="Input.ControlMode">@Model.Text("Kontrol budget", "Budget control")</label><select asp-for="Input.ControlMode" class="form-control"><option value="Hard">@Model.Label("Hard")</option><option value="Warn">@Model.Label("Warn")</option></select></div></div>
+<p>@Model.Text("Semua nilai memakai base currency company. Publikasi tidak membuat jurnal. Gunakan satu baris seluruh cabang atau departemen yang berbeda untuk akun dan periode yang sama.", "All amounts use the company base currency. Publication creates no journal. Use either one whole-branch line or distinct departments for each account and period.")</p></section>
+<section class="content-card form-section"><h2>@Model.Text("Rencana biaya", "Expense plan")</h2><div class="table-responsive"><table class="data-table" data-budget-lines><thead><tr>
+<th>@Model.Text("Periode", "Period")</th><th>@Model.Text("Akun biaya", "Expense account")</th><th>@Model.Text("Departemen", "Department")</th><th>@Model.Text("Rencana", "Planned")</th><th></th></tr></thead><tbody>
+@for(var i=0;i<Model.Input.Lines.Count;i++){
+<tr><td><select asp-for="Input.Lines[i].FiscalPeriodId" class="form-control" required aria-label="Period"><option value="">—</option>@foreach(var p in Model.Periods){<option value="@p.Id" data-year="@p.FiscalYearId">@p.From.ToString("yyyy-MM") · @p.Name</option>}</select></td>
+<td><select asp-for="Input.Lines[i].FinanceAccountId" class="form-control" required aria-label="Expense account"><option value="">—</option>@foreach(var option in Model.Accounts){<option value="@option.Id">@option.Label</option>}</select></td>
+<td><select asp-for="Input.Lines[i].DepartmentId" class="form-control" aria-label="Department"><option value="">@Model.Text("Seluruh cabang", "Whole branch")</option>@foreach(var option in Model.Departments){<option value="@option.Id">@option.Label</option>}</select></td>
+<td><input asp-for="Input.Lines[i].PlannedAmount" class="form-control" type="number" min="0" step="0.01" required aria-label="Planned amount"/></td>
+<td><button type="button" class="btn btn-outline" data-budget-remove aria-label="@Model.Text("Hapus baris Draft", "Remove Draft line")">×</button></td></tr>
+}
+</tbody></table></div><button type="button" class="btn btn-outline" data-budget-add>@Model.Text("Tambah baris", "Add line")</button>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Simpan Draft budget", "Save budget Draft")</button></div></section></form>
+}
+else if(doc is not null)
+{
+<section class="content-card form-section"><div class="section-heading"><div><h2>@doc.Header.Code · @doc.Header.Name</h2><p>r@(doc.Header.RevisionNo) · @doc.Header.Branch · @doc.Header.FiscalYear · @doc.Header.Currency</p></div><span class="status-pill">@Model.Label(doc.Header.Status)</span></div>
+<ol class="process-steps"><li>@Model.Text("Rencana → Publikasi", "Plan → Publish")</li><li>@Model.Text("Reservasi komitmen", "Reserve commitment")</li><li>@Model.Text("Draft → Approval → Posting", "Draft → Approval → Posting")</li><li>@Model.Text("Realisasi dan rekonsiliasi", "Actuals and reconciliation")</li></ol>
+<p>@Model.Text("Tersedia = Rencana − Realisasi jurnal − Reservasi tersisa.", "Available = Planned − Posted actual − Remaining reservations.") @Model.Label(doc.Header.ControlMode).</p>
+@if(doc.Header.Status!=BudgetStatuses.Draft){<a asp-page="/Reports/Financial" asp-route-Report="budget-actual" asp-route-From="@(new DateOnly(Model.AsOf.Year,1,1).ToString("yyyy-MM-dd"))" asp-route-To="@Model.AsOf.ToString("yyyy-MM-dd")" asp-route-BranchId="@doc.Header.BranchId" asp-route-BudgetVersionId="@doc.Header.Id" class="btn btn-outline">@Model.Text("Laporan dan ekspor budget", "Budget report and export")</a>}
+<form method="get" class="form-grid"><div class="field-group"><label for="budget-cutoff">@Model.Text("Saldo per tanggal", "Balances as of")</label><input id="budget-cutoff" name="AsOf" type="date" value="@Model.AsOf.ToString("yyyy-MM-dd")" class="form-control" required/></div><div class="form-actions"><button class="btn btn-outline">@Model.Text("Tampilkan", "Show")</button></div></form>
+@if(doc.Header.Status==BudgetStatuses.Draft && Model.CanConfigure){<form method="post" asp-page-handler="Publish" asp-route-id="@doc.Header.Id"><input name="baseVersion" type="hidden" value="@doc.Header.Version"/><input name="requestId" type="hidden" value="@Guid.NewGuid()"/><button type="submit" class="btn btn-primary">@Model.Text("Publikasikan budget", "Publish budget")</button></form>}
+@if(doc.Header.Status!=BudgetStatuses.Draft && Model.CanConfigure){<details><summary>Advanced</summary><p>@Model.Text("Definisi yang dipublikasikan tetap tersimpan. Selesaikan atau batalkan Draft dan lepas komitmen sebelum mengganti rencana.", "Published definitions are retained. Finish or cancel Drafts and release commitments before replacing a plan.")</p><a asp-page="/Finance/Budgets" asp-route-create="true" asp-route-fromRevision="@doc.Header.Id" class="btn btn-outline">@Model.Text("Buat revisi baru", "Create new revision")</a></details>}
+</section>
+<section class="content-card table-card"><h2>@Model.Text("Budget vs realisasi", "Budget versus actual")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Periode", "Period")</th><th>@Model.Text("Akun", "Account")</th><th>@Model.Text("Departemen", "Department")</th><th>@Model.Text("Rencana", "Planned")</th><th>@Model.Text("Realisasi", "Actual")</th><th>@Model.Text("Reservasi", "Reserved")</th><th>@Model.Text("Tersedia", "Available")</th></tr></thead><tbody>
+@foreach(var line in doc.Lines){<tr data-budget-line="@line.Id"><td>@line.From.ToString("yyyy-MM") · @line.Period</td><td>@line.Account</td><td>@(line.Department??Model.Text("Seluruh cabang", "Whole branch"))</td><td>@line.Planned.ToString("N2")</td><td>@line.Actual.ToString("N2")</td><td>@line.Reserved.ToString("N2")</td><td>@line.Available.ToString("N2")</td></tr>}
+</tbody></table></div></section>
+@if(Model.AsOf!=Model.Today){<p class="alert alert-info">@Model.Text("Anda melihat saldo historis. Buka tanggal hari ini untuk melanjutkan transaksi.", "You are viewing historical balances. Open today's date to continue transactions.") <a asp-page="/Finance/Budgets" asp-route-id="@doc.Header.Id" asp-route-AsOf="@Model.Today.ToString("yyyy-MM-dd")">@Model.Text("Buka saldo saat ini", "Open current balances")</a></p>}
+@if(doc.CanReserve && Model.AsOf==Model.Today){
+<section class="content-card form-section"><h2>@Model.Text("Reservasi kebutuhan", "Reserve spending")</h2><form method="post" asp-page-handler="Reserve" asp-route-id="@doc.Header.Id" class="form-grid">
+<input type="hidden" name="requestId" value="@Guid.NewGuid()"/>
+<div class="field-group"><label for="budget-line">@Model.Text("Baris budget", "Budget line")</label><select id="budget-line" name="budgetLineId" class="form-control" required>@foreach(var line in doc.Lines){<option value="@line.Id">@line.From.ToString("yyyy-MM") · @line.Account · @(line.Department??Model.Text("Seluruh cabang", "Whole branch"))</option>}</select></div>
+<div class="field-group"><label for="reserve-date">@Model.Text("Tanggal", "Date")</label><input id="reserve-date" name="date" type="date" max="@Model.Today.ToString("yyyy-MM-dd")" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required/></div>
+<div class="field-group"><label for="reserve-amount">@Model.Text("Nilai", "Amount") (@doc.Header.Currency)</label><input id="reserve-amount" name="amount" type="number" min="0.01" step="0.01" class="form-control" required/></div>
+<div class="field-group"><label for="reserve-purpose">@Model.Text("Keperluan", "Purpose")</label><input id="reserve-purpose" name="purpose" maxlength="500" class="form-control" required/></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Reservasi budget", "Reserve budget")</button></div></form>
+<p>@Model.Text("Finance: demo.user05. Reservasi belum memengaruhi kas atau jurnal.", "Finance: demo.user05. Reservations do not yet affect cash or journals.")</p></section>
+}
+<section class="content-card form-section"><h2>@Model.Text("Komitmen dan langkah berikutnya", "Commitments and next steps")</h2>
+@if(doc.Commitments.Count==0){<p>@Model.Text("Belum ada komitmen pada tanggal ini.", "No commitments at this cutoff.")</p>}
+@foreach(var commitment in doc.Commitments){
+var remaining=commitment.Reserved-commitment.PendingDraftAmount;var budgetLine=doc.Lines.Single(x=>x.Id==commitment.BudgetLineId);
+<article class="content-card form-section" data-budget-commitment="@commitment.Id"><h3>@commitment.Number · @commitment.Purpose</h3>
+<p>@commitment.Date.ToString("yyyy-MM-dd") · @Model.Text("Reservasi tersisa", "Remaining reservation"): @commitment.Reserved.ToString("N2") · @Model.Text("Dikunci Draft", "Claimed by Drafts"): @commitment.PendingDraftAmount.ToString("N2") @doc.Header.Currency</p>
+@if(Model.CanGenerate && doc.Header.Status==BudgetStatuses.Published && remaining>0){
+<details><summary>@Model.Text("Buat Draft realisasi", "Generate expense Draft")</summary><form method="post" asp-page-handler="Generate" asp-route-id="@doc.Header.Id" class="form-grid">
+<input name="commitmentId" type="hidden" value="@commitment.Id"/><input name="baseVersion" type="hidden" value="@commitment.Version"/><input name="requestId" type="hidden" value="@Guid.NewGuid()"/>
+<div class="field-group"><label>@Model.Text("Tanggal posting", "Posting date")<input name="date" type="date" min="@commitment.Date.ToString("yyyy-MM-dd")" max="@(budgetLine.To<Model.Today?budgetLine.To.ToString("yyyy-MM-dd"):Model.Today.ToString("yyyy-MM-dd"))" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required/></label></div>
+<div class="field-group"><label>@Model.Text("Nilai realisasi", "Expense amount")<input name="amount" type="number" min="0.01" max="@remaining.ToString("0.##",CultureInfo.InvariantCulture)" value="@remaining.ToString("0.##",CultureInfo.InvariantCulture)" step="0.01" class="form-control" required/></label></div>
+<div class="field-group"><label>@Model.Text("Akun lawan kas atau accrual", "Cash or accrual counter account")<select name="counterAccountId" class="form-control" required><option value="">—</option>@foreach(var option in Model.CounterAccounts.Where(x=>x.Id!=budgetLine.FinanceAccountId)){<option value="@option.Id">@option.Label</option>}</select></label></div>
+<div class="field-group"><label>@Model.Text("Deskripsi jurnal", "Journal description")<input name="description" value="@commitment.Purpose" maxlength="500" class="form-control" required/></label></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Buat Draft jurnal", "Generate journal Draft")</button></div></form>
+<p>@Model.Text("Debit diwariskan dari akun biaya budget. Posting mengubah reservasi menjadi realisasi; reversal mengembalikan reservasi. Approval mengikuti jurnal yang dihasilkan.", "The budget expense account supplies the debit. Posting converts reservations into actuals; reversal restores reservations. Approval follows the generated journal.")</p></details>
+}
+@if(Model.CanRelease && remaining>0){<details><summary>Advanced · @Model.Text("Lepas dana tidak terpakai", "Release unused funds")</summary><form method="post" asp-page-handler="Release" asp-route-id="@doc.Header.Id" class="form-grid">
+<input name="commitmentId" type="hidden" value="@commitment.Id"/><input name="baseVersion" type="hidden" value="@commitment.Version"/><input name="requestId" type="hidden" value="@Guid.NewGuid()"/>
+<label>@Model.Text("Tanggal pelepasan", "Release date")<input name="date" type="date" min="@commitment.Date.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required/></label>
+<label>@Model.Text("Nilai pelepasan", "Release amount")<input name="amount" type="number" min="0.01" max="@remaining.ToString("0.##",CultureInfo.InvariantCulture)" value="@remaining.ToString("0.##",CultureInfo.InvariantCulture)" step="0.01" class="form-control" required/></label>
+<label>@Model.Text("Alasan", "Reason")<input name="reason" minlength="8" maxlength="500" class="form-control" required/></label><div class="form-actions"><button type="submit" class="btn btn-outline">@Model.Text("Lepas reservasi", "Release reservation")</button></div></form></details>}
+</article>}
+</section>
+<section class="content-card table-card"><h2>@Model.Text("Jurnal realisasi", "Expense journals")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Komitmen", "Commitment")</th><th>@Model.Text("Jurnal", "Journal")</th><th>@Model.Text("Tanggal", "Date")</th><th>@Model.Text("Nilai", "Amount")</th><th>Status</th></tr></thead><tbody>
+@foreach(var j in doc.Journals){<tr><td>@j.CommitmentNumber</td><td><a asp-page="/GeneralJournals/Overview" asp-route-id="@j.JournalId">@j.JournalNumber</a></td><td>@j.Date.ToString("yyyy-MM-dd")</td><td>@j.Amount.ToString("N2")</td><td>@Model.Label(j.Status)</td></tr>}
+</tbody></table></div></section>
+<details class="content-card form-section"><summary>@Model.Text("Histori reservasi per tanggal", "Dated reservation history")</summary><div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Tanggal", "Date")</th><th>@Model.Text("Komitmen", "Commitment")</th><th>@Model.Text("Peristiwa", "Event")</th><th>@Model.Text("Perubahan reservasi", "Reservation change")</th><th>@Model.Text("Alasan", "Reason")</th></tr></thead><tbody>
+@foreach(var e in doc.Events){<tr><td>@e.Date.ToString("yyyy-MM-dd")</td><td>@e.CommitmentNumber</td><td>@Model.Label(e.Kind)</td><td>@e.ReservedDelta.ToString("N2")</td><td>@e.Reason @if(e.JournalId.HasValue){<a asp-page="/GeneralJournals/Overview" asp-route-id="@e.JournalId">@Model.Text("Lihat jurnal", "View journal")</a>}</td></tr>}
+</tbody></table></div></details>
+}
+else
+{
+<section class="content-card table-card"><h2>@Model.Text("Rencana tersedia", "Available plans")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>Budget</th><th>@Model.Text("Cabang", "Branch")</th><th>@Model.Text("Tahun fiskal", "Fiscal year")</th><th>@Model.Text("Kontrol", "Control")</th><th>Status</th></tr></thead><tbody>
+@foreach(var item in Model.Items){<tr><td><a asp-page="/Finance/Budgets" asp-route-id="@item.Id">@item.Code · @item.Name</a> · r@(item.RevisionNo)</td><td>@item.Branch</td><td>@item.FiscalYear</td><td>@Model.Label(item.ControlMode)</td><td>@Model.Label(item.Status)</td></tr>}
+</tbody></table></div></section>
+}
+@section Scripts{
+<script>
+(()=>{const table=document.querySelector('[data-budget-lines]');if(!table)return;const body=table.tBodies[0],add=document.querySelector('[data-budget-add]'),year=document.querySelector('#Input_FiscalYearId');
+function update(){[...body.rows].forEach((row,i)=>{row.querySelectorAll('[name]').forEach(e=>{e.name=e.name.replace(/Input\.Lines\[\d+\]/g,'Input.Lines['+i+']');if(e.name==='__Invariant')e.value=e.value.replace(/Input\.Lines\[\d+\]/g,'Input.Lines['+i+']');});row.querySelectorAll('[id]').forEach(e=>e.id=e.id.replace(/Input_Lines_\d+__/g,'Input_Lines_'+i+'__'));row.querySelector('[data-budget-remove]').disabled=body.rows.length<=1;
+row.querySelectorAll('option[data-year]').forEach(o=>{o.disabled=o.dataset.year!==year.value;o.hidden=o.disabled;});const period=row.querySelector('select[name$=".FiscalPeriodId"]');if(period.selectedOptions[0]?.disabled)period.value='';});add.disabled=body.rows.length>=500;}
+add.addEventListener('click',()=>{if(body.rows.length>=500)return;const row=body.rows[0].cloneNode(true);row.querySelectorAll('select').forEach(e=>e.value='');row.querySelectorAll('input:not([name="__Invariant"])').forEach(e=>e.value='0');body.append(row);update();});
+body.addEventListener('click',e=>{const remove=e.target.closest('[data-budget-remove]');if(remove&&body.rows.length>1){remove.closest('tr').remove();update();}});year.addEventListener('change',update);update();})();
+</script>
+}

@@ -1,0 +1,207 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.SalesInvoices.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Sales Invoice"];
+    var canCreateLine = Model.Lines.Any(x => x.RemainingQuantity > 0m);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Sales Invoice > Tambah"]</span>
+        <h1>@T["Tambah Sales Invoice"]</h1>
+        <p>@T["Sales Invoice dibuat dari Sales Order yang sudah Confirmed/Processing dan masih punya sisa qty invoice."]</p>
+    </div>
+    <a asp-page="/SalesInvoices/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="get" class="form-grid">
+        <label class="form-span-2">
+            @T["Source Sales Order"]
+            <select asp-for="SalesOrderId" asp-items="Model.SalesOrderOptions"></select>
+        </label>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-outline">@T["Lihat Line"]</button>
+        </div>
+    </form>
+</section>
+
+@if (Model.SelectedSalesOrder is null)
+{
+    <section class="content-card">
+        <div class="empty-state">
+            <strong>@T["Belum ada Sales Order yang siap invoice"]</strong>
+            <span>@T["Confirm Sales Order terlebih dahulu atau cek apakah semua line sudah diinvoicing."]</span>
+        </div>
+    </section>
+}
+else
+{
+    <section class="content-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["Source Sales Order"]</h2>
+                <p>
+                    <a asp-page="/SalesOrders/Overview" asp-route-id="@Model.SelectedSalesOrder.Id">
+                        <code class="inline-code">@Model.SelectedSalesOrder.Number</code>
+                    </a>
+                    · @Model.SelectedSalesOrder.Customer · @Model.SelectedSalesOrder.CurrencyCode
+                </p>
+            </div>
+            <span class="status-pill status-active">@Model.SelectedSalesOrder.Status</span>
+        </div>
+        <dl class="overview-grid">
+            <div>
+                <dt>@T["Quotation"]</dt>
+                <dd>
+                    @if (Model.SelectedSalesOrder.QuotationId != Guid.Empty) {
+                    <a asp-page="/Quotations/Overview" asp-route-id="@Model.SelectedSalesOrder.QuotationId">
+                        @Model.SelectedSalesOrder.QuotationNumber
+                    </a>
+                    } else { <span>@T["Direct sale"]</span> }
+                </dd>
+            </div>
+            <div>
+                <dt>@T["Opportunity"]</dt>
+                <dd>
+                    @if (Model.SelectedSalesOrder.OpportunityId != Guid.Empty) {
+                    <a asp-page="/Opportunities/Overview" asp-route-id="@Model.SelectedSalesOrder.OpportunityId">
+                        @Model.SelectedSalesOrder.OpportunityNumber · @Model.SelectedSalesOrder.OpportunityTitle
+                    </a>
+                    } else { <span>-</span> }
+                </dd>
+            </div>
+            <div><dt>@T["Order Date"]</dt><dd>@Model.SelectedSalesOrder.OrderDate.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>@T["Total SO"]</dt><dd>@Model.SelectedSalesOrder.CurrencyCode @Model.SelectedSalesOrder.GrandTotal.ToString("N2")</dd></div>
+        </dl>
+    </section>
+
+    <section class="content-card table-card">
+        <form method="post" class="compact-form">
+            <div asp-validation-summary="All" class="validation-summary"></div>
+            <input type="hidden" asp-for="Input.SalesOrderId" />
+            <input type="hidden" asp-for="Input.IdempotencyKey" />
+            @if (Model.TaxOptions.Count > 0)
+            {
+                <details class="content-card"><summary>@T["Advanced"]</summary>
+                    <label><input asp-for="Input.UseTaxCodes" /> @T["Calculate invoice tax using Tax Codes"]</label>
+                    <label>@T["Tax Codes"]<select asp-for="Input.TaxCodeIds" asp-items="Model.TaxOptions" multiple size="4"></select></label>
+                    <p>@T["Tax Codes apply to invoice lines before freight. The approved rate follows the invoice date."]</p>
+                </details>
+            }
+            <div class="form-grid">
+                <label>@T["Status Awal"]<input value="@SalesInvoiceStatuses.Draft" readonly /></label>
+                <label>
+                    @T["Branch"]
+                    <select asp-for="Input.BranchId" asp-items="Model.BranchOptions"></select>
+                </label>
+                <label>
+                    @T["Invoice Date"]
+                    <input asp-for="Input.InvoiceDate" type="date" />
+                </label>
+                <label>
+                    @T["Due date"]
+                    <input asp-for="Input.DueDate" type="date" />
+                </label>
+                <label>
+                    @T["Freight Amount"]
+                    <input asp-for="Input.FreightAmount" type="number" min="0" step="0.01" />
+                </label>
+                <label class="form-span-2">
+                    @T["Notes"]
+                    <textarea asp-for="Input.Note" rows="3" placeholder="@T["Catatan Sales Invoice"]"></textarea>
+                </label>
+            </div>
+
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T["Line dari Sales Order"]</h2>
+                    <p>@T["Quantity default adalah sisa qty yang belum dibuat Sales Invoice."]</p>
+                </div>
+                <span class="result-count">@Model.Lines.Count line</span>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>@T["Number"]</th>
+                        <th>@T["Product"]</th>
+                        <th>@T["Warehouse"]</th>
+                        <th>@T["Qty SO"]</th>
+                        <th>@T["Sudah Invoice"]</th>
+                        <th>@T["Sisa"]</th>
+                        <th>@T["Harga"]</th>
+                        <th>@T["Qty Invoice"]</th><th>@T["Serial / IMEI"]</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Lines.Count == 0)
+                    {
+                        <tr><td colspan="8"><div class="empty-state"><strong>@T["Tidak ada line tersedia"]</strong><span>@T["Semua line Sales Order ini sudah diinvoicing atau cancelled."]</span></div></td></tr>
+                    }
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        var line = Model.Lines[i];
+                        <tr>
+                            <td><code class="inline-code">#@line.LineNumber</code></td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@line.ProductId">
+                                    <code class="inline-code">@line.ProductCode</code>
+                                </a>
+                                <br />
+                                <strong>@line.ProductName</strong>
+                                <br />
+                                <small>@line.UomCode · @line.Description</small>
+                            </td>
+                            <td>
+                                @if (line.WarehouseId.HasValue)
+                                {
+                                    <a asp-page="/MasterData/Overview" asp-route-type="warehouse" asp-route-id="@line.WarehouseId">
+                                        @line.WarehouseLabel
+                                    </a>
+                                }
+                                else
+                                {
+                                    @line.WarehouseLabel
+                                }
+                            </td>
+                            <td>
+                                @line.QuantityOrdered.ToString("N4")
+                                @if (line.CancelledQuantity > 0)
+                                {
+                                    <br /><small>Cancelled @line.CancelledQuantity.ToString("N4")</small>
+                                }
+                            </td>
+                            <td>@line.InvoicedQuantity.ToString("N4")</td>
+                            <td>@line.RemainingQuantity.ToString("N4")</td>
+                            <td>
+                                @line.UnitPrice.ToString("N2")<br />
+                                <small>Disc @line.DiscountPercent.ToString("N2")% · Tax @line.TaxPercent.ToString("N2")%</small>
+                            </td>
+                            <td>
+                                <input type="hidden" asp-for="Input.Lines[i].SalesOrderLineId" />
+                                <input asp-for="Input.Lines[i].Quantity" type="number"
+                                       min="0" max="@line.RemainingQuantity" step="0.0001" />
+                                <input asp-for="Input.Lines[i].Note" placeholder="@T["Catatan line"]" />
+                            </td>
+                        <td>
+                            @{ var serialChoices = await Model.SerialChoicesAsync(Model.Input.Lines[i].SalesOrderLineId); }
+                            @if (serialChoices.Required)
+                            {
+                                <select asp-for="Input.Lines[i].SerialUnitIds" asp-items="serialChoices.Items" multiple size="4"></select>
+                                @if (serialChoices.Items.Count == 0) { <small>@T["No units available"]</small> }
+                            }
+                        </td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" disabled="@(!canCreateLine)">@T["Buat Sales Invoice"]</button>
+                <a asp-page="/SalesInvoices/Index" class="btn btn-secondary">@T["Kembali"]</a>
+            </div>
+        </form>
+    </section>
+}

@@ -1,0 +1,118 @@
+@page
+@model SOP.Pages.PaymentTerms.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Payment Term"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="payment-term">@T["Payment Term"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Payment Term"]</h1>
+            <span class="record-code">AUTO</span>
+        </div>
+        <p>@T["Payment Term baru langsung memiliki satu installment 100% dan dapat disesuaikan setelah dinonaktifkan."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">
+                @T["Tambah Payment Term"]
+            </button>
+            <a asp-page="/MasterData/Index"
+               asp-route-type="payment-term"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+    </div>
+    <div asp-validation-summary="ModelOnly"
+         class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Identitas dan aturan awal"]</h2>
+                <p>@T["Kode internal dibuat dari prefix Setting. Due rule awal berlaku untuk installment 100%."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="Otomatis" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode"
+                      class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name"
+                      class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AppliesTo">@T["Berlaku Untuk"]</label>
+                <select asp-for="Input.AppliesTo" class="form-control">
+                    @foreach (var value in Model.AppliesToOptions)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BusinessDayAdjustment">@T["Penyesuaian Hari Kerja"]</label>
+                <select asp-for="Input.BusinessDayAdjustment"
+                        class="form-control">
+                    @foreach (var value in Model.BusinessDayAdjustments)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi Dokumen"]</label>
+                <textarea asp-for="Input.Description"
+                          class="form-control" rows="3"></textarea>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.InitialDueBasis">@T["Due Basis Awal"]</label>
+                <select asp-for="Input.InitialDueBasis"
+                        class="form-control">
+                    @foreach (var value in Model.DueBases)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.InitialDueDays">@T["Tambahan Hari"]</label>
+                <input asp-for="Input.InitialDueDays"
+                       class="form-control" type="number" min="0" max="3650" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.InitialDayOfMonth">@T["Tanggal Bulan Berikutnya"]</label>
+                <input asp-for="Input.InitialDayOfMonth"
+                       class="form-control" type="number" min="1" max="31" />
+                <span class="field-hint">@T["Wajib hanya untuk NextMonthDay."]</span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.InitialLineDescription">@T["Label Installment"]</label>
+                <input asp-for="Input.InitialLineDescription"
+                       class="form-control" />
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote"
+                          class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+</form>

@@ -1,0 +1,24 @@
+@page
+@model SOP.Pages.DemoMail.IndexModel
+@{ ViewData["Title"] = T["Demo email inbox"]; }
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Configuration"] / @T["Demo email inbox"]</span><h1>@T["Demo email inbox"]</h1><p>@T["Local simulation. Messages are captured here; no external email is sent."]</p></div>
+    <a asp-page="/Users/Index" class="btn btn-outline">@T["User"]</a>
+</div>
+<section class="content-card">
+    <p><strong>@T["Delivery readiness"]:</strong> @(Model.Ready ? T["Ready"] : T["Needs attention"])</p>
+    <p>@T["Only the built-in administrator can preview these messages. Invitation links last two days; reset links last one hour and can be used once."]</p>
+    <p>@T["To retry an invitation, use Resend Invite on the Users page. For recovery, submit Forgot Password again. Each request replaces the previous token."]</p>
+    <p>@T["Captured messages are retained for seven days by default. Expired captures hide their body and can be removed below."]</p>
+    <form method="post" asp-page-handler="Cleanup"><button class="btn btn-outline" type="submit">@T["Remove expired captures"]</button></form>
+</section>
+<section class="content-card table-card"><table class="data-table">
+    <thead><tr><th>@T["Recipient"]</th><th>@T["Subject"]</th><th>@T["Captured at"] (UTC)</th><th>@T["Available until"] (UTC)</th><th>@T["Status"]</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var message in Model.Messages)
+    {
+        <tr data-message-id="@message.Id"><td>@message.Recipient</td><td>@message.Subject</td><td>@message.CapturedAt.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@message.ExpiresAt.ToString("yyyy-MM-dd HH:mm:ss")</td><td>@(message.Expired ? T["Expired capture"] : T["Captured locally"])</td><td><a asp-page="/DemoMail/Details" asp-route-id="@message.Id">@T["Preview"]</a></td></tr>
+    }
+    @if (Model.Messages.Count == 0) { <tr><td colspan="6">@T["No demo messages yet. Create an invited user or request a password reset."]</td></tr> }
+    </tbody>
+</table></section>

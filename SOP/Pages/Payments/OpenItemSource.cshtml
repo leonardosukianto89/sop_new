@@ -1,0 +1,46 @@
+@page
+@model SOP.Pages.Payments.OpenItemSourceModel
+@{
+    ViewData["Title"] = T["Tambah Open Item"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Finance > Open Item > Tambah"]</span>
+        <h1>@T["Tambah Open Item"]</h1>
+        <p>@T["Pilih sumber invoice atau catat saldo awal piutang dan utang secara manual."]</p>
+    </div>
+    <a asp-page="/Payments/Index" asp-route-type="open-item" class="btn btn-outline">@T["Kembali"]</a>
+</div>
+
+<section class="content-card form-section">
+    <div class="section-heading"><div><h2>@T["Pilih sumber transaksi"]</h2><p>@T["Untuk transaksi dari invoice, buat dan ajukan invoice untuk persetujuan."]</p></div></div>
+    <div class="overview-grid">
+        <div>
+            <dt>@T["Open Item AR"]</dt>
+            <dd>@T["Otomatis dari Sales Invoice yang disetujui."]</dd>
+            @if (Model.CanCreateSalesInvoice)
+            {
+                <a asp-page="/SalesInvoices/Create" class="btn btn-primary">@T["Tambah Sales Invoice"]</a>
+            }
+        </div>
+        <div>
+            <dt>@T["Open Item AP"]</dt>
+            <dd>@T["Otomatis dari Supplier Invoice yang disetujui."]</dd>
+            @if (Model.CanCreateSupplierInvoice)
+            {
+                <a asp-page="/Purchasing/CreateSource" asp-route-type="invoice" class="btn btn-primary">@T["Tambah Supplier Invoice"]</a>
+            }
+        </div>
+    </div>
+    @if (Model.CanCreateForeignOpening)
+    {
+        <div class="overview-grid">
+            <div>
+                <h3>@T["Open Item manual"]</h3>
+                <p>@T["Catat saldo awal customer atau supplier dalam mata uang dasar atau asing. Open Item terbentuk setelah jurnal diposting. Untuk menyesuaikan saldo awal yang sudah diposting, buka Open Item terkait lalu pilih Saldo awal dan koreksi."]</p>
+                <a asp-page="/Finance/FxValuations" asp-route-createOpening="true" class="btn btn-outline">@T["Tambah Open Item manual"]</a>
+            </div>
+        </div>
+    }
+</section>

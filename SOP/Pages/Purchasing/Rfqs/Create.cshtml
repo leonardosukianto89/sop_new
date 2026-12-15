@@ -1,0 +1,20 @@
+@page
+@model SOP.Pages.Purchasing.Rfqs.CreateModel
+@{ ViewData["Title"] = T["Create RFQ from approved PRs"]; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="Index">RFQ</a> / @T["Create"]</span><h1>@T["Create RFQ from approved PRs"]</h1><p>@T["Combine compatible PR lines from the same branch, department and warehouse. Quantities remain available until an approved award creates a PO."]</p></div>
+<form method="get" class="list-toolbar"><label>@T["Source PR"]<select asp-for="PurchaseRequestId">@foreach (var request in Model.Requests) { <option value="@request.Id">@request.Number</option> }</select></label><button type="submit" class="btn btn-outline">@T["Load source lines"]</button></form>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="PurchaseRequestId" /><input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <section class="content-card form-section"><div class="form-grid">
+        <label>@T["Title"]<input asp-for="Input.Title" required maxlength="200" /></label>
+        <label>@T["Request Date"]<input asp-for="Input.RequestDate" type="date" required /></label>
+        <label>@T["Response deadline"]<input asp-for="Input.ResponseDeadline" type="date" required /></label>
+        <label>@T["Invited suppliers"]<select asp-for="Input.SupplierIds" multiple required size="5">@foreach (var supplier in Model.Suppliers) { <option value="@supplier.Id">@supplier.Label</option> }</select></label>
+    </div><p>@T["Suppliers must have valid qualification before this RFQ can be issued."]</p>
+    <details><summary>@T["Advanced"]</summary><label>@T["Note"]<textarea asp-for="Input.Note" maxlength="1000"></textarea></label></details></section>
+    <section class="content-card form-section"><h2>@T["Source PR quantities"]</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Select"]</th><th>@T["Source PR"]</th><th>@T["Quantity"]</th></tr></thead><tbody>
+    @for (var i = 0; i < Model.Input.Lines.Count; i++) { <tr><td><input asp-for="Input.Lines[i].Selected" /></td><td>@Model.Input.Lines[i].Label<input type="hidden" asp-for="Input.Lines[i].SourceId" /><input type="hidden" asp-for="Input.Lines[i].Version" /><input type="hidden" asp-for="Input.Lines[i].Label" /></td><td><input asp-for="Input.Lines[i].Quantity" type="number" min="0" step="0.000001" /></td></tr> }
+    </tbody></table></div></section>
+    <div class="action-bar"><a asp-page="Index" class="btn btn-outline">@T["Cancel"]</a><button type="submit" class="btn btn-primary" disabled="@(Model.Input.Lines.Count == 0)">@T["Create RFQ"]</button></div>
+</form>

@@ -1,0 +1,64 @@
+@page "{id:guid}"
+@model SOP.Pages.Presence.DetailModel
+@using SOPDB.Presence
+@{
+    ViewData["Title"] = "Detail Presence";
+    var record = Model.Record;
+    var day = record.Day;
+    var company = Model.Workspace.Company;
+    var zone = TimeZoneInfo.FindSystemTimeZoneById(day.Timezone);
+    var entries = new[] {
+        (Label: "Check In", Time: (DateTime?)day.CheckInUtc, Capture: record.In),
+        (Label: "Check Out", Time: day.CheckOutUtc, Capture: record.Out)
+    };
+}
+<div class="page-heading page-heading-row">
+    <div>
+        <h1>Detail Presence</h1>
+        <p>@record.Name &middot; @company.DisplayName &middot; @day.Date.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="button-row">
+        <a asp-page="Index" asp-route-company="@company.Id" class="btn btn-outline">Kembali ke Presence</a>
+        @if (day.UserId == Model.Workspace.UserId && day.Date == Model.Workspace.Today)
+        {
+            <a asp-page="DailyCheckIn" class="btn btn-primary">@(day.CheckOutUtc.HasValue ? "Check Out Ulang" : "Check Out")</a>
+        }
+    </div>
+</div>
+<section class="content-card form-section">
+    <h2>Informasi Check In dan Check Out</h2>
+    @if (day.Corrected) { <p>Jam absensi telah dikoreksi.</p> }
+    <div class="presence-detail-grid">
+        @foreach (var entry in entries)
+        {
+            <section>
+                <h3>@entry.Label</h3>
+                <dl class="presence-detail-fields">
+                    <dt>Koordinat GPS</dt>
+                    <dd>@(entry.Capture is { } point ? FormattableString.Invariant($"{point.Latitude:F7}, {point.Longitude:F7} (\u00B1{point.Accuracy:F0} m)") : "\u2014")</dd>
+                    <dt>Zona waktu</dt>
+                    <dd>@(entry.Time is { } utc ? $"{day.Timezone} (UTC{TimeZoneInfo.ConvertTime(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)), zone):zzz})" : "\u2014")</dd>
+                    <dt>Tanggal dan waktu</dt>
+                    <dd>@(entry.Time.HasValue ? $"{day.Date:dd/MM/yyyy}, {PresenceService.FormatTime(entry.Time, day.Timezone)}" : "Belum check out")</dd>
+                    <dt>Foto</dt>
+                    <dd>
+                        @if (entry.Capture?.PhotoId is { } photoId)
+                        {
+                            <img class="presence-detail-photo" alt="Foto @entry.Label" src="@Url.Page("Detail", "Photo", new { id = day.Id, company = company.Id, photoId })" />
+                        }
+                        else
+                        {
+                            <span>Foto tidak tersedia</span>
+                        }
+                    </dd>
+                    <dt>Cabang</dt>
+                    <dd>@(entry.Capture?.BranchName ?? "\u2014")</dd>
+                </dl>
+            </section>
+        }
+    </div>
+</section>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/presence-detail.css" asp-append-version="true" />
+}

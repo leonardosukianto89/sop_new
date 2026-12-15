@@ -1,0 +1,110 @@
+@page "{kind}/{id:guid}"
+@model SOP.Pages.Print.DocumentModel
+@{
+    Layout = null;
+    var document = Model.Document;
+    var provisional = document.Status is "Draft" or "PendingApproval" or "Submitted";
+    var voided = document.Status is "Cancelled" or "Reversed" or "Rejected";
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@T[document.Title] - @document.Number</title>
+    <link rel="stylesheet" href="~/css/document-print.css" asp-append-version="true" />
+    @if (document.Kind == "payment-withholding")
+    {
+        <style>.document-lines th:nth-child(1){width:8%}.document-lines th:nth-child(2){width:15%}.document-lines th:nth-child(3){width:24%}.document-lines th:nth-child(4){width:14%}.document-lines td:nth-child(4){white-space:nowrap}</style>
+    }
+    @if (document.Kind == "general-journal")
+    {
+        <style>.document-lines{table-layout:fixed}.document-lines th:nth-child(1){width:6%}.document-lines th:nth-child(2){width:30%}.document-lines th:nth-child(3){width:36%}.document-lines th:nth-child(4),.document-lines th:nth-child(5){width:14%}.document-lines th.numeric,.document-lines td.numeric{white-space:nowrap}</style>
+    }
+    <partial name="_UiClientMessages" />
+    <script src="~/js/document-print.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <div class="print-toolbar">
+        <div><strong>@T[document.Title]</strong><span>@document.Number</span></div>
+        <form method="post" asp-page-handler="Print" asp-route-kind="@document.Kind" asp-route-id="@document.Id" data-print-audit>
+            <button type="submit" data-print-document>@T["Cetak / Simpan PDF"]</button>
+        </form>
+        <span data-print-error role="alert"></span>
+        <p>@T["Pilih ukuran A4 dan skala 100%. Matikan header/footer bawaan browser."]</p>
+    </div>
+    <main class="print-document">
+        <header class="document-header">
+            <div class="company">
+                <h1>@(document.Company?.Name ?? T["Company"].Value)</h1>
+                @if (!string.IsNullOrWhiteSpace(document.Company?.Address)) { <p class="multiline">@document.Company.Address</p> }
+                @if (!string.IsNullOrWhiteSpace(document.Company?.Phone)) { <p>Tel. @document.Company.Phone</p> }
+                @if (!string.IsNullOrWhiteSpace(document.Company?.Email)) { <p>@document.Company.Email</p> }
+                @if (!string.IsNullOrWhiteSpace(document.Company?.TaxId)) { <p>NPWP: @document.Company.TaxId</p> }
+            </div>
+            <div class="document-identity">
+                <h2>@T[document.Title]</h2>
+                <p class="document-number">@document.Number</p>
+                <p>@T["Date"]: @document.Date</p>
+                <p class="document-status">@T["Status"]: @T[document.Status]</p>
+            </div>
+        </header>
+        @if (provisional || voided)
+        {
+            <p class="status-notice">@T[voided ? "DOKUMEN DIBATALKAN / TIDAK BERLAKU" : "DRAFT / BELUM DISETUJUI"]</p>
+        }
+        <section class="document-details">
+            @if (document.Partner is not null)
+            {
+                <div class="partner">
+                    <h3>@T[document.PartnerLabel]</h3>
+                    <strong>@document.Partner.Name</strong>
+                    <p class="multiline">@document.Partner.Address</p>
+                    @if (!string.IsNullOrWhiteSpace(document.Partner.Phone)) { <p>Tel. @document.Partner.Phone</p> }
+                    @if (!string.IsNullOrWhiteSpace(document.Partner.Email)) { <p>@document.Partner.Email</p> }
+                    @if (!string.IsNullOrWhiteSpace(document.Partner.TaxId)) { <p>NPWP: @document.Partner.TaxId</p> }
+                </div>
+            }
+            <dl class="document-fields">
+                @if (document.Currency is not null) { <div><dt>@T["Mata Uang"]</dt><dd>@document.Currency</dd></div> }
+                @foreach (var field in document.Fields) { <div><dt>@T[field.Label]</dt><dd>@field.Value</dd></div> }
+            </dl>
+        </section>
+        @if (document.Columns.Count > 0)
+        {
+            <table class="document-lines">
+                <thead><tr>@foreach (var column in document.Columns) { <th class="@(column.Numeric ? "numeric" : "")">@(column.Label == "No" ? "No." : SOP.Localization.UiText.Message(column.Label))</th> }</tr></thead>
+                <tbody>
+                    @foreach (var row in document.Rows)
+                    {
+                        <tr>@for (var i = 0; i < document.Columns.Count; i++) { <td class="@(document.Columns[i].Numeric ? "numeric" : "")">@if (document.Kind == "payment-withholding" && i == 1) { @T[row[i]] } else { @row[i] }</td> }</tr>
+                    }
+                    @if (document.Rows.Count == 0) { <tr><td colspan="@document.Columns.Count" class="empty">@T["Belum ada detail dokumen."]</td></tr> }
+                </tbody>
+            </table>
+        }
+        @if (document.Totals.Count > 0)
+        {
+            <dl class="document-totals">
+                @foreach (var total in document.Totals) { <div><dt>@SOP.Localization.UiText.Message(total.Label)</dt><dd>@total.Value</dd></div> }
+            </dl>
+        }
+        @if (!string.IsNullOrWhiteSpace(document.Notes))
+        {
+            <section class="document-notes"><h3>@T["Catatan"]</h3><p class="multiline">@if (document.Kind == "payment-withholding") { @T[document.Notes] } else { @document.Notes }</p></section>
+        }
+        @if (!string.IsNullOrWhiteSpace(document.Terms))
+        {
+            <section class="document-notes"><h3>@T["Syarat dan ketentuan"]</h3><p class="multiline">@document.Terms</p></section>
+        }
+        <section class="document-signatures">
+            @foreach (var signature in document.Signatures)
+            {
+                <div><p>@T[signature]</p><div class="signature-space"></div><p class="signature-line">@T["Nama / Tanggal"]</p></div>
+            }
+        </section>
+        <footer class="document-footer">@T[document.Title] &middot; @document.Number &middot; @document.Date</footer>
+    </main>
+</body>
+</html>

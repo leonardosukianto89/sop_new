@@ -1,0 +1,115 @@
+@page "{id:guid?}"
+@model SOP.Pages.Finance.JournalSchedulesModel
+@using SOPMODEL.Entities.Finance
+@{
+    ViewData["Title"] = Model.Text("Jurnal berulang dan accrual", "Recurring and accrual journals");
+    var doc = Model.Document;
+}
+<div class="page-heading page-heading-row"><div>
+    <span class="breadcrumb">Finance / @Model.Text("Jadwal jurnal", "Journal schedules")</span>
+    <h1>@ViewData["Title"]</h1>
+    @if (doc is not null) { <transaction-organization entity="JournalSchedule" entity-id="@doc.Header.Id" /> }
+    <p>@Model.Text("Pilih template, buat Draft sesuai kalender, lalu lanjutkan approval dan posting jurnal.", "Choose a template, generate a dated Draft, then continue through journal approval and posting.")</p>
+</div><div class="button-row">
+    @if (Model.Id.HasValue || Model.ShowForm) { <a asp-page="/Finance/JournalSchedules" class="btn btn-secondary">@Model.Text("Daftar template", "Template list")</a> }
+    @if (Model.CanConfigure && !Model.ShowForm) { <a asp-page="/Finance/JournalSchedules" asp-route-create="true" class="btn btn-outline">@Model.Text("Tambah template", "New template")</a> }
+    <a asp-page="/GeneralJournals/Index" class="btn btn-secondary">@Model.Text("Daftar jurnal", "Journal list")</a>
+</div></div>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+@if (Model.ShowForm)
+{
+<form method="post" asp-page="/Finance/JournalSchedules" asp-page-handler="Save" class="master-form" data-schedule-form>
+<input asp-for="Input.RequestId" type="hidden"/><input asp-for="Input.PreviousRevisionId" type="hidden"/><input asp-for="Input.BaseVersion" type="hidden"/>
+<section class="content-card form-section"><h2>@Model.Text("Definisi template", "Template definition")</h2>
+<div class="form-grid">
+<div class="field-group"><label asp-for="Input.Name">@Model.Text("Nama", "Name")</label><input asp-for="Input.Name" class="form-control" required maxlength="150"/></div>
+<div class="field-group"><label asp-for="Input.BranchId">@Model.Text("Cabang", "Branch")</label>
+@if (Model.Edit) { <input asp-for="Input.BranchId" type="hidden"/><span class="form-control">@doc?.Header.Branch</span> }
+else { <select asp-for="Input.BranchId" class="form-control" required><option value="">@Model.Text("Pilih cabang", "Choose branch")</option>@foreach(var option in Model.Branches){<option value="@option.Id">@option.Label</option>}</select> }</div>
+<div class="field-group"><label asp-for="Input.CurrencyId">@Model.Text("Mata uang", "Currency")</label><select asp-for="Input.CurrencyId" class="form-control" required><option value="">@Model.Text("Pilih mata uang", "Choose currency")</option>@foreach(var option in Model.Currencies){<option value="@option.Id">@option.Label</option>}</select></div>
+<div class="field-group"><label asp-for="Input.Kind">@Model.Text("Jenis", "Kind")</label><select asp-for="Input.Kind" class="form-control">@foreach(var kind in JournalScheduleKinds.All){<option value="@kind">@Model.Label(kind)</option>}</select></div>
+<div class="field-group"><label asp-for="Input.Frequency">@Model.Text("Frekuensi", "Frequency")</label><select asp-for="Input.Frequency" class="form-control">@foreach(var frequency in JournalScheduleFrequencies.All){<option value="@frequency">@Model.Label(frequency)</option>}</select></div>
+<div class="field-group"><label asp-for="Input.StartDate">@Model.Text("Tanggal awal / acuan kalender", "Start date / calendar anchor")</label><input asp-for="Input.StartDate" type="date" class="form-control" required/></div>
+<div class="field-group"><label asp-for="Input.EndDate">@Model.Text("Tanggal akhir", "End date")</label><input asp-for="Input.EndDate" type="date" class="form-control" required/></div>
+<div class="field-group"><label asp-for="Input.Description">@Model.Text("Deskripsi jurnal", "Journal description")</label><textarea asp-for="Input.Description" class="form-control" maxlength="500" required></textarea></div>
+</div>
+<p>@Model.Text("Kalender mengikuti tanggal acuan: jadwal tanggal 31 menjadi hari terakhir pada bulan yang lebih pendek, lalu kembali ke tanggal 31.", "The calendar follows its original anchor: the 31st becomes the last day in a shorter month, then returns to the 31st.")</p>
+<details><summary>Advanced</summary><div class="field-group"><label asp-for="Input.ReversalOffsetDays">@Model.Text("Reversal accrual setelah (hari)", "Accrual reversal after (days)")</label><input asp-for="Input.ReversalOffsetDays" type="number" min="0" max="366" class="form-control"/></div>
+<p>@Model.Text("Accrual memerlukan jeda 1–366 hari. Jadwal reversal tetap tersimpan; tanggal koreksi yang lebih akhir dapat dipilih jika periode terjadwal sudah ditutup.", "Accrual uses an offset of 1–366 days. The planned reversal date is retained; a later correction date can be chosen when the scheduled period has closed.")</p></details>
+</section>
+<section class="content-card form-section"><h2>@Model.Text("Baris jurnal", "Journal lines")</h2>
+<p>@Model.Text("Debit dan kredit harus seimbang. Rate per baris adalah snapshot tetap template ini.", "Debit and credit must balance. Each line rate is the fixed snapshot for this template.")</p>
+<div class="table-responsive"><table class="data-table" data-schedule-lines><thead><tr><th>@Model.Text("Akun", "Account")</th><th>@Model.Text("Departemen", "Department")</th><th>Debit</th><th>@Model.Text("Kredit", "Credit")</th><th>@Model.Text("Kurs", "Rate")</th><th>@Model.Text("Deskripsi", "Description")</th><th></th></tr></thead><tbody>
+@for(var i=0;i<Model.Input.Lines.Count;i++){
+<tr><td><select asp-for="Input.Lines[i].FinanceAccountId" class="form-control" required aria-label="@Model.Text("Akun", "Account")"><option value="">@Model.Text("Pilih akun", "Choose account")</option>@foreach(var option in Model.Accounts){<option value="@option.Id">@option.Label</option>}</select></td>
+<td><select asp-for="Input.Lines[i].DepartmentId" class="form-control" aria-label="@Model.Text("Departemen", "Department")"><option value="">—</option>@foreach(var option in Model.Departments){<option value="@option.Id">@option.Label</option>}</select></td>
+<td><input asp-for="Input.Lines[i].DebitAmount" class="form-control" type="number" min="0" step="0.0001" aria-label="Debit"/></td>
+<td><input asp-for="Input.Lines[i].CreditAmount" class="form-control" type="number" min="0" step="0.0001" aria-label="Credit"/></td>
+<td><input asp-for="Input.Lines[i].ExchangeRateSnapshot" class="form-control" type="number" min="0.00000001" step="0.00000001" aria-label="Rate"/></td>
+<td><input asp-for="Input.Lines[i].Description" class="form-control" maxlength="500" aria-label="@Model.Text("Deskripsi", "Description")"/></td>
+<td><button type="button" class="btn btn-outline" data-schedule-remove aria-label="@Model.Text("Hapus baris Draft", "Remove Draft line")">×</button></td></tr>
+}
+</tbody></table></div><button type="button" class="btn btn-outline" data-schedule-add>@Model.Text("Tambah baris", "Add line")</button>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Simpan Draft template", "Save Draft template")</button></div></section>
+</form>
+}
+else if(doc is not null)
+{
+<section class="content-card form-section"><div class="section-heading"><div><h2>@doc.Header.Code · @doc.Header.Name</h2>
+<p>@Model.Text("Revisi", "Revision") @doc.Header.RevisionNo · @doc.Header.Branch · @doc.Currency · @Model.Label(doc.Header.Kind)</p></div><span class="status-pill">@Model.Label(doc.Header.Status)</span></div>
+<p>@doc.Description</p><p>@Model.Label(doc.Header.Frequency) · @doc.Header.StartDate.ToString("yyyy-MM-dd") → @doc.Header.EndDate.ToString("yyyy-MM-dd")</p>
+<p>@Model.Text("Dampak per kejadian setelah posting", "Impact per occurrence after posting"): Debit @doc.TotalDebit.ToString("N2") · Credit @doc.TotalCredit.ToString("N2") @doc.Currency</p>
+<ol class="process-steps"><li>@Model.Text("Konfigurasi administrator", "Administrator configuration")</li><li>@Model.Text("Publikasi template", "Publish template")</li><li>@Model.Text("Buat Draft sesuai kalender", "Generate dated Draft")</li><li>@Model.Text("Approval → Posting jurnal", "Journal approval → Posting")</li>@if(doc.Header.Kind==JournalScheduleKinds.Accrual){<li>@Model.Text("Reversal accrual", "Accrual reversal")</li>}</ol>
+@if(doc.Header.Status==JournalScheduleStatuses.Draft && Model.CanConfigure){
+<form method="post" asp-page-handler="Publish" asp-route-id="@doc.Header.Id"><input type="hidden" name="baseVersion" value="@doc.Header.Version"/><input type="hidden" name="requestId" value="@Guid.NewGuid()"/><button type="submit" class="btn btn-primary">@Model.Text("Publikasikan template", "Publish template")</button><a asp-page="/Finance/JournalSchedules" asp-route-id="@doc.Header.Id" asp-route-edit="true" class="btn btn-outline">@Model.Text("Edit Draft", "Edit Draft")</a></form>
+}
+@if(doc.CanGenerate){
+@if(doc.DueDates.Any(x=>x<=Model.Today)){
+<form method="post" asp-page-handler="Generate" asp-route-id="@doc.Header.Id" class="form-grid"><input type="hidden" name="baseVersion" value="@doc.Header.Version"/><input type="hidden" name="requestId" value="@Guid.NewGuid()"/>
+<div class="field-group"><label for="scheduled-due">@Model.Text("Kejadian yang akan dibuat", "Occurrence to generate")</label><input id="scheduled-due" name="dueDate" type="date" list="schedule-calendar" min="@doc.Header.StartDate.ToString("yyyy-MM-dd")" max="@(doc.Header.EndDate<Model.Today?doc.Header.EndDate.ToString("yyyy-MM-dd"):Model.Today.ToString("yyyy-MM-dd"))" value="@(doc.DueDates.Where(x=>x<=Model.Today).Select(x=>x.ToString("yyyy-MM-dd")).FirstOrDefault())" class="form-control" required/><datalist id="schedule-calendar">@foreach(var date in doc.DueDates){<option value="@date.ToString("yyyy-MM-dd")"></option>}</datalist></div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">@Model.Text("Buat Draft jurnal", "Generate journal Draft")</button></div></form>
+}else{
+<p>@Model.Text("Semua kejadian sampai hari ini sudah dibuat. Lanjutkan jurnal pada histori atau tunggu tanggal berikutnya dalam kalender.", "All occurrences through today have been generated. Continue a journal in the history or wait for its next calendar date.")</p>
+@if(doc.Occurrences.FirstOrDefault() is { JournalStatus: JournalEntryStatuses.Draft or JournalEntryStatuses.PendingApproval or JournalEntryStatuses.Approved } latest){
+<a asp-page="/GeneralJournals/Overview" asp-route-id="@latest.JournalId" class="btn btn-primary">@Model.Text("Lanjutkan jurnal", "Continue journal")</a>
+}
+}
+<p>@Model.Text("Finance: demo.user05. Buka jurnal yang dihasilkan untuk melihat akun approver yang ditugaskan pada Approval Inbox.", "Finance: demo.user05. Open the generated journal to see its assigned Approval Inbox account.")</p>
+@if (doc.DueDates.Count > 0) { <p>@Model.Text("Tanggal berikutnya dalam kalender", "Next date in the calendar"): @doc.DueDates[0].ToString("yyyy-MM-dd")</p> }
+}
+@if(Model.CanConfigure){<details><summary>Advanced</summary>
+@if(doc.Header.Status!=JournalScheduleStatuses.Draft){<a asp-page="/Finance/JournalSchedules" asp-route-create="true" asp-route-fromRevision="@doc.Header.Id" class="btn btn-outline">@Model.Text("Buat revisi baru", "Create new revision")</a>}
+@if(doc.Header.Status!=JournalScheduleStatuses.Retired){<form method="post" asp-page-handler="Retire" asp-route-id="@doc.Header.Id"><input type="hidden" name="baseVersion" value="@doc.Header.Version"/><label>@Model.Text("Alasan penonaktifan", "Retirement reason")<input name="reason" minlength="8" maxlength="500" class="form-control" required/></label><button class="btn btn-outline" type="submit">@Model.Text("Nonaktifkan template", "Retire template")</button></form>}
+</details>}
+</section>
+<section class="content-card table-card"><h2>@Model.Text("Definisi baris", "Line definition")</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>#</th><th>@Model.Text("Akun", "Account")</th><th>@Model.Text("Departemen", "Department")</th><th>Debit</th><th>@Model.Text("Kredit", "Credit")</th><th>@Model.Text("Kurs", "Rate")</th></tr></thead><tbody>@foreach(var line in doc.Lines){<tr><td>@line.LineNumber</td><td>@line.Account</td><td>@line.Department</td><td>@line.Debit.ToString("N2")</td><td>@line.Credit.ToString("N2")</td><td>@line.ExchangeRate.ToString("0.########")</td></tr>}</tbody></table></div></section>
+<section class="content-card form-section"><h2>@Model.Text("Kejadian dan histori jurnal", "Occurrences and journal history")</h2>
+@if(doc.Occurrences.Count==0){<p>@Model.Text("Belum ada Draft yang dibuat dari template ini.", "No Draft has been generated from this template.")</p>}
+@foreach(var occurrence in doc.Occurrences){<article class="content-card form-section" data-schedule-occurrence="@occurrence.Id"><h3>@occurrence.DueDate.ToString("yyyy-MM-dd") · @occurrence.JournalNumber</h3><span class="status-pill">@Model.Label(occurrence.JournalStatus)</span>
+<a asp-page="/GeneralJournals/Overview" asp-route-id="@occurrence.JournalId" class="btn btn-outline">@Model.Text("Lanjutkan jurnal", "Continue journal")</a>
+@if(occurrence.ReversalDueDate.HasValue){<p>@Model.Text("Reversal terjadwal", "Scheduled reversal"): @occurrence.ReversalDueDate.Value.ToString("yyyy-MM-dd")</p>}
+@if(occurrence.ReversalJournalId.HasValue){<a asp-page="/GeneralJournals/Overview" asp-route-id="@occurrence.ReversalJournalId" class="btn btn-outline">@Model.Text("Lihat jurnal pembalik", "View reversal journal")</a>}
+else if(Model.CanReverse && occurrence.JournalStatus==JournalEntryStatuses.Posted && occurrence.ReversalDueDate.HasValue && occurrence.ReversalDueDate<=Model.Today){
+<details><summary>@Model.Text("Proses reversal accrual", "Process accrual reversal")</summary><form method="post" asp-page-handler="Reverse" asp-route-id="@doc.Header.Id"><input type="hidden" name="occurrenceId" value="@occurrence.Id"/><input type="hidden" name="occurrenceVersion" value="@occurrence.Version"/><input type="hidden" name="requestId" value="@Guid.NewGuid()"/>
+<label>@Model.Text("Alasan", "Reason")<input name="reason" minlength="8" maxlength="500" class="form-control" required/></label><details><summary>Advanced</summary><label>@Model.Text("Tanggal koreksi pada periode terbuka", "Correction date in an open period")<input name="reversalDate" type="date" min="@occurrence.ReversalDueDate.Value.ToString("yyyy-MM-dd")" max="@Model.Today.ToString("yyyy-MM-dd")" value="@occurrence.ReversalDueDate.Value.ToString("yyyy-MM-dd")" class="form-control"/></label></details>
+<button type="submit" class="btn btn-outline">@Model.Text("Buat reversal accrual", "Create accrual reversal")</button></form></details>
+}</article>}
+</section>
+}
+else
+{
+<section class="content-card form-section"><h2>@Model.Text("Template tersedia", "Available templates")</h2>
+<p>@Model.Text("Administrator mengelola definisi dan publikasi. Finance membuat Draft; approval dan posting mengikuti jurnal yang dihasilkan.", "Administrators manage definitions and publication. Finance generates Drafts; approval and posting follow the generated journal.")</p>
+<div class="table-responsive"><table class="data-table"><thead><tr><th>@Model.Text("Template", "Template")</th><th>@Model.Text("Cabang", "Branch")</th><th>@Model.Text("Jenis", "Kind")</th><th>@Model.Text("Frekuensi", "Frequency")</th><th>Status</th></tr></thead><tbody>
+@foreach(var item in Model.Items){<tr><td><a asp-page="/Finance/JournalSchedules" asp-route-id="@item.Id">@item.Code · @item.Name</a><small> · r@(item.RevisionNo)</small></td><td>@item.Branch</td><td>@Model.Label(item.Kind)</td><td>@Model.Label(item.Frequency)</td><td>@Model.Label(item.Status)</td></tr>}
+</tbody></table></div></section>
+}
+@section Scripts {
+<script>
+(()=>{const table=document.querySelector('[data-schedule-lines]');if(!table)return;const body=table.tBodies[0],add=document.querySelector('[data-schedule-add]');
+function index(){[...body.rows].forEach((row,i)=>{row.querySelectorAll('[name]').forEach(e=>{e.name=e.name.replace(/Input\.Lines\[\d+\]/g,'Input.Lines['+i+']');if(e.name==='__Invariant')e.value=e.value.replace(/Input\.Lines\[\d+\]/g,'Input.Lines['+i+']');});row.querySelectorAll('[id]').forEach(e=>e.id=e.id.replace(/Input_Lines_\d+__/g,'Input_Lines_'+i+'__'));row.querySelector('[data-schedule-remove]').disabled=body.rows.length<=2;});add.disabled=body.rows.length>=100;}
+add.addEventListener('click',()=>{if(body.rows.length>=100)return;const row=body.rows[0].cloneNode(true);row.querySelectorAll('select').forEach(e=>e.value='');row.querySelectorAll('input:not([name="__Invariant"])').forEach(e=>e.value=e.name.endsWith('ExchangeRateSnapshot')?'1':e.type==='number'?'0':'');body.append(row);index();});
+body.addEventListener('click',e=>{const remove=e.target.closest('[data-schedule-remove]');if(remove&&body.rows.length>2){remove.closest('tr').remove();index();}});index();})();
+</script>
+}

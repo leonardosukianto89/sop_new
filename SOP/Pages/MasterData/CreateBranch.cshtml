@@ -1,0 +1,81 @@
+@page
+@model SOP.Pages.MasterData.CreateBranchModel
+@{
+    ViewData["Title"] = T["Tambah Branch"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="company">@T["Company"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview" asp-route-type="company" asp-route-id="@Model.ParentId">@Model.CompanyCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Branch Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Branch"]</h1>
+            <span class="record-code">@Model.Input.Code</span>
+        </div>
+        <p>Branch baru akan langsung terhubung ke @Model.CompanyName.</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ParentType" />
+    <input type="hidden" asp-for="ParentId" />
+    <input type="hidden" asp-for="Input.CompanyId" />
+    <input type="hidden" asp-for="Input.Code" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Branch"]</button>
+            <a asp-page="/MasterData/Overview" asp-route-type="company" asp-route-id="@Model.ParentId"
+               asp-fragment="relation-branch" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@Model.CompanyCode · One-to-many relation</div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div><h2>@T["Informasi Branch"]</h2><p>@T["Isi identitas dan alamat operasional branch."]</p></div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Code">@T["Kode"]</label>
+                <input asp-for="Input.Code" class="form-control" disabled />
+                <small>@T["Dibuat otomatis dari prefix Branch di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama Branch"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Address">@T["Alamat"] <b>*</b></label>
+                <textarea asp-for="Input.Address" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.Address" class="field-error"></span>
+            </div>
+            <div class="field-group"><label asp-for="Input.Latitude">Latitude</label><input asp-for="Input.Latitude" class="form-control" inputmode="decimal" /><span asp-validation-for="Input.Latitude"></span></div>
+                <div class="field-group"><label asp-for="Input.Longitude">Longitude</label><input asp-for="Input.Longitude" class="form-control" inputmode="decimal" /><span asp-validation-for="Input.Longitude"></span></div>
+                <div class="field-group">
+                <label asp-for="Input.Phone">@T["Telepon"]</label>
+                <input asp-for="Input.Phone" class="form-control" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Email">@T["Email"]</label>
+                <input asp-for="Input.Email" class="form-control" type="email" />
+                <span asp-validation-for="Input.Email" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2 checkbox-field">
+                <label class="checkbox-row">
+                    <input asp-for="Input.IsHeadOffice" />
+                    @T["Jadikan head office company"]
+                </label>
+                <span asp-validation-for="Input.IsHeadOffice" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

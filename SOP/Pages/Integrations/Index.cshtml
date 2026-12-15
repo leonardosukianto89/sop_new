@@ -1,0 +1,200 @@
+@page
+@model SOP.Pages.Integrations.IndexModel
+@{
+    ViewData["Title"] = T[Model.Title];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+    var actionKind = Model.Type switch
+    {
+        "api-client" => "api-client",
+        "webhook" => "webhook",
+        _ => string.Empty
+    };
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Integration API"]</span>
+        <h1>@T[Model.Title]</h1>
+        <p>@T[Model.Description]</p>
+    </div>
+    @if (Model.CanManageLocalDemo)
+    {
+        <a asp-page="/Integrations/Demo" class="btn btn-secondary">@T["Local demo · Administrator"]</a>
+    }
+</div>
+
+@if (Model.Metrics is { } metrics)
+{
+    <section class="metric-grid" aria-label="@T["Ringkasan Integration API"]">
+        <article class="metric-card">
+            <span class="metric-icon metric-blue">API</span>
+            <div>
+                <span>@T["API client aktif"]</span>
+                <strong>@metrics.ApiClientsActive</strong>
+                <small>@metrics.ApiClientsRevoked revoked - @metrics.WebhookSubscriptionsActive webhook aktif</small>
+            </div>
+            <span class="metric-arrow">@T["Status"]</span>
+        </article>
+        <article class="metric-card">
+            <span class="metric-icon metric-amber">Q</span>
+            <div>
+                <span>@T["Outbox pending"]</span>
+                <strong>@metrics.OutboxPending</strong>
+                <small>@metrics.OutboxProcessing processing - @metrics.OutboxDeadLetter dead-letter - retry @Model.NextWebhookRetryLabel</small>
+            </div>
+            <span class="metric-arrow">@metrics.OutboxPublished sent</span>
+        </article>
+        <article class="metric-card">
+            <span class="metric-icon metric-green">%</span>
+            <div>
+                <span>@T["Webhook success 24 jam"]</span>
+                <strong>@metrics.WebhookSuccessRatePercent.ToString("0.##")%</strong>
+                <small>@metrics.WebhookDeliveriesSucceededWindow success - @metrics.WebhookDeliveriesFailedWindow failed dari @metrics.WebhookDeliveriesWindow delivery</small>
+            </div>
+            <span class="metric-arrow">24h</span>
+        </article>
+        <article class="metric-card">
+            <span class="metric-icon metric-violet">LOG</span>
+            <div>
+                <span>@T["Integration error rate 24 jam"]</span>
+                <strong>@metrics.IntegrationErrorRatePercent.ToString("0.##")%</strong>
+                <small>@metrics.IntegrationLogErrorsWindow error dari @metrics.IntegrationLogsWindow log - generated @metrics.GeneratedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC</small>
+            </div>
+            <span class="status-pill @Model.MetricsHealthClass">@Model.MetricsHealthLabel</span>
+        </article>
+    </section>
+}
+
+<div class="tab-nav">
+    @foreach (var type in Model.Types)
+    {
+        <a asp-page="/Integrations/Index" asp-route-type="@type.Key"
+           class="@(Model.Type == type.Key ? "active" : "")">@T[type.Label]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["{0} list", T[Model.Title]]</h2>
+            <p>@T["Kode bisa diklik untuk membuka overview. Outbox DeadLetter dapat diretry manual sesuai permission."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="type" value="@Model.Type" />
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search" placeholder="@T["Filter kode, nama, kategori, status, atau ringkasan"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/Integrations/Index" asp-route-type="@Model.Type"
+               asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+               class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+
+    <bulk-delete-toolbar kind="@actionKind" form-id="bulk-delete-integration"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+            <tr>
+                <bulk-delete-header kind="@actionKind" form-id="bulk-delete-integration" />
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="code" asp-route-direction="@Model.NextDirection("code")">@T["Kode"] <span>@Model.SortIndicator("code")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="name" asp-route-direction="@Model.NextDirection("name")">@T["Nama/Event"] <span>@Model.SortIndicator("name")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="category" asp-route-direction="@Model.NextDirection("category")">@T["Kategori"] <span>@Model.SortIndicator("category")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="status" asp-route-direction="@Model.NextDirection("status")">@T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="summary" asp-route-direction="@Model.NextDirection("summary")">@T["Ringkasan"] <span>@Model.SortIndicator("summary")</span></a></th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <strong>@T["Data integration tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau pilih tab integration lain."]</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="@actionKind" record-id="@item.Id"
+                                        form-id="bulk-delete-integration"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/Integrations/Overview" asp-route-type="@item.Type" asp-route-id="@item.Id"
+                           class="master-code-link"><code class="inline-code">@item.Code</code></a>
+                    </td>
+                    <td><strong>@item.Name</strong></td>
+                    <td>@item.Category</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                    <td>@item.Summary</td>
+                    <td class="action-cell">
+                        @if (Model.CanRetry && item.IsRetryable)
+                        {
+                            <form method="post" asp-page-handler="Retry" asp-route-id="@item.Id" class="inline-form">
+                                <input type="hidden" asp-for="Type" />
+                                <input type="hidden" asp-for="Search" />
+                                <input type="hidden" asp-for="Sort" />
+                                <input type="hidden" asp-for="Direction" />
+                                <input type="hidden" asp-for="CurrentPage" />
+                                <button type="submit" class="btn btn-outline">@T["Retry Manual"]</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-page="/Integrations/Overview" asp-route-type="@item.Type" asp-route-id="@item.Id">@T["Lihat overview"]</a>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="pagination-bar" aria-label="@T["Paging {0}", T[Model.Title]]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber"
+                   class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

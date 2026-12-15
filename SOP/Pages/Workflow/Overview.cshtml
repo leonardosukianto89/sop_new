@@ -1,0 +1,195 @@
+@page
+@model SOP.Pages.Workflow.OverviewModel
+@using SOPMODEL.Entities.Workflow
+@{
+    ViewData["Title"] = Model.Definition.Code;
+    var version = Model.SelectedVersion;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/Workflow/Index">@T["Workflow"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Definition.Code</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.Definition.Name</h1>
+            <span class="record-code">@Model.Definition.Code</span>
+        </div>
+        <p>@(Model.Definition.Description ?? T["No description."].Value)</p>
+    </div>
+    <a asp-page="/Workflow/Index" class="btn btn-outline">@T["Kembali"]</a>
+</div>
+
+<div class="action-bar">
+    <div class="action-bar-left">
+        @if (version.Status == WorkflowVersionStatuses.Draft && Model.CanEdit)
+        {
+            <a asp-page="/Workflow/Create" asp-route-versionId="@version.Id"
+               class="btn btn-outline">@T["Edit"]</a>
+        }
+        @if (version.Status == WorkflowVersionStatuses.Draft && Model.CanTest)
+        {
+            <form method="post" asp-page-handler="MoveToTest"
+                  asp-route-id="@Model.Definition.Id"
+                  asp-route-versionId="@version.Id"
+                  asp-route-expectedVersion="@version.Version">
+                <button type="submit" class="btn btn-primary">@T["Kirim ke Test"]</button>
+            </form>
+        }
+        @if (version.Status == WorkflowVersionStatuses.Test && Model.CanPublish)
+        {
+            <form method="post" asp-page-handler="Publish"
+                  asp-route-id="@Model.Definition.Id"
+                  asp-route-versionId="@version.Id"
+                  asp-route-expectedVersion="@version.Version"
+                  data-confirm="@T["Publish version ini? Published version sebelumnya akan menjadi Retired."]">
+                <button type="submit" class="btn btn-primary">@T["Publish"]</button>
+            </form>
+        }
+        @if (version.Status != WorkflowVersionStatuses.Draft && Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="Clone"
+                  asp-route-id="@Model.Definition.Id"
+                  asp-route-versionId="@version.Id">
+                <button type="submit" class="btn btn-outline">@T["Edit (Clone ke Draft)"]</button>
+            </form>
+        }
+        @if (version.Status == WorkflowVersionStatuses.Retired && Model.CanPublish)
+        {
+            <form method="post" asp-page-handler="Rollback"
+                  asp-route-id="@Model.Definition.Id"
+                  asp-route-versionId="@version.Id"
+                  data-confirm="@T["Rollback akan membuat Published version baru dari version ini. Lanjutkan?"]">
+                <button type="submit" class="btn btn-outline">@T["Rollback"]</button>
+            </form>
+        }
+    </div>
+    <div class="action-bar-meta">
+        <span class="status-pill status-active">@version.Status</span>
+        · Configuration v@(version.Number) · Row version @version.Version
+    </div>
+</div>
+
+<div data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="versions">Versions (@Model.Versions.Count)</button>
+        <button type="button" data-tab-target="steps">Steps (@Model.Steps.Count)</button>
+        <button type="button" data-tab-target="instances">Instances (@Model.Instances.Count)</button>
+        <record-audit-tab resource="WORKFLOW" entity-id="@Model.Definition.Id" />
+    </nav>
+
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="overview-grid">
+            <div><dt>@T["Resource"]</dt><dd>@Model.Definition.Resource</dd></div>
+            <div><dt>@T["Event"]</dt><dd>@Model.Definition.EventCode</dd></div>
+            <div><dt>@T["Version"]</dt><dd>v@(version.Number)</dd></div>
+            <div><dt>@T["Status"]</dt><dd>@version.Status</dd></div>
+            <div><dt>@T["Effective From"]</dt><dd>@(version.EffectiveFrom?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd></div>
+            <div><dt>@T["Effective To"]</dt><dd>@(version.EffectiveTo?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</dd></div>
+            <div><dt>@T["Delegation"]</dt><dd>@T[version.AllowDelegation ? "Diizinkan" : "Tidak"]</dd></div>
+            <div><dt>@T["Instance"]</dt><dd>@version.InstanceCount</dd></div>
+        </div>
+        <div class="workflow-json-block">
+            <strong>@T["Match Condition"]</strong>
+            <pre>@version.MatchConditionJson</pre>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="versions" hidden>
+        <div class="table-card-heading">
+            <div><h2>@T["Version History"]</h2><p>@T["Klik nomor version untuk memeriksa snapshot konfigurasi."]</p></div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["Version"]</th><th>@T["Status"]</th><th>@T["Step"]</th><th>@T["Instance"]</th><th>@T["Created"]</th><th>@T["Published/Retired"]</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Versions)
+                {
+                    <tr>
+                        <td><a asp-page="/Workflow/Overview" asp-route-id="@Model.Definition.Id"
+                               asp-route-versionId="@item.Id" class="master-code-link">
+                            <code class="inline-code">v@(item.Number)</code>
+                        </a></td>
+                        <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                        <td>@item.StepCount</td>
+                        <td>@item.InstanceCount</td>
+                        <td>@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@((item.PublishedAt ?? item.RetiredAt)?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="steps" hidden>
+        <div class="table-card-heading"><div><h2>Approval Steps · v@(version.Number)</h2><p>@T["Snapshot step mengikuti version yang dipilih."]</p></div></div>
+        <div class="workflow-step-summary">
+        @foreach (var step in Model.Steps)
+        {
+            <article>
+                <header>
+                    <span class="workflow-step-index">@step.Sequence</span>
+                    <div><strong>@step.Name</strong><small>@step.Code · @step.DecisionMethod</small></div>
+                </header>
+                <dl>
+                    <div><dt>@T["Approver"]</dt><dd>@step.ApproverType</dd></div>
+                    <div><dt>@T["Reference"]</dt><dd><code>@(step.ApproverReference ?? "Context manager")</code></dd></div>
+                    <div><dt>@T["Due"]</dt><dd>@(step.DueMinutes?.ToString() ?? "—") menit</dd></div>
+                    <div><dt>@T["Reminder"]</dt><dd>@(step.ReminderOffsetMinutes?.ToString() ?? "—") / @(step.ReminderRepeatMinutes?.ToString() ?? "—") menit</dd></div>
+                    <div><dt>@T["Escalation"]</dt><dd>@(step.EscalationMinutes?.ToString() ?? "—") menit</dd></div>
+                </dl>
+                <pre>@step.ConditionJson</pre>
+            </article>
+        }
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="instances" hidden>
+        <div class="table-card-heading"><div><h2>Workflow Instances · v@(version.Number)</h2><p>@T["Eksekusi yang terikat immutable ke version ini."]</p></div></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["record"]</th><th>@T["Event"]</th><th>@T["Revision/Cycle"]</th><th>@T["Status"]</th><th>@T["Started"]</th><th>@T["Completed"]</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Instances)
+                {
+                    <tr>
+                        <td><code>@item.Resource · @item.EntityId</code></td>
+                        <td>@item.EventCode</td>
+                        <td>r@(item.Revision) / c@(item.Cycle)</td>
+                        <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                        <td>@item.StartedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(item.CompletedAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                    </tr>
+                }
+                @if (Model.Instances.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="empty-state"><strong>@T["Belum ada instance"]</strong></div></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <record-audit-panel resource="WORKFLOW" entity-id="@Model.Definition.Id" />
+    <section class="content-card form-section" data-tab-panel="audit-legacy" hidden>
+        <div class="section-heading"><div><h2>@T["Audit Workflow"]</h2><p>@T["Create, edit Draft, Test, Publish, clone, dan rollback."]</p></div></div>
+        <div class="audit-list">
+        @foreach (var item in Model.AuditItems)
+        {
+            <article>
+                <span class="audit-icon">@item.Action[..1]</span>
+                <div><strong>@item.ActorName · @item.Action</strong><p>@item.Summary</p></div>
+                <time>@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time>
+            </article>
+        }
+        @if (Model.AuditItems.Count == 0)
+        {
+            <div class="empty-state"><strong>@T["Belum ada audit"]</strong></div>
+        }
+        </div>
+    </section>
+</div>

@@ -1,0 +1,118 @@
+@page
+@model SOP.Pages.SupplierQualifications.ReviewModel
+@{
+    ViewData["Title"] = T["Supplier qualification"];
+    var review = Model.Review;
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/SupplierQualifications/Index">@T["Supplier qualification"]</a> / <a asp-page="/MasterData/Overview" asp-route-type="business-partner" asp-route-id="@Model.SupplierId">@Model.Supplier.Code</a></span>
+    <h1>@T["Supplier qualification"] · @Model.Supplier.Code</h1>
+    <transaction-organization entity="SupplierQualificationReview" entity-id="@(Model.Review?.Id ?? Guid.Empty)" />
+    <p>@T["Assess supplier"] → @T["Submit for approval"] → @T["Qualified purchasing"]</p>
+</div>
+@if (Model.Message is not null) { <div class="alert alert-info" role="status">@SOP.Localization.UiText.Message(Model.Message)</div> }
+<section class="content-card form-section" id="supplier-eligibility">
+    <h2>@T["Purchasing eligibility"]: <span data-eligibility="@Model.Eligibility.Status">@T[Model.Eligibility.Status]</span></h2>
+    <p>@T[Model.Eligibility.Message]</p>
+    <p>@T["Impact"]: @T["Qualification changes permission to make new purchasing commitments. It does not post stock, cash or journals. Existing approved orders can still be fulfilled and settled."]</p>
+    @if (Model.Eligibility.Eligible) { <a class="btn btn-primary" asp-page="/Purchasing/Index" asp-route-type="request">@T["Continue purchasing"]</a> }
+    @if (Model.CanCreate)
+    {
+        <form method="post" asp-page-handler="Create" id="create-qualification-review">
+            <input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@(Model.Qualification?.Version ?? 0)" />
+            <input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+            <div class="form-grid"><label>@T["Valid From"] <input asp-for="ValidFrom" type="date" required /></label><label>@T["Valid To"] <input asp-for="ValidTo" type="date" required /></label></div>
+            <button class="btn @(Model.Eligibility.Eligible ? "btn-outline" : "btn-primary")" type="submit">@(review is null ? T["Start qualification review"] : T["Reopen as new revision"])</button>
+        </form>
+    }
+    @if (Model.Qualification?.IsSuspended == true) { <p>@T["Suspension remains until a new review is approved."]</p> }
+</section>
+@if (review is not null)
+{
+    <section class="content-card form-section" id="qualification-review" data-review-id="@review.Id" data-version="@review.Version" data-status="@review.Status">
+        <h2>@Model.Policy.Protect("number", review.Number) · @T["Revision"] @review.RevisionNumber</h2>
+        <p>@T["Status"]: @Model.Policy.Protect("status", review.Status) · @T["Version"] @review.Version</p>
+        @if (Model.Policy.IsFormVisible("validFrom")) { <span>@T["Valid From"]: @Model.Policy.Protect("validFrom", review.ValidFrom.ToString("yyyy-MM-dd"))</span> }
+        @if (Model.Policy.IsFormVisible("validTo")) { <span> · @T["Valid To"]: @Model.Policy.Protect("validTo", review.ValidTo.ToString("yyyy-MM-dd"))</span> }
+        @if (Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="Save" id="save-qualification-review">
+                <input type="hidden" name="Id" value="@review.Id" /><input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@review.Version" />
+                <input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+                <div class="form-grid"><label>@T["Valid From"] <input asp-for="ValidFrom" type="date" required /></label><label>@T["Valid To"] <input asp-for="ValidTo" type="date" required /></label></div>
+                <h3>@T["Assessment and evidence"]</h3>
+                @for (var i = 0; i < Model.Criteria.Count; i++)
+                {
+                    <fieldset class="form-section"><legend>@T[Model.Criteria[i].Name] @(Model.Criteria[i].Required ? "*" : "")</legend>
+                        <input type="hidden" asp-for="Criteria[i].Code" /><input type="hidden" asp-for="Criteria[i].Name" /><input type="hidden" asp-for="Criteria[i].Required" />
+                        <label>@T["Result"] <select asp-for="Criteria[i].Result"><option value="NotReviewed">@T["Not reviewed"]</option><option value="Pass">@T["Pass"]</option><option value="Fail">@T["Fail"]</option></select></label>
+                        <label>@T["Evidence reference and findings"] <textarea asp-for="Criteria[i].Evidence" maxlength="2000" rows="2"></textarea></label>
+                    </fieldset>
+                }
+                <details><summary>@T["Advanced"]</summary><label>@T["Review summary"] <textarea asp-for="Summary" maxlength="2000"></textarea></label></details>
+                <p>@T["Every required criterion needs Pass and an evidence reference before submission."]</p>
+                <button class="btn @(Model.CanSubmit ? "btn-outline" : "btn-primary")" type="submit">@T["Save assessment"]</button>
+            </form>
+        }
+        else
+        {
+            @if (Model.ShowAssessment && Model.UnmaskedAssessment)
+            {
+                <dl>@foreach (var item in Model.Criteria) { <dt>@T[item.Name] · @T[item.Result]</dt><dd>@item.Evidence</dd> }</dl>
+            }
+            else if (Model.ShowAssessment) { <p>@T["Assessment evidence is masked for this role."]</p> }
+            <p>@Model.DisplaySummary</p>
+        }
+        @if (Model.CanSubmit)
+        {
+            <form method="post" asp-page-handler="Submit" id="submit-qualification-review">
+                <input type="hidden" name="Id" value="@review.Id" /><input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@review.Version" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+                <p>@T["Every required criterion needs Pass and an evidence reference before submission."]</p><button class="btn btn-primary" type="submit">@T["Submit for approval"]</button>
+            </form>
+        }
+        @if (review.Status == "PendingApproval")
+        {
+            <p>@T["Required approver account"]: @string.Join(", ", Model.Approvers.Select(x => x.Login))</p>
+            @if (Model.WorkflowId.HasValue) { <a asp-page="/Workflow/Inbox" asp-route-instanceId="@Model.WorkflowId">@T["Open approval inbox"]</a> }
+            @if (Model.CanApprove || Model.CanReject || Model.CanRequestRevision)
+            {
+                <form method="post" asp-page-handler="Decision" id="decide-qualification-review">
+                    <input type="hidden" asp-for="ExpectedWorkflowVersion" />
+                    <input type="hidden" name="Id" value="@review.Id" /><input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@review.Version" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+                    <label>@T["Decision reason"] <textarea asp-for="Reason" maxlength="2000"></textarea></label>
+                    @if (Model.CanApprove) { <button name="decision" value="Approved" class="btn btn-primary">@T["Approve qualification"]</button> }
+                    @if (Model.CanReject) { <button name="decision" value="Rejected" class="btn btn-outline">@T["Reject"]</button> }
+                    @if (Model.CanRequestRevision) { <button name="decision" value="RevisionRequested" class="btn btn-outline">@T["Request revision"]</button> }
+                </form>
+            }
+        }
+    </section>
+}
+<details class="content-card form-section"><summary>@T["Advanced"] · @T["Suspension and cancellation"]</summary>
+@if (Model.CanSuspend)
+{
+    @if (Model.Qualification?.IsSuspended != true && Model.Qualification?.ApprovedReviewId is not null)
+    {
+        <form method="post" asp-page-handler="Suspend" id="suspend-qualification">
+            <input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@Model.Qualification!.Version" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+            <label>@T["Suspension reason"] <textarea asp-for="Reason" required maxlength="1000"></textarea></label><button class="btn btn-outline">@T["Suspend qualification"]</button>
+        </form>
+    }
+    @if (review?.Status is "Draft" or "PendingApproval")
+    {
+        <form method="post" asp-page-handler="Cancel" id="cancel-qualification-review">
+            <input type="hidden" name="Id" value="@review.Id" /><input type="hidden" asp-for="SupplierId" /><input type="hidden" name="ExpectedVersion" value="@review.Version" /><input type="hidden" name="IdempotencyKey" value="@Guid.NewGuid().ToString("N")" />
+            <label>@T["Cancellation reason"] <textarea asp-for="Reason" required maxlength="2000"></textarea></label><button class="btn btn-outline">@T["Cancel current review"]</button>
+        </form>
+    }
+}
+<p>@T["Supplier blacklist is managed in the supplier overview. Removing a blacklist does not remove a qualification suspension or extend expired approval."]</p>
+<a asp-page="/MasterData/Overview" asp-route-type="business-partner" asp-route-id="@Model.SupplierId">@T["Open supplier overview"]</a>
+</details>
+<section class="content-card form-section"><h2>@T["Review and decision history"]</h2>
+    <ul>@foreach (var item in Model.Reviews) { <li><a asp-page="/SupplierQualifications/Review" asp-route-id="@item.Id">@Model.Policy.Protect("number", item.Number)</a> · @Model.Policy.Protect("status", item.Status)</li> }</ul>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Date"]</th><th>@T["Action"]</th><th>@T["Actor"]</th><th>@T["Reason"]</th></tr></thead><tbody>
+    @foreach (var item in Model.History) { <tr><td>@item.OccurredAt.ToString("yyyy-MM-dd HH:mm 'UTC'")</td><td>@item.Action · @Model.Policy.Protect("status", item.ToStatus)</td><td>@item.ActorId</td><td>@(Model.UnmaskedDetails ? item.Comment : null)</td></tr> }
+    </tbody></table></div>
+</section>
+@if (review is not null && Model.UnmaskedDetails) { <record-audit-panel resource="SUPPLIER_QUALIFICATION" entity-id="@review.Id" tab-panel="false" /> }

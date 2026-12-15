@@ -1,0 +1,356 @@
+@page "{id:guid}"
+@model SOP.Pages.Payments.OverviewModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<document-workflow resource="PAYMENT" document-id="@Model.Id" />
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Payments/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a>
+        <span class="breadcrumb-separator">&gt;</span>
+        <strong>@Model.Code</strong>
+    </span>
+    <div class="title-line">
+        <h1>@Model.Title</h1>
+        <span class="record-code">@Model.Code</span>
+        <span class="status-pill status-active">@T[Model.Status]</span>
+        @if (Model.Type == "payment") { <document-print kind="payment" record-id="@Model.Id" /> }
+    </div>
+    <transaction-organization entity="@(Model.Type == "open-item" ? "OpenItem" : "Payment")" entity-id="@Model.Id" />
+</div>
+
+<div class="master-form" data-tab-root
+     data-autosave="@(Model.CanEditPaymentDraft ? "true" : "false")"
+     data-resource="@PermissionResources.Payment"
+     data-entity-id="@Model.Id"
+     data-version="@Model.BaseVersion">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/Payments/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.OpeningSourceId is { } manualOpeningId)
+            {
+                <a asp-page="/Finance/FxValuations" asp-route-openingId="@manualOpeningId"
+                   asp-fragment="opening-correction" class="btn btn-outline">@T["Saldo awal dan koreksi"]</a>
+            }
+            @if (Model.Type == "payment")
+            {
+                <a asp-page="/Payments/Withholding" asp-route-paymentId="@Model.Id" class="btn btn-outline">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "id" ? "Pajak potong" : "Withholding")</a>
+            }
+            @if (Model.CanEditPaymentDraft)
+            {
+                <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            }
+            @if (Model.Type == "payment" && Model.CanSubmit)
+            {
+                <form method="post" asp-page-handler="Submit" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+                </form>
+            }
+            @if (Model.Type == "payment" && Model.CanApprove)
+            {
+                <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+                </form>
+            }
+            @if (Model.Type == "payment" && Model.CanPost)
+            {
+                <form method="post" asp-page-handler="Post" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Catat pembayaran"]</button>
+                </form>
+            }
+            @if (Model.Type == "payment" && Model.CanCancel)
+            {
+                <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-outline">@T["Cancel"]</button>
+                </form>
+            }
+        </div>
+        @if (Model.Type == "payment") { <a asp-page="/Payments/Details" asp-route-paymentId="@Model.Id" class="btn btn-outline">@T["Rincian Pembayaran / Giro"]</a> }
+        <div class="action-bar-meta">
+            @T["PAYMENT - Version"] <span data-version-label>@Model.BaseVersion</span> - @Model.Relations.Count relation
+        </div>
+    </div>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        @foreach (var relation in Model.Relations)
+        {
+            <button type="button" data-tab-target="relation-@relation.Key">@T[relation.Label] <span>@relation.Items.Count</span></button>
+        }
+        @if (Model.Type == "payment") { <button type="button" data-tab-target="attachment">@T["Attachment"]</button> }
+        <record-audit-tab resource="PAYMENT" entity-id="@Model.Id" />
+    </nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi utama"]</h2>
+                <p>@T["{0} summary", T[Model.TypeLabel]]</p>
+            </div>
+            @if (Model.CanEditPaymentDraft)
+            {
+                <a href="#edit-payment" class="btn btn-primary">@T["Edit"]</a>
+            }
+            else if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-outline" disabled
+                        title="@T["Payment hanya dapat diedit pada status Draft; Open Item mengikuti dokumen sumber."]">@T["Edit"]</button>
+            }
+        </div>
+        <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>
+                    @if (field.TargetPage is not null && field.TargetId.HasValue)
+                    {
+                        <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                           asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                    @if (field.Label == "Source" && Model.OpeningSourceId is { } openingId)
+                    {
+                        <a asp-page="/Finance/FxValuations" asp-route-openingId="@openingId"
+                           class="overview-relation-link">@T["View opening and corrections"]</a>
+                    }
+                </dd>
+            </div>
+        }
+        </dl>
+    </section>
+    @if (Model.CorrectionDate is not null || Model.CorrectionReason is not null || Model.CorrectionJournalId.HasValue)
+    {
+        <section class="content-card form-section" data-tab-panel="overview" data-payment-correction>
+            <h2>@T["Reversal pembayaran"]</h2>
+            <p>@Model.CorrectionDate · @Model.CorrectionReason</p>
+            @if (Model.CorrectionJournalId.HasValue)
+            {
+                <a asp-page="/GeneralJournals/Overview" asp-route-id="@Model.CorrectionJournalId" class="btn btn-outline">@T["Lihat jurnal pembalik"]</a>
+            }
+        </section>
+    }
+    @if (Model.CanReverse)
+    {
+        <details class="content-card form-section" data-tab-panel="overview" data-payment-reversal>
+            <summary>@T["Advanced"] · @T["Reversal pembayaran"]</summary>
+            <p>@T["Reversal mengembalikan outstanding dan membalik jurnal kas/bank pada tanggal yang dipilih. Pembayaran asli dan histori tetap tersimpan."]</p>
+            <form method="post" asp-page-handler="Reverse" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="form-grid">
+                <input type="hidden" asp-for="BaseVersion" data-current-version />
+                <div class="field-group">
+                    <label asp-for="ReversalDate">@T["Tanggal reversal"]</label>
+                    <input asp-for="ReversalDate" type="date" class="form-control" required />
+                </div>
+                <div class="field-group">
+                    <label asp-for="ReversalReason">@T["Alasan reversal"]</label>
+                    <textarea asp-for="ReversalReason" maxlength="500" class="form-control" required></textarea>
+                </div>
+                <div class="form-actions form-span-2"><button class="btn btn-outline" type="submit">@T["Proses reversal"]</button></div>
+            </form>
+        </details>
+    }
+    @if (Model.Draft is not null)
+    {
+        <section id="edit-payment" class="content-card form-section" data-tab-panel="overview">
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Edit Draft"]</h2>
+                    <p>@T["Perubahan header tersimpan otomatis melalui socket. Tombol Submit memakai version terbaru."]</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group">
+                    <label>@T["Direction"]</label>
+                    <select class="form-control" data-field="direction">
+                        @foreach (var direction in Model.Directions)
+                        {
+                            <option value="@direction" selected="@(direction == Model.Draft.Direction)">@direction</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Branch"]</label>
+                    <select class="form-control" data-field="branchId">
+                        @foreach (var option in Model.Branches)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.BranchId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Business Partner"]</label>
+                    <select class="form-control" data-field="businessPartnerId">
+                        <option value="">@T["Tanpa partner"]</option>
+                        @foreach (var option in Model.Partners)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.BusinessPartnerId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Currency"]</label>
+                    <select class="form-control" data-field="currencyId">
+                        @foreach (var option in Model.Currencies)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.CurrencyId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Payment Method"]</label>
+                    <select class="form-control" data-field="paymentMethodId">
+                        @foreach (var option in Model.Methods)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.PaymentMethodId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Cash/Bank Account"]</label>
+                    <select class="form-control" data-field="cashBankAccountId">
+                        <option value="">@T["Tidak diisi"]</option>
+                        @foreach (var option in Model.CashBankAccounts)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.CashBankAccountId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Partner Bank Account"]</label>
+                    <select class="form-control" data-field="partnerBankAccountId">
+                        <option value="">@T["Tidak diisi"]</option>
+                        @foreach (var option in Model.PartnerBankAccounts)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.Draft.PartnerBankAccountId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Transaction Date"]</label>
+                    <input class="form-control" type="date" data-field="transactionDate"
+                           value="@Model.Draft.TransactionDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Value Date"]</label>
+                    <input class="form-control" type="date" data-field="valueDate"
+                           value="@Model.Draft.ValueDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Amount"]</label>
+                    <input class="form-control" type="number" step="0.01" min="0.01" data-field="amount"
+                           value="@Model.Draft.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Exchange Rate Snapshot"]</label>
+                    <input class="form-control" type="number" step="0.000000000001" min="0.000000000001"
+                           data-field="exchangeRateSnapshot"
+                           value="@Model.Draft.ExchangeRateSnapshot.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Reference Number"]</label>
+                    <input class="form-control" maxlength="70" data-field="referenceNumber"
+                           value="@Model.Draft.ReferenceNumber" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group form-span-2">
+                    <label>@T["Catatan"]</label>
+                    <textarea class="form-control" rows="3" maxlength="1000" data-field="note">@Model.Draft.Note</textarea>
+                    <small data-lock-indicator></small>
+                </div>
+            </div>
+        </section>
+    }
+    @foreach (var relation in Model.Relations)
+    {
+        <section class="content-card form-section relation-list-section" data-tab-panel="relation-@relation.Key"
+                 data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T[relation.Label]</h2>
+                    <p>@T["Data turunan dan histori terkait."]</p>
+                </div>
+                <span class="result-count"><span data-list-count>@relation.Items.Count</span> @T["record"]</span>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter detail"]" />
+                </div>
+                @if (relation.Key == "allocation" && Model.CanAddAllocation)
+                {
+                    <a asp-page="/Payments/AddAllocation" asp-route-paymentId="@Model.Id" class="btn btn-primary">@T["+ Tambah Allocation"]</a>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"]</button></th>
+                            <th>@T["Tipe"]</th>
+                            <th>@T["Ringkasan"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-list-empty hidden>
+                            <td colspan="4"><div class="empty-state"><strong>@T["Belum ada data"]</strong></div></td>
+                        </tr>
+                        @foreach (var row in relation.Items)
+                        {
+                            <tr data-list-row>
+                                <td>
+                                    @if (row.TargetPage is not null)
+                                    {
+                                        <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType"
+                                           asp-route-id="@row.Id" class="master-code-link">
+                                            <code class="inline-code">@row.Code</code>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <code class="inline-code">@row.Code</code>
+                                    }
+                                </td>
+                                <td><strong>@row.Name</strong></td>
+                                <td>@row.Category</td>
+                                <td>@row.Summary</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+    }
+    @if (Model.Type == "payment")
+    {
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "payment", recordId = Model.Id })
+    }
+    <record-audit-panel resource="PAYMENT" entity-id="@Model.Id" />
+</div>

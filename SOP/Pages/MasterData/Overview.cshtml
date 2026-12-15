@@ -1,0 +1,215 @@
+@page "{id:guid}"
+@model SOP.Pages.MasterData.OverviewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Code</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.Title</h1>
+            <span class="record-code">@Model.Code</span>
+            <span class="status-pill @Model.StatusCss">@Model.StatusLabel</span>
+        </div>
+    </div>
+</div>
+
+@if (TempData["InvitationLink"] is string invitationLink)
+{
+    <div class="invitation-panel">
+        <div><strong>@T["Tautan aktivasi berhasil dibuat"]</strong><span>@T["Salin dan kirimkan tautan ini kepada user melalui kanal tepercaya."]</span></div>
+        <div class="copy-field"><input value="@invitationLink" readonly id="invitation-link" /><button type="button" data-copy-target="#invitation-link">@T["Salin"]</button></div>
+    </div>
+}
+
+<div class="master-form" data-tab-root>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        @if (Model.CanReviewSupplierQualification) { <a asp-page="/SupplierQualifications/Review" asp-route-supplierId="@Model.Id" class="btn btn-outline">@T["Supplier qualification"]</a> }
+        <div class="action-bar-meta">@Model.Resource · @Model.Relations.Count relation</div>
+    </div>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        @foreach (var relation in Model.Relations)
+        {
+            <button type="button" data-tab-target="@($"relation-{relation.Key}")">
+                @T[relation.Label] <span>@relation.Items.Count</span>
+            </button>
+        }
+        @if (Model.RefundSources is not null)
+        {
+            <button type="button" data-tab-target="supplier-refunds">@T["Refund Supplier"] <span>@Model.RefundSources.Count</span></button>
+        }
+        <record-audit-tab resource="@Model.Resource" entity-id="@Model.Id" />
+    </nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading">
+            <div><h2>@T["Informasi utama"]</h2><p>@T["Field utama milik master ini."]</p></div>
+            <div class="table-heading-actions">
+                @if (Model.CanEditCompany)
+                {
+                    <a asp-page="/Company/Index" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditCurrency)
+                {
+                    <a asp-page="/MasterData/EditCurrency" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditBank)
+                {
+                    <a asp-page="/Banks/Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditPaymentTerm)
+                {
+                    <a asp-page="/PaymentTerms/Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditFinanceAccount)
+                {
+                    <a asp-page="/FinanceAccounts/Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditFinanceAccountSubtype)
+                {
+                    <a asp-page="/FinanceAccounts/EditSubtype" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditBusinessPartnerGroup)
+                {
+                    <a asp-page="/BusinessPartnerGroups/Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditHolidayCalendar)
+                {
+                    <a asp-page="/HolidayCalendars/Edit" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+                else if (Model.CanEditOperationalMaster)
+                {
+                    <a asp-page="/MasterData/Edit" asp-route-type="@Model.Type" asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+                }
+            </div>
+        </div>
+        <dl class="overview-grid">
+        @if(Model.PartnerFields is not null) { <partial name="_RuntimeFields" model="Model.PartnerFields" /> }
+        @foreach (var field in Model.Fields.Where(x => (Model.PartnerFields is null || x.Label is "Customer Group" or "Supplier Group") && !Model.ProfileFields.Any(p => p.Spec.Label == x.Label)))
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>
+                    @if (field.TargetPage is not null && field.TargetId.HasValue)
+                    {
+                        <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                           asp-route-kind="@field.TargetKind"
+                           asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                </dd>
+            </div>
+        }
+        </dl>
+        @if (Model.ProfileMessage is not null)
+        {
+            <div class="alert @(Model.ProfileError ? "alert-danger" : "alert-success")">@SOP.Localization.UiText.Message(Model.ProfileMessage)</div>
+        }
+        <partial name="_OverviewProfile" model="Model" />
+        @if (Model.ProductCustomFields is { Fields.Count: > 0 })
+        {
+            <div class="section-heading" data-product-custom-fields><h2>@T["Custom Field"]</h2></div>
+            <partial name="_RuntimeFields" model="Model.ProductCustomFields" />
+        }
+    </section>
+    @foreach (var relation in Model.Relations)
+    {
+        <section class="content-card form-section relation-list-section"
+                 data-tab-panel="@($"relation-{relation.Key}")"
+                 data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div><h2>@T[relation.Label]</h2><p>@T[relation.Description]</p></div>
+                <span class="result-count"><span data-list-count>@relation.Items.Count</span> @T["record"]</span>
+            </div>
+            <div class="table-filter-bar relation-filter-bar">
+                <div class="search-input">
+                    <span>⌕</span>
+                    <input type="search" data-list-filter
+                           placeholder="@T["Filter kode, nama, tipe, atau ringkasan"]" />
+                </div>
+                @if (relation.CreateAction is not null)
+                {
+                    <a asp-page="@relation.CreateAction.Page"
+                       asp-route-parentType="@relation.CreateAction.ParentType"
+                       asp-route-parentId="@relation.CreateAction.ParentId"
+                       asp-route-kind="@relation.CreateAction.Kind"
+                       asp-route-type="@relation.CreateAction.Type"
+                       class="btn btn-primary">＋ @relation.CreateAction.Label</a>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="data-table relation-list-table">
+                    <thead>
+                        <tr>
+                            <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"] <span></span></button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"] <span></span></button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="2">@T["Tipe"] <span></span></button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="3">@T["Ringkasan"] <span></span></button></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-list-empty hidden>
+                            <td colspan="4"><div class="empty-state"><strong>@T["Data tidak ditemukan"]</strong><span>@T["Ubah filter atau tambahkan record baru."]</span></div></td>
+                        </tr>
+                    @foreach (var item in relation.Items)
+                    {
+                        <tr data-list-row>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.TargetPage))
+                                {
+                                    <a asp-page="@item.TargetPage" asp-route-type="@item.TargetType"
+                                       asp-route-kind="@item.TargetKind" asp-route-id="@item.Id"
+                                       class="master-code-link"><code class="inline-code">@item.Code</code></a>
+                                }
+                                else
+                                {
+                                    <code class="inline-code">@item.Code</code>
+                                }
+                            </td>
+                            <td><strong>@item.Name</strong></td>
+                            <td>@item.Category</td>
+                            <td>@item.Summary</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact" aria-label="@T["Paging {0}", T[relation.Label]]">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+    }
+    @if (Model.RefundSources is not null)
+    {
+        <section class="content-card form-section" data-tab-panel="supplier-refunds" hidden>
+            <div class="section-heading"><h2>@T["Refund Supplier"]</h2></div>
+            <partial name="_SupplierRefundSources" model="Model.RefundSources" />
+        </section>
+    }
+    @if (Model.Relations.Count == 0 && Model.RefundSources is null)
+    {
+        <section class="content-card form-section master-no-relations">
+            <div class="empty-state">
+                <strong>@T["Belum ada relation"]</strong>
+                <span>@T["Master ini belum memiliki relation pada vertical slice saat ini."]</span>
+            </div>
+        </section>
+    }
+    <record-audit-panel resource="@Model.Resource" entity-id="@Model.Id" />
+</div>

@@ -1,0 +1,61 @@
+@page
+@model SOP.Pages.FiscalCalendar.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Fiscal Year"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/FiscalCalendar/Index">@T["Fiscal Calendar"]</a> @T["> Tambah"]</span>
+    <h1>@T["Tambah Fiscal Year"]</h1>
+    <p>@T["Period akan dibuat otomatis dari Start Date, End Date, dan Calendar Type."]</p>
+</div>
+
+<form method="post" class="master-form">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/FiscalCalendar/Index" class="btn btn-outline">@T["Kembali"]</a>
+            <button class="btn btn-primary" type="submit">@T["Tambah"]</button>
+        </div>
+    </div>
+
+    <section class="content-card form-section">
+        <h2>@T["Fiscal Year"]</h2>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Reference Code"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama"]</label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CalendarType">@T["Calendar Type"]</label>
+                <select asp-for="Input.CalendarType" class="form-control">
+                    @foreach (var type in Model.CalendarTypes)
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.CalendarType" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.StartDate">@T["Start Date"]</label>
+                <input asp-for="Input.StartDate" type="date" class="form-control" />
+                <span asp-validation-for="Input.StartDate" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.EndDate">@T["End Date"]</label>
+                <input asp-for="Input.EndDate" type="date" class="form-control" />
+                <span asp-validation-for="Input.EndDate" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

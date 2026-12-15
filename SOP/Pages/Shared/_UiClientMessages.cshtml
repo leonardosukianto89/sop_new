@@ -1,0 +1,18 @@
+@{
+    string[] keys = ["Expand sidebar", "Collapse sidebar", "Show", "Hide", "Show password", "Hide password",
+        "Copied", "Copy", "{0}–{1} of {2} · {3} per page", "{0} selected", "Connecting", "Saving…",
+        "The database changed a field you are editing", "Updated from database", "{0} is editing",
+        "All changes saved", "Updated by {0}", "Changes could not be saved", "Only you", "{0} also viewing",
+        "Connection lost — reconnecting", "The {0} field is required.", "Invalid Layout JSON.",
+        "Invalid Condition JSON.", "Delete", "Root", "Parent", "Desktop (1-12)", "Tablet (1-12)", "Title",
+        "Display read-only", "Safe Condition JSON", "Loading…", "Print request could not be recorded. Try again.", "Print request could not be recorded.",
+        "Type at least 3 characters", "Type at least 3 characters · up to 100 results", "Select a record from the search results",
+        "Up to 100 matching results", "No matching records", "Search failed. Please try again.", "No valid selling price for this quantity", "Search"];
+    var messages = keys.ToDictionary(key => key, key => T[key].Value);
+}
+<script>
+window.SopText = (() => {
+  const messages = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(messages));
+  return (key, ...args) => (messages[key] ?? key).replace(/\{(\d+)\}/g, (_, index) => String(args[Number(index)] ?? ""));
+})();
+</script>

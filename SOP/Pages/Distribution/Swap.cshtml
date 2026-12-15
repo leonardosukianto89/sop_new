@@ -1,0 +1,20 @@
+@page
+@model SOP.Pages.Distribution.SwapModel
+@{ ViewData["Title"] = T["Swap Serial Unit"]; }
+<div class="page-heading"><h1>@T["Swap Serial Unit"] · @Model.Unit.Number</h1><p>@T["Exchange one unit of the same product. The invoice value remains the same; both physical units retain their history."]</p></div>
+<section class="content-card form-section"><a asp-page="SwapGuide">@T["Serial exchange guide"]</a>
+<p>@T["Exchange changes unit status, cost layers and inventory journals together. Invoice totals, receivables, payables and cash remain unchanged. A different replacement cost changes cost of goods sold."]</p>
+@if (Model.InvoiceLines.Count == 0 || Model.Direction == "Sales" && Model.ReplacementUnits.Count == 0)
+{ <p role="status">@T["This unit has no eligible source invoice or replacement. Open the guide to choose a current invoice-backed example and check the required steps."]</p> }
+</section>
+<form method="post"><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" /><div asp-validation-summary="All" class="validation-summary"></div><section class="content-card form-section"><div class="form-grid">
+<label>@T["Source Invoice"]<select asp-for="InvoiceLineId" asp-items="Model.InvoiceLines" required><option value="">—</option></select></label><label>@T["Date"]<input asp-for="Date" type="date" required /></label><label>@T["Reason"]<textarea asp-for="Reason" maxlength="500" required></textarea></label>
+@if (Model.Direction == "Sales")
+{
+<label>@T["Replacement Unit"]<select asp-for="ReplacementToken" asp-items="Model.ReplacementUnits" required><option value="">—</option></select></label><label>@T["Returned Unit Condition"]<select asp-for="ReturnedConditionId" asp-items="Model.Conditions"><option value="">—</option></select></label>
+}
+else
+{
+<label>@T["Serial Number"]<input asp-for="Serial" maxlength="100" /></label><label>IMEI 1<input asp-for="Imei1" maxlength="15" pattern="[0-9]{15}" /></label><label>IMEI 2<input asp-for="Imei2" maxlength="15" pattern="[0-9]{15}" /></label><label>@T["Engine Number"]<input asp-for="Engine" maxlength="100" /></label><label>@T["Item Condition"]<select asp-for="ConditionCode" asp-items="Model.ConditionCodes"><option value="">—</option></select></label>
+}
+</div><div class="action-bar"><a asp-page="Units" asp-route-id="@Model.Id" class="btn btn-outline">@T["Back"]</a><button class="btn btn-primary" disabled="@(Model.InvoiceLines.Count == 0 || Model.Direction == "Sales" && Model.ReplacementUnits.Count == 0)">@T["Post"]</button></div></section></form>

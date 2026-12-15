@@ -1,0 +1,93 @@
+@page
+@model SOP.Pages.MasterData.CreateWarehouseModel
+@{
+    ViewData["Title"] = T["Tambah Warehouse"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            @if (Model.ParentType == "branch" && Model.ParentId.HasValue)
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="branch">@T["Branch"]</a>
+                <span class="breadcrumb-separator">&gt;</span>
+                <a asp-page="/MasterData/Overview" asp-route-type="branch" asp-route-id="@Model.ParentId">@Model.ParentCode</a>
+                <span class="breadcrumb-separator">&gt;</span>
+            }
+            else
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="warehouse">@T["Warehouse"]</a>
+                <span class="breadcrumb-separator">&gt;</span>
+            }
+            <strong>@T["Warehouse Baru"]</strong>
+        </span>
+        <div class="title-line"><h1>@T["Tambah Warehouse"]</h1><span class="record-code">@Model.Input.Code</span></div>
+        <p>@T["Tambahkan warehouse dan hubungkan ke branch operasional."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ParentType" />
+    <input type="hidden" asp-for="ParentId" />
+    <input type="hidden" asp-for="Input.Code" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Warehouse"]</button>
+            @if (Model.ParentType == "branch" && Model.ParentId.HasValue)
+            {
+                <a asp-page="/MasterData/Overview" asp-route-type="branch" asp-route-id="@Model.ParentId"
+                   asp-fragment="relation-warehouse" class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <a asp-page="/MasterData/Index" asp-route-type="warehouse" class="btn btn-outline">@T["Kembali"]</a>
+            }
+        </div>
+        <div class="action-bar-meta">@T["Warehouse · One-to-many relation"]</div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Informasi Warehouse"]</h2><p>@T["Isi identitas dan aturan stok warehouse."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Code">@T["Kode"]</label>
+                <input asp-for="Input.Code" class="form-control" disabled />
+                <small>@T["Dibuat otomatis dari prefix Warehouse di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Branch"] <b>*</b></label>
+                <select asp-for="Input.BranchId" class="form-control">
+                    <option value="">@T["Pilih branch"]</option>
+                    @foreach (var branch in Model.Branches) { <option value="@branch.Id">@branch.Code · @branch.Name</option> }
+                </select>
+                <span asp-validation-for="Input.BranchId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama Warehouse"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group">
+                <label asp-for="Input.WarehouseType">@T["Tipe"]</label>
+                <select asp-for="Input.WarehouseType" class="form-control">
+                    <option value="Physical">@T["Physical"]</option>
+                    <option value="Transit">@T["Transit"]</option>
+                    <option value="Virtual">@T["Virtual"]</option>
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Address">@T["Alamat"] <b>*</b></label>
+                <textarea asp-for="Input.Address" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.Address" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label class="checkbox-row"><input asp-for="Input.AllowNegativeStock" /> @T["Izinkan stok negatif"]</label>
+                <label class="checkbox-row"><input asp-for="Input.IsDefaultReceipt" /> @T["Default penerimaan"]</label>
+                <label class="checkbox-row"><input asp-for="Input.IsDefaultIssue" /> @T["Default pengeluaran"]</label>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

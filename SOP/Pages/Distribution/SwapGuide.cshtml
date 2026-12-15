@@ -1,0 +1,34 @@
+@page
+@model SOP.Pages.Distribution.SwapGuideModel
+@{ ViewData["Title"] = T["Serial exchange guide"]; }
+<div class="page-heading"><h1>@T["Serial exchange guide"]</h1><p>@T["Choose an invoiced serial, inspect its history, then exchange it for the same product."]</p></div>
+<section class="content-card form-section">
+    <h2>@T["Exchange flow"]</h2>
+    <p>@T["Supplier: approved purchase order, posted serial receipt, approved supplier invoice, then exchange the available unit."]</p>
+    <p>@T["Customer: confirmed sales order, goods issue, approved sales invoice, then exchange the sold unit for an available unit in the same warehouse."]</p>
+    <p>@T["Use the administrator demo account, or a role with Inventory and source invoice View/Post permission and the matching branch and warehouse scope."]</p>
+    <p>@T["Exchange changes unit status, cost layers and inventory journals together. Invoice totals, receivables, payables and cash remain unchanged. A different replacement cost changes cost of goods sold."]</p>
+</section>
+<section class="content-card form-section"><h2>@T["Available invoice-backed examples"]</h2>
+    @if (Model.Examples.Count == 0)
+    {
+        <p>@T["No eligible invoiced serial is available in your scope. Complete a serial receipt and supplier invoice, or a goods issue and sales invoice. Customer exchange also needs an available replacement. Ask the administrator to check access if these documents already exist."]</p>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Direction"]</th><th>@T["Serial Number"]</th><th>@T["Source Invoice"]</th><th>@T["Next step"]</th></tr></thead><tbody>
+        @foreach (var example in Model.Examples)
+        {
+            <tr data-swap-example="@example.UnitId"><td>@T[example.Direction == "Sales" ? "Sales" : "Purchasing"]</td><td><a asp-page="Units" asp-route-id="@example.UnitId">@example.Serial</a></td><td>
+                @if (example.Direction == "Sales") { <a asp-page="/SalesInvoices/Overview" asp-route-id="@example.InvoiceId">@example.InvoiceNumber</a> }
+                else { <a asp-page="/Purchasing/Overview" asp-route-type="invoice" asp-route-id="@example.InvoiceId">@example.InvoiceNumber</a> }
+                · @example.InvoiceDate.ToString("yyyy-MM-dd")</td><td><a asp-page="Swap" asp-route-id="@example.UnitId" class="btn btn-outline">@T["Swap Serial Unit"]</a></td></tr>
+        }
+        </tbody></table></div>
+    }
+</section>
+<details class="content-card form-section"><summary>@T["Advanced"]</summary>
+    <p>@T["The exchange date must follow both units' history. Reserved units cannot be exchanged. Use a return and credit note for a change in product, price or invoice value."]</p>
+    <a asp-page="Units" class="btn btn-outline">@T["Unit History & Operations"]</a>
+    <a asp-page="/Inventory/Reconciliation" class="btn btn-outline">@T["Inventory reconciliation"]</a>
+</details>

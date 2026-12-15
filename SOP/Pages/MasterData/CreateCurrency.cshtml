@@ -1,0 +1,162 @@
+@page
+@model SOP.Pages.MasterData.CreateCurrencyModel
+@{
+    ViewData["Title"] = T["Tambah Currency"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="currency">@T["Currency"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Currency Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Currency"]</h1>
+            <span class="record-code">@Model.GeneratedCode</span>
+        </div>
+        <p>@T["Kelola identitas ISO/custom, presisi, pembulatan, dan pemakaian transaksi."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Currency"]</button>
+            <a asp-page="/MasterData/Index" asp-route-type="currency"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T["Currency · Master data"]</div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Identitas Currency"]</h2>
+                <p>@T["Kode internal dibuat otomatis; currency code dapat berupa ISO atau kode custom."]</p>
+            </div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="@Model.GeneratedCode" class="form-control" disabled />
+                <small>@T["Dibuat dari prefix Currency di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CurrencyCode">@T["Currency Code"] <b>*</b></label>
+                <input asp-for="Input.CurrencyCode" class="form-control"
+                       maxlength="10" placeholder="@T["Contoh: IDR"]" />
+                <span asp-validation-for="Input.CurrencyCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Symbol">@T["Simbol"] <b>*</b></label>
+                <input asp-for="Input.Symbol" class="form-control" />
+                <span asp-validation-for="Input.Symbol" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.SymbolPosition">@T["Posisi Simbol"] <b>*</b></label>
+                <select asp-for="Input.SymbolPosition" class="form-control">
+                    <option value="Before">@T["Sebelum nilai"]</option>
+                    <option value="After">@T["Sesudah nilai"]</option>
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.MinorUnitDigits">@T["Digit Desimal"] <b>*</b></label>
+                <input asp-for="Input.MinorUnitDigits" class="form-control"
+                       type="number" min="0" max="9" />
+                <span asp-validation-for="Input.MinorUnitDigits" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.RoundingIncrement">@T["Rounding Increment"] <b>*</b></label>
+                <input asp-for="Input.RoundingIncrement" class="form-control"
+                       type="number" min="0.000000001" step="0.000000001" />
+                <span asp-validation-for="Input.RoundingIncrement" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["ISO dan Pemakaian"]</h2><p>@T["ISO code diwajibkan saat record ditandai sebagai ISO Currency."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.IsoCode">@T["ISO Alpha Code"]</label>
+                <select asp-for="Input.IsoCode" class="form-control"
+                        data-iso-catalog>
+                    <option value="">@T["Pilih ISO Currency"]</option>
+                    @foreach (var iso in Model.IsoCurrencies)
+                    {
+                        <option value="@iso.Code" data-numeric="@iso.NumericCode"
+                                data-digits="@iso.MinorUnitDigits"
+                                data-name="@iso.Name">@iso.Code · @iso.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.IsoCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.IsoNumericCode">@T["ISO Numeric Code"]</label>
+                <input asp-for="Input.IsoNumericCode" class="form-control"
+                       maxlength="3" inputmode="numeric" placeholder="360"
+                       readonly data-iso-numeric />
+                <span asp-validation-for="Input.IsoNumericCode" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label><input asp-for="Input.IsIsoCurrency" /> @T["ISO Currency"]</label>
+                <label><input asp-for="Input.IsSalesEnabled" /> @T["Dapat digunakan untuk sales"]</label>
+                <label><input asp-for="Input.IsPurchaseEnabled" /> @T["Dapat digunakan untuk purchase"]</label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.InternalNote" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const catalog = document.querySelector("[data-iso-catalog]");
+            const isoToggle = document.querySelector("#Input_IsIsoCurrency");
+            const currencyCode = document.querySelector("#Input_CurrencyCode");
+            const numeric = document.querySelector("[data-iso-numeric]");
+            const name = document.querySelector("#Input_Name");
+            const digits = document.querySelector("#Input_MinorUnitDigits");
+            const rounding = document.querySelector("#Input_RoundingIncrement");
+            const syncMode = () => {
+                catalog.disabled = !isoToggle.checked;
+                numeric.readOnly = true;
+                if (!isoToggle.checked) {
+                    catalog.value = "";
+                    numeric.value = "";
+                }
+            };
+            catalog.addEventListener("change", () => {
+                const option = catalog.selectedOptions[0];
+                if (!option?.value) return;
+                currencyCode.value = option.value;
+                numeric.value = option.dataset.numeric ?? "";
+                digits.value = option.dataset.digits ?? "2";
+                rounding.value = Number(digits.value) === 0
+                    ? "1"
+                    : (10 ** -Number(digits.value)).toFixed(Number(digits.value));
+                if (!name.value.trim()) name.value = option.dataset.name ?? "";
+            });
+            isoToggle.addEventListener("change", syncMode);
+            syncMode();
+        })();
+    </script>
+}

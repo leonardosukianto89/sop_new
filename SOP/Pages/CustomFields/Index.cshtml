@@ -1,0 +1,90 @@
+@page
+@model SOP.Pages.CustomFields.IndexModel
+@{
+    ViewData["Title"] = T["Custom Field"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Konfigurasi > Custom Field"]</span>
+        <h1>@T["Custom Field"]</h1>
+        <p>@T["Field dinamis per resource dengan metadata versioned dan typed index."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/CustomFields/Create" class="btn btn-primary">@T["+ Tambah Custom Field"]</a>
+    }
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="@Model.PageSize">
+    <div class="table-card-heading">
+        <div><h2>@T["Daftar Custom Field"]</h2><p>@T["Klik field key untuk membuka overview dan histori version."]</p></div>
+        <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span>
+    </div>
+    <div class="table-filter-bar">
+        <div class="search-input"><span>&#8981;</span><input type="search" data-list-filter placeholder="@T["Filter resource, key, label, type, status"]" /></div>
+    </div>
+    @if (Model.CanDelete)
+    {
+        <form method="post" asp-page-handler="BulkDelete" id="bulk-delete-custom-fields"
+              class="bulk-delete-toolbar" data-bulk-delete-form
+              data-confirm="@T["Hapus semua Custom Field yang dipilih? Field akan dinonaktifkan dan histori tetap dipertahankan."]">
+            <button type="submit" class="btn btn-danger btn-small bulk-row-delete" disabled data-bulk-delete-submit
+                    aria-label="@T["Hapus record terpilih"]" title="@T["Hapus record terpilih"]"><delete-icon label="Hapus record terpilih" /></button>
+            <span class="bulk-delete-count" data-bulk-delete-count>@T["0 dipilih"]</span>
+        </form>
+    }
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    @if (Model.CanDelete)
+                    {
+                        <th class="bulk-delete-cell"><input type="checkbox" data-bulk-select-all
+                            data-bulk-form="bulk-delete-custom-fields" aria-label="@T["Pilih semua Custom Field pada halaman ini"]" /></th>
+                    }
+                    <th><button type="button" class="sort-button" data-list-sort="0">@T["Field Key"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="1">@T["Label"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="2">@T["Resource"] <span></span></button></th>
+                    <th><button type="button" class="sort-button" data-list-sort="3">@T["Type"] <span></span></button></th>
+                    <th>@T["Status"]</th>
+                    <th>@T["Index"]</th>
+                    <th>@T["Version"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr data-list-empty hidden><td colspan="7"><div class="empty-state"><strong>@T["Custom Field tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-list-row>
+                        @if (Model.CanDelete)
+                        {
+                            <td class="bulk-delete-cell">
+                                <input type="checkbox" name="SelectedIds" value="@item.Id"
+                                       form="bulk-delete-custom-fields" data-bulk-delete-item
+                                       aria-label="@T["Select Custom Field {0} for deletion", item.FieldKey]" />
+                                <form method="post" asp-page-handler="Delete" class="inline-form"
+                                      data-confirm="Hapus Custom Field @item.FieldKey? Field akan dinonaktifkan.">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input type="hidden" name="expectedVersion" value="@item.Version" />
+                                    <button type="submit" class="btn btn-danger btn-small bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                </form>
+                            </td>
+                        }
+                        <td><a asp-page="/CustomFields/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">@item.FieldKey</code></a></td>
+                        <td><strong>@item.Label</strong></td>
+                        <td>@item.Resource</td>
+                        <td>@item.DataType</td>
+                        <td><span class="status-pill @(item.IsActive ? "status-active" : "status-inactive")">@item.LatestStatus</span></td>
+                        <td>@(item.IndexState ?? "NotRequired")</td>
+                        <td>@item.VersionCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar">
+        <span data-list-range></span>
+        <div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div>
+    </nav>
+</section>

@@ -1,0 +1,172 @@
+@page
+@model SOP.Pages.Workflow.CreateModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.Workflow
+@{
+    ViewData["Title"] = T[Model.IsEdit ? "Edit Workflow" : "Tambah Workflow"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Workflow/Index">@T["Workflow"]</a>
+        <span class="breadcrumb-separator">&gt;</span>
+        @if (Model.IsEdit)
+        {
+            <a asp-page="/Workflow/Overview" asp-route-id="@Model.Input.DefinitionId">@Model.Input.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit Draft"]</strong>
+        }
+        else
+        {
+            <strong>@T["Workflow Baru"]</strong>
+        }
+    </span>
+    <h1>@T[Model.IsEdit ? "Edit Workflow Draft" : "Tambah Workflow"]</h1>
+    <p>@T["Konfigurasi wajib melewati Test sebelum Publish."]</p>
+</div>
+
+<form method="post" class="master-form" data-workflow-form
+      data-autosave="@(Model.IsEdit ? "true" : "false")" data-resource="WORKFLOW"
+      data-entity-id="@Model.Input.VersionId" data-version="@Model.Input.ExpectedVersion"
+      onsubmit="@(Model.IsEdit ? "return false;" : null)">
+    <input asp-for="Input.DefinitionId" type="hidden" />
+    <input asp-for="Input.VersionId" type="hidden" />
+    <input asp-for="Input.ExpectedVersion" type="hidden" />
+    <input asp-for="Input.Code" type="hidden" />
+    @if (Model.IsEdit)
+    {
+        <input type="hidden" data-workflow-draft data-field="draftJson" />
+    }
+    <div class="action-bar">
+        <div class="action-bar-left">
+            @if (Model.IsEdit)
+            {
+                <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+                <a asp-page="/Workflow/Overview" asp-route-id="@Model.Input.DefinitionId" asp-route-versionId="@Model.Input.VersionId" class="btn btn-outline">@T["Kembali"]</a>
+            }
+            else
+            {
+                <button type="submit" class="btn btn-primary">@T["Tambah Workflow"]</button>
+                <a asp-page="/Workflow/Index" class="btn btn-outline">@T["Kembali"]</a>
+            }
+        </div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Definition"]</h2><p>@T["Resource, event, effective period, dan kondisi pemilihan workflow."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group form-span-2"><label asp-for="Input.Name">@T["Nama"] <b>*</b></label><input asp-for="Input.Name" class="form-control" /><span asp-validation-for="Input.Name" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.Resource">@T["Resource"] <b>*</b></label><select asp-for="Input.Resource" class="form-control">@foreach (var resource in PermissionResources.All) { <option value="@resource">@PermissionResources.Label(resource) (@resource)</option> }</select></div>
+            <div class="field-group"><label asp-for="Input.EventCode">@T["Event"] <b>*</b></label><input asp-for="Input.EventCode" class="form-control" placeholder="@T["Submit"]" /></div>
+            <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control" rows="2"></textarea></div>
+            <div class="field-group"><label asp-for="Input.EffectiveFrom">@T["Effective From (UTC)"]</label><input asp-for="Input.EffectiveFrom" class="form-control" type="datetime-local" /></div>
+            <div class="field-group"><label asp-for="Input.EffectiveTo">@T["Effective To (UTC)"]</label><input asp-for="Input.EffectiveTo" class="form-control" type="datetime-local" /></div>
+            <div class="field-group form-span-2"><label asp-for="Input.MatchConditionJson">@T["Match Condition JSON"]</label><textarea asp-for="Input.MatchConditionJson" class="form-control code-editor" rows="5"></textarea><small>@T["Gunakan declarative JSON: field/operator/value, all, any, atau not. Tidak ada script yang dieksekusi."]</small></div>
+            <div class="field-group form-span-2 checkbox-field"><label class="checkbox-row"><input asp-for="Input.AllowDelegation" /> @T["Izinkan delegation pada version ini"]</label></div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Approval Step"]</h2><p>@T["Step terakhir wajib memakai condition"] <code>{}</code> @T["agar selalu menjadi fallback."]</p></div><button type="button" class="btn btn-small btn-outline" data-add-workflow-step>@T["＋ Tambah Step"]</button></div>
+        <div class="workflow-step-list" data-workflow-step-list>
+            @for (var index = 0; index < Model.Input.Steps.Count; index++)
+            {
+                <partial name="_StepEditor" model="@(new SOP.Pages.Workflow.StepEditorView(Model.Input.Steps[index], index, Model.UserOptions, Model.RoleOptions, Model.PositionOptions))" />
+            }
+        </div>
+        <template data-workflow-step-template>
+            <partial name="_StepEditor" model="@(new SOP.Pages.Workflow.StepEditorView(new SOP.Pages.Workflow.CreateModel.StepInput(), -1, Model.UserOptions, Model.RoleOptions, Model.PositionOptions))" />
+        </template>
+        <datalist id="workflow-approver-options">
+            @foreach (var option in Model.UserOptions) { <option value="@option.Id">User - @option.Label</option> }
+            @foreach (var option in Model.RoleOptions) { <option value="@option.Id">Role - @option.Label</option> }
+            @foreach (var option in Model.PositionOptions) { <option value="@option.Id">Position - @option.Label</option> }
+        </datalist>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const form = document.querySelector("[data-workflow-form]");
+            const list = document.querySelector("[data-workflow-step-list]");
+            const template = document.querySelector("[data-workflow-step-template]");
+            const draft = document.querySelector("[data-workflow-draft]");
+            const control = (name) => form.querySelector(`[name="${name}"]`);
+            const nullableNumber = (input) => input?.value ? Number(input.value) : null;
+            const serializeDraft = () => {
+                for (const row of list.querySelectorAll("[data-workflow-step]")) {
+                    const value = name => row.querySelector(`[data-step-field="${name}"]`).value;
+                    row.querySelector("[data-step-summary]").textContent =
+                        [value("Name").trim() || "Tahap baru", value("ApproverType"), value("DecisionMethod")].join(" · ");
+                }
+                if (!draft) return;
+                const steps = [...list.querySelectorAll("[data-workflow-step]")].map((row) => {
+                    const field = (name) => row.querySelector(`[data-step-field="${name}"]`);
+                    return {
+                        name: field("Name")?.value ?? "",
+                        conditionJson: field("ConditionJson")?.value || "{}",
+                        approverType: field("ApproverType")?.value ?? "User",
+                        approverReference: field("ApproverReference")?.value || null,
+                        decisionMethod: field("DecisionMethod")?.value ?? "AnyOne",
+                        minimumCount: nullableNumber(field("MinimumCount")),
+                        minimumPercentage: nullableNumber(field("MinimumPercentage")),
+                        dueMinutes: nullableNumber(field("DueMinutes")),
+                        reminderOffsetMinutes: nullableNumber(field("ReminderOffsetMinutes")),
+                        reminderRepeatMinutes: nullableNumber(field("ReminderRepeatMinutes")),
+                        escalationMinutes: nullableNumber(field("EscalationMinutes")),
+                        allowDelegation: field("AllowDelegation")?.checked ?? false
+                    };
+                });
+                draft.value = JSON.stringify({
+                    name: control("Input.Name")?.value ?? "",
+                    resource: control("Input.Resource")?.value ?? "",
+                    eventCode: control("Input.EventCode")?.value ?? "",
+                    description: control("Input.Description")?.value || null,
+                    matchConditionJson: control("Input.MatchConditionJson")?.value || "{}",
+                    effectiveFrom: control("Input.EffectiveFrom")?.value || null,
+                    effectiveTo: control("Input.EffectiveTo")?.value || null,
+                    allowDelegation: control("Input.AllowDelegation")?.checked ?? false,
+                    steps
+                });
+                draft.dispatchEvent(new Event("input", { bubbles: true }));
+            };
+            const reindex = () => {
+                [...list.querySelectorAll("[data-workflow-step]")].forEach((row, index) => {
+                    row.querySelector("[data-step-number]").textContent = `Step ${index + 1}`;
+                    row.querySelectorAll("[data-step-field]").forEach((field) => {
+                        const property = field.dataset.stepField;
+                        field.name = `Input.Steps[${index}].${property}`;
+                        field.id = `Input_Steps_${index}__${property}`;
+                    });
+                });
+            };
+            document.querySelector("[data-add-workflow-step]")?.addEventListener("click", () => {
+                list.append(template.content.cloneNode(true));
+                const card = list.lastElementChild;
+                card.querySelector("details").open = true;
+                card.querySelector('[data-step-field="Name"]').focus();
+                reindex();
+                serializeDraft();
+            });
+            list.addEventListener("click", (event) => {
+                if (!event.target.closest("[data-remove-workflow-step]")) return;
+                event.target.closest("[data-workflow-step]")?.remove();
+                reindex();
+                serializeDraft();
+            });
+            form.addEventListener("input", (event) => {
+                if (event.target !== draft) serializeDraft();
+            });
+            form.addEventListener("change", (event) => {
+                if (event.target !== draft) serializeDraft();
+            });
+            form.addEventListener("invalid", event => {
+                for (let panel = event.target.closest("details"); panel; panel = panel.parentElement.closest("details"))
+                    panel.open = true;
+            }, true);
+            reindex();
+        })();
+    </script>
+}

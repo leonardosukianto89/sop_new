@@ -1,0 +1,45 @@
+@page
+@using System.Globalization
+@model SOP.Pages.SupplierRefunds.CreateModel
+@{ ViewData["Title"] = T["Buat Refund Supplier"]; }
+
+<div class="page-heading"><h1>@ViewData["Title"]</h1></div>
+<div class="action-bar"><a asp-page="Index" class="btn btn-outline">@T["Kembali"]</a></div>
+<div asp-validation-summary="All" class="text-danger"></div>
+@if (Model.Source is { } source)
+{
+    <form method="post" class="master-form" id="supplier-refund-form"
+          data-original-price="@source.OriginalUnitPrice.ToString(CultureInfo.InvariantCulture)"
+          data-currency="@source.Currency" data-currency-digits="@Math.Clamp(source.CurrencyDigits, 0, 4)">
+        <input type="hidden" asp-for="Input.RequestId" />
+        <input type="hidden" asp-for="Input.ReceiptLineId" />
+        <section class="content-card form-section">
+            <transaction-organization entity="PurchaseReceipt" entity-id="@source.ReceiptId" />
+            <dl class="overview-grid">
+                <div><dt>@T["Supplier"]</dt><dd>@source.Supplier</dd></div>
+                <div><dt>@T["Product"]</dt><dd>@source.Product</dd></div>
+                <div><dt>@T["Receipt"]</dt><dd>@source.ReceiptNumber</dd></div>
+                <div><dt>@T["Qty Dapat Diklaim"]</dt><dd>@source.EligibleQuantity.ToString("0.######") @source.Uom</dd></div>
+                <div><dt>@T["Harga Lama"]</dt><dd>@source.Currency @source.OriginalUnitPrice.ToString("#,##0.####")</dd></div>
+            </dl>
+            <div class="form-grid">
+                <label>@T["Tanggal Refund"]<input asp-for="Input.Date" type="date" required /></label>
+                <label>@T["Quantity"]<input asp-for="Input.Quantity" type="number" step="@(source.IsSerial ? "1" : "0.000001")"
+                    min="@(source.IsSerial ? "1" : "0.000001")" max="@source.EligibleQuantity.ToString(CultureInfo.InvariantCulture)" required /></label>
+                <label>@T["Harga Baru"]<input asp-for="Input.NewUnitPrice" type="number" step="0.0001" min="0" required /></label>
+                <label>@T["Reference Number"]<input asp-for="Input.ReferenceNumber" maxlength="100" /></label>
+                <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note" maxlength="500"></textarea></label>
+                <div><strong>@T["Total Refund"]</strong> <output id="supplier-refund-total" aria-live="polite">—</output></div>
+            </div>
+        </section>
+        <div class="action-bar"><button type="submit" class="btn btn-primary">@T["Simpan Klaim"]</button></div>
+    </form>
+    <script src="~/js/supplier-refund.js" asp-append-version="true" defer></script>
+}
+else
+{
+    <section class="content-card form-section">
+        <div class="section-heading"><h2>@T["Pilih penerimaan supplier"]</h2></div>
+        <partial name="_SupplierRefundSources" model="Model.Sources" />
+    </section>
+}

@@ -1,0 +1,52 @@
+@model SOP.Services.TransactionAttachments.Panel
+@using SOPMODEL.Entities.Attachments
+<section id="attachment" data-tab-panel="attachment" class="content-card form-section" hidden>
+    <div class="section-heading"><h2>@T["Attachment"]</h2></div>
+    @if (Model.CanUpload)
+    {
+        <form method="post" enctype="multipart/form-data" asp-page="/RecordActions/Attachment" asp-page-handler="Upload"
+              asp-route-kind="@Model.Kind" asp-route-recordId="@Model.RecordId" class="compact-form">
+            <div class="field-group">
+                <label for="transaction-attachment-upload">Pilih file</label>
+                <input id="transaction-attachment-upload" name="upload" type="file" class="form-control" required />
+                <small>Maksimum @Model.MaximumMb MB per file. File diperiksa sebelum tersedia untuk diunduh.</small>
+            </div>
+            <div><button type="submit" class="btn btn-primary">Unggah</button></div>
+        </form>
+    }
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>File</th><th>Ukuran</th><th>Status pemeriksaan</th><th>Aksi</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Files)
+            {
+                <tr>
+                    <td>
+                        @if (item.ScanStatus == MalwareScanStatuses.Clean)
+                        {
+                            <a asp-page="/RecordActions/Attachment" asp-page-handler="Download" asp-route-kind="@Model.Kind"
+                               asp-route-recordId="@Model.RecordId" asp-route-attachmentId="@item.Id">@item.Name</a>
+                        }
+                        else { @item.Name }
+                    </td>
+                    <td>@((item.Bytes / 1024d).ToString("N1")) KB</td>
+                    <td>@(item.ScanStatus == MalwareScanStatuses.Clean ? "Lolos" : $"Karantina ({item.ScanStatus})")</td>
+                    <td>
+                        @if (Model.CanDelete)
+                        {
+                            <form method="post" asp-page="/RecordActions/Attachment" asp-page-handler="Delete"
+                                  data-confirm="Hapus attachment ini?"
+                                  asp-route-kind="@Model.Kind" asp-route-recordId="@Model.RecordId">
+                                <input type="hidden" name="attachmentId" value="@item.Id" />
+                                <input type="hidden" name="version" value="@item.Version" />
+                                <button type="submit" class="btn btn-outline">Hapus</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Files.Count == 0) { <tr><td colspan="4">Belum ada attachment.</td></tr> }
+            </tbody>
+        </table>
+    </div>
+</section>

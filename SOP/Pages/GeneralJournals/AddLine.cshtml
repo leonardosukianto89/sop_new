@@ -1,0 +1,108 @@
+@page
+@model SOP.Pages.GeneralJournals.AddLineModel
+@{
+    ViewData["Title"] = T["Tambah Line General Journal"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">General Journal &gt; @Model.JournalNumber &gt; Line Baru</span>
+        <h1>@T["Tambah Line"]</h1>
+        <p>@T["Isi salah satu dari debit atau credit. Base amount dihitung memakai exchange rate snapshot."]</p>
+    </div>
+    <a asp-page="/GeneralJournals/Overview" asp-route-id="@Model.JournalEntryId" asp-fragment="line"
+       class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="post" class="form-grid">
+        <input type="hidden" asp-for="JournalEntryId" />
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <label class="span-2">
+            @T["Finance Account"]
+            <select asp-for="Input.FinanceAccountId" required>
+                <option value="">@T["Pilih account"]</option>
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id">@account.Code · @account.Name</option>
+                }
+            </select>
+            <span asp-validation-for="Input.FinanceAccountId"></span>
+        </label>
+
+        <label>
+            @T["Debit"]
+            <input asp-for="Input.DebitAmount" type="number" step="0.01" min="0" />
+            <span asp-validation-for="Input.DebitAmount"></span>
+        </label>
+
+        <label>
+            @T["Credit"]
+            <input asp-for="Input.CreditAmount" type="number" step="0.01" min="0" />
+            <span asp-validation-for="Input.CreditAmount"></span>
+        </label>
+
+        <label>
+            @T["Currency"]
+            <select asp-for="Input.CurrencyId">
+                <option value="">@T["Ikuti account/header"]</option>
+                @foreach (var currency in Model.Currencies)
+                {
+                    <option value="@currency.Id">@currency.Code · @currency.Name</option>
+                }
+            </select>
+        </label>
+
+        <label>
+            @T["Exchange Rate"]
+            <input asp-for="Input.ExchangeRateSnapshot" type="number" step="0.000000000001" min="0.000000000001" />
+            <span asp-validation-for="Input.ExchangeRateSnapshot"></span>
+        </label>
+
+        <label>
+            @T["Department"]
+            <select asp-for="Input.DepartmentId">
+                <option value="">@T["Tidak ada"]</option>
+                @foreach (var department in Model.Departments)
+                {
+                    <option value="@department.Id">@department.Code · @department.Name</option>
+                }
+            </select>
+        </label>
+
+        <label>
+            @T["Business Partner"]
+            <select asp-for="Input.BusinessPartnerId">
+                <option value="">@T["Tidak ada"]</option>
+                @foreach (var partner in Model.Partners)
+                {
+                    <option value="@partner.Id">@partner.Code · @partner.Name</option>
+                }
+            </select>
+        </label>
+
+        <label>
+            @T["Product"]
+            <select asp-for="Input.ProductId">
+                <option value="">@T["Tidak ada"]</option>
+                @foreach (var product in Model.Products)
+                {
+                    <option value="@product.Id">@product.Code · @product.Name</option>
+                }
+            </select>
+        </label>
+
+        <label class="span-2">
+            @T["Description"]
+            <textarea asp-for="Input.Description" maxlength="500" rows="3"></textarea>
+            <span asp-validation-for="Input.Description"></span>
+        </label>
+
+        <div class="form-actions span-2">
+            <button type="submit" class="btn btn-primary">@T["Tambah Line"]</button>
+            <a asp-page="/GeneralJournals/Overview" asp-route-id="@Model.JournalEntryId"
+               asp-fragment="line" class="btn btn-secondary">@T["Batal"]</a>
+        </div>
+    </form>
+</section>

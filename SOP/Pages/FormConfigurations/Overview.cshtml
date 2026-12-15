@@ -1,0 +1,88 @@
+@page
+@model SOP.Pages.FormConfigurations.OverviewModel
+@using SOPMODEL.Entities.Configuration
+@{
+    ViewData["Title"] = Model.Definition.Code;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">Form Configuration &gt; @Model.Definition.Code</span>
+        <h1>@Model.Definition.Name</h1>
+        <p>@Model.Definition.Resource &middot; @Model.Definition.Context &middot; v@(Model.SelectedVersion.Number)</p>
+    </div>
+    <div class="heading-actions">
+        <a asp-page="/FormConfigurations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        @if (Model.CanEdit && Model.SelectedVersion.Status == FormVersionStatuses.Draft)
+        {
+            <a asp-page="/FormConfigurations/Create" asp-route-versionId="@Model.SelectedVersion.Id" class="btn btn-secondary">@T["Edit"]</a>
+        }
+        @if (Model.CanTest && Model.SelectedVersion.Status == FormVersionStatuses.Draft)
+        {
+            <form method="post" asp-page-handler="MoveToTest"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><input type="hidden" name="expectedVersion" value="@Model.SelectedVersion.Version" /><button class="btn btn-secondary">@T["Test"]</button></form>
+        }
+        @if (Model.CanPublish && Model.SelectedVersion.Status == FormVersionStatuses.Test)
+        {
+            <form method="post" asp-page-handler="Publish"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><input type="hidden" name="expectedVersion" value="@Model.SelectedVersion.Version" /><button class="btn btn-primary">@T["Publish"]</button></form>
+        }
+        @if (Model.CanEdit && Model.SelectedVersion.Status != FormVersionStatuses.Draft)
+        {
+            <form method="post" asp-page-handler="Clone"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><button class="btn btn-secondary">@T["Clone Draft"]</button></form>
+        }
+    </div>
+</div>
+
+<nav class="record-tabs" data-tabs>
+    <button type="button" class="@(Model.PreviewResult is null ? "active" : "")" data-tab-target="overview">@T["Overview"]</button>
+    <button type="button" class="@(Model.PreviewResult is not null ? "active" : "")" data-tab-target="preview">@T["Preview"]</button>
+    <button type="button" data-tab-target="versions">@T["Versions"] <span class="tab-count">@Model.Versions.Count</span></button>
+    <record-audit-tab resource="FORM_CONFIGURATION" entity-id="@Model.Definition.Id" />
+</nav>
+
+<section class="content-card" data-tab-panel="overview" hidden="@(Model.PreviewResult is not null ? "hidden" : null)">
+    <dl class="overview-grid">
+        <div><dt>@T["Kode"]</dt><dd><code>@Model.Definition.Code</code></dd></div>
+        <div><dt>@T["Resource"]</dt><dd>@Model.Definition.Resource</dd></div>
+        <div><dt>@T["Context"]</dt><dd>@Model.Definition.Context</dd></div>
+        <div><dt>@T["Status"]</dt><dd><span class="status-pill status-active">@Model.SelectedVersion.Status</span></dd></div>
+        <div><dt>@T["Tested"]</dt><dd>@(Model.SelectedVersion.TestedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</dd></div>
+        <div><dt>@T["Published"]</dt><dd>@(Model.SelectedVersion.PublishedAt?.ToString("yyyy-MM-dd HH:mm") ?? "-")</dd></div>
+    </dl>
+    <details class="advanced-panel"><summary>@T["Layout JSON"]</summary><pre class="json-preview">@Model.SelectedVersion.LayoutJson</pre></details>
+</section>
+
+<section class="content-card" data-tab-panel="preview" hidden="@(Model.PreviewResult is null ? "hidden" : null)">
+    <form method="post" asp-page-handler="Preview" class="form-grid">
+        <input type="hidden" name="id" value="@Model.Definition.Id" />
+        <input type="hidden" asp-for="Preview.VersionId" value="@Model.SelectedVersion.Id" />
+        <label><span>@T["Role"]</span><select asp-for="Preview.RoleId"><option value="">@T["Effective user"]</option>@foreach (var role in Model.Roles) { <option value="@role.Id">@role.Name</option> }</select></label>
+        <label><span>@T["Mode"]</span><select asp-for="Preview.Context">@foreach (var context in new[] { FormContexts.Create, FormContexts.Edit, FormContexts.View }) { <option value="@context">@context</option> }</select></label>
+        <label><span>@T["Viewport"]</span><select asp-for="Preview.Viewport"><option value="Desktop">@T["Desktop"]</option><option value="Tablet">@T["Tablet"]</option><option value="Mobile">@T["Mobile"]</option></select></label>
+        <label><span>@T["Bahasa"]</span><input asp-for="Preview.Language" /></label>
+        <label class="form-span-2"><span>@T["Sample Record JSON"]</span><textarea asp-for="Preview.SampleRecordJson" rows="5" class="code-input"></textarea></label>
+        <div class="form-actions form-span-2"><button class="btn btn-primary">@T["Render Preview"]</button></div>
+    </form>
+    @if (Model.PreviewResult is not null)
+    {
+        @if (!Model.PreviewResult.Succeeded)
+        {
+            <div class="alert alert-error">@Model.PreviewResult.Error</div>
+        }
+        else
+        {
+            @foreach (var warning in Model.PreviewResult.Warnings) { <div class="alert alert-warning">@SOP.Localization.UiText.Message(warning)</div> }
+            <div class="form-preview-frame"><pre class="json-preview">@Model.PreviewResult.EffectiveLayoutJson</pre></div>
+        }
+    }
+</section>
+
+<section class="content-card" data-tab-panel="versions" hidden>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Version"]</th><th>@T["Status"]</th><th>@T["Created"]</th><th>@T["Tested"]</th><th>@T["Published"]</th><th>@T["Retired"]</th></tr></thead><tbody>
+        @foreach (var item in Model.Versions)
+        {
+            <tr><td><a asp-route-id="@Model.Definition.Id" asp-route-versionId="@item.Id">v@(item.Number)</a></td><td>@T[item.Status]</td><td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td><td>@item.TestedAt?.ToString("yyyy-MM-dd HH:mm")</td><td>@item.PublishedAt?.ToString("yyyy-MM-dd HH:mm")</td><td>@item.RetiredAt?.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        }
+    </tbody></table></div>
+</section>
+
+<record-audit-panel resource="FORM_CONFIGURATION" entity-id="@Model.Definition.Id" />

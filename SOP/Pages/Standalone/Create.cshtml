@@ -1,0 +1,59 @@
+@page
+@model SOP.Pages.Standalone.CreateModel
+@{ ViewData["Title"] = Model.DraftVersion > 0 ? "Edit Draft Purchase Receipt" : "Buat " + Model.Title + " Langsung"; }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><p>Input tanpa dokumen sumber. Pilih pihak transaksi dan cabang, lalu muat pilihan gudang dan mata uang.</p></div>
+<form method="post" asp-page="/Standalone/Create" asp-page-handler="Save" class="master-form">
+    <input type="hidden" asp-for="DraftVersion" />
+    <input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="Input.RequestId" />
+    <input type="hidden" asp-for="DeliveryId" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <section class="content-card form-section" style="padding: 10px; margin-bottom: 10px;">
+        <div class="form-grid">
+            <label>@(Model.Sales ? "Customer" : "Supplier")<select asp-for="Input.PartnerId" asp-items="Model.Partners"><option value="">Pilih</option></select></label>
+            <label>Cabang<select asp-for="Input.BranchId" asp-items="Model.Branches"><option value="">Pilih</option></select></label>
+        </div>
+        <button asp-page-handler="Refresh" class="btn btn-outline" formnovalidate>Muat pilihan</button>
+        <div class="form-grid">
+            @if (Model.Stock) { <label>Gudang<select asp-for="Input.WarehouseId" asp-items="Model.Warehouses"><option value="">Pilih</option></select></label> }
+            <label>Mata uang dasar<select asp-for="Input.CurrencyId" asp-items="Model.Currencies"><option value="">Pilih</option></select></label>
+            <label>Tanggal<input asp-for="Input.Date" type="date" /></label>
+            @if (Model.Kind == "invoice") { <label>Jatuh tempo<input asp-for="Input.DueDate" type="date" /></label> }
+            <label>@(Model.Kind == "invoice" ? "Nomor invoice supplier (wajib)" : "Referensi")<input asp-for="Input.Reference" maxlength="80" /></label>
+            <label>@(Model.Kind.Contains("return") ? "Alasan retur (wajib)" : "Catatan")<textarea asp-for="Input.Note" maxlength="500"></textarea></label>
+        </div>
+        <p>Transaksi langsung memakai mata uang dasar perusahaan. Satuan mengikuti satuan default produk.</p>
+        @if (Model.Kind == "refund") { <p>Pilih baris dari satu atau beberapa invoice supplier yang sudah disetujui. Harga baru harus lebih rendah dari harga invoice. Nilai klaim adalah kuantitas × selisih harga sebelum pajak.</p> }
+    </section>
+    <section class="content-card form-section" style="padding: 10px; margin-bottom: 10px;">
+        <h2>Line Item</h2>
+        @for (var i = 0; i < Model.Input.Lines.Count; i++) {
+            <fieldset style="padding:10px; margin:10px 0;"><legend>Item @(i + 1)</legend><div class="form-grid">
+                @if (Model.Kind == "refund") { <label>Baris invoice<select asp-for="Input.Lines[i].InvoiceLineId" asp-items="Model.InvoiceLines"><option value="">Pilih</option></select></label> }
+                else
+                {
+                    <label>Produk
+                        <select asp-for="Input.Lines[i].ProductId" asp-items="Model.Products"><option value="">Pilih</option></select>
+                        <span asp-validation-for="Input.Lines[i].ProductId" class="field-error"></span>
+                    </label>
+                }
+                <label>@(Model.Kind == "receipt" ? "Jumlah diterima total" : "Kuantitas")<input asp-for="Input.Lines[i].Quantity" type="number" min="0.000001" step="0.000001" /></label>
+                @if (Model.Kind != "issue" && Model.Kind != "receipt") { <label>@(Model.Kind == "refund" ? "Harga baru" : "Harga per unit")<input asp-for="Input.Lines[i].UnitPrice" type="number" min="0" step="0.0001" /></label> }
+                @if (Model.Kind is "invoice" or "customer-return" or "supplier-return") { <label>Pajak total baris<input asp-for="Input.Lines[i].TaxAmount" type="number" min="0" step="0.0001" /></label> }
+                @if (Model.Kind is "receipt" or "customer-return") { <label>Biaya stok per unit<input asp-for="Input.Lines[i].UnitCost" type="number" min="0" step="0.0001" /></label> }
+                @if (Model.Kind == "receipt") { <label>Jumlah ditolak<input asp-for="Input.Lines[i].RejectedQuantity" type="number" min="0" step="0.000001" /></label> }
+                @if (Model.Stock) {
+                    <label>Nomor serial, satu per baris<textarea asp-for="Input.Lines[i].SerialNumbers" rows="3"></textarea><small>3–50 karakter: huruf, angka, atau simbol. Jumlah serial sama dengan jumlah diterima baik/dikeluarkan.</small></label>
+                    <label>Nomor lot<input asp-for="Input.Lines[i].LotNumber" maxlength="100" /><small>Wajib hanya untuk produk tracking Lot.</small></label>
+                }
+            </div><button asp-page-handler="RemoveLine" asp-route-index="@i" class="btn btn-outline" formnovalidate>Hapus baris</button></fieldset>
+        }
+        <button asp-page-handler="AddLine" class="btn btn-outline" formnovalidate>Tambah item</button>
+    </section>
+    <div class="action-bar">
+        @if (Model.Kind == "receipt")
+        {
+            <button type="submit" asp-page-handler="SaveDraft" class="btn btn-outline">@T["Save Draft"]</button>
+        }
+        <button type="submit" class="btn btn-primary">@(Model.Stock ? "Simpan dan Posting" : Model.Kind == "invoice" ? "Simpan untuk Persetujuan" : "Simpan Klaim Refund")</button></div>
+    @if (Model.Stock) { <p>Posting langsung mengubah stok. Retur juga membentuk kredit untuk pihak transaksi.</p> }
+</form>

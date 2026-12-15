@@ -1,0 +1,693 @@
+@page "{id:guid}"
+@model SOP.Pages.Purchasing.OverviewModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.Purchasing
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<document-workflow resource="PURCHASING" document-id="@Model.Id" />
+@if (Model.Type == "invoice") { <document-tax-summary resource="PURCHASING" document-id="@Model.Id" /> }
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Purchasing/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a>
+        <span class="breadcrumb-separator">&gt;</span>
+        <strong>@Model.Code</strong>
+    </span>
+    <div class="title-line">
+        <h1>@Model.Title</h1>
+        <span class="record-code">@Model.Code</span>
+        <span class="status-pill status-active">@T[Model.Status]</span>
+        <document-print kind="@(Model.Type switch { "order" => "purchase-order", "receipt" => "goods-receipt", "invoice" => "supplier-invoice", _ => "purchase-request" })" record-id="@Model.Id" />
+    </div>
+    <transaction-organization entity="@(Model.Type switch { "order" => "PurchaseOrder", "receipt" => "PurchaseReceipt", "invoice" => "SupplierInvoice", _ => "PurchaseRequest" })" entity-id="@Model.Id" />
+</div>
+
+@if (TempData["StatusMessage"] is string statusMessage)
+{
+    <div class="alert alert-success">@statusMessage</div>
+}
+@if (TempData["ErrorMessage"] is string errorMessage)
+{
+    <div class="alert alert-danger">@SOP.Localization.UiText.Message(errorMessage)</div>
+}
+
+@if (Model.CanEditSupplierInvoice)
+{
+    <dialog id="supplier-invoice-edit-dialog" class="modal-dialog" aria-labelledby="supplier-invoice-edit-title">
+        <form method="post" asp-page-handler="EditInvoice" asp-route-id="@Model.Id" asp-route-type="invoice" class="modal-card">
+            <input type="hidden" name="BaseVersion" value="@Model.BaseVersion" />
+            <header class="modal-header">
+                <div>
+                    <h2 id="supplier-invoice-edit-title">@T["Edit Supplier Invoice"]</h2>
+                    <p>@T["Perubahan header hanya tersedia selama invoice masih Draft."]</p>
+                </div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+            </header>
+            <div class="compact-form modal-body">
+                <div class="form-grid">
+                    <div class="field-group form-span-2">
+                        <label asp-for="EditSupplierInvoiceNumber">@T["Supplier Invoice Number"]</label>
+                        <input asp-for="EditSupplierInvoiceNumber" maxlength="80" required />
+                    </div>
+                    <div class="field-group">
+                        <label asp-for="EditInvoiceDate">@T["Invoice Date"]</label>
+                        <input asp-for="EditInvoiceDate" type="date" />
+                    </div>
+                    <div class="field-group">
+                        <label asp-for="EditDueDate">@T["Due date"]</label>
+                        <input asp-for="EditDueDate" type="date" />
+                    </div>
+                    <div class="field-group">
+                        <label asp-for="EditInvoiceFreightAmount">@T["Freight Amount"]</label>
+                        <input asp-for="EditInvoiceFreightAmount" type="number" min="0" step="0.01" />
+                    </div>
+                    <div class="field-group form-span-2">
+                        <label asp-for="EditInvoiceNote">@T["Catatan"]</label>
+                        <textarea asp-for="EditInvoiceNote" rows="3" maxlength="1000"></textarea>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                    <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+}
+
+<div class="master-form" data-tab-root
+     data-autosave="@(Model.CanEditDraft || Model.CanEditSupplierInvoice ? "true" : "false")"
+     data-resource="@(Model.CanEditSupplierInvoice ? "SUPPLIER_INVOICE" : PermissionResources.Purchasing)"
+     data-entity-id="@Model.Id"
+     data-version="@Model.BaseVersion"
+     data-autosave-field-prefix="Edit">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/Purchasing/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.CanCreateRfq) { <a asp-page="/Purchasing/Rfqs/Create" asp-route-PurchaseRequestId="@Model.Id" class="btn btn-outline">@T["Create RFQ from approved PRs"]</a> }
+            @if (Model.CanEditDraft)
+            {
+                <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            }
+            @if (Model.CanSubmitRequest)
+            {
+                <form method="post" asp-page-handler="SubmitRequest" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+                </form>
+            }
+            @if (Model.CanApproveRequest)
+            {
+                <form method="post" asp-page-handler="ApproveRequest" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+                </form>
+            }
+            @if (Model.CanApproveOrder)
+            {
+                <form method="post" asp-page-handler="ApproveOrder" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Approve PO"]</button>
+                </form>
+            }
+            @if (Model.CanApproveInvoice)
+            {
+                <form method="post" asp-page-handler="ApproveInvoice" asp-route-id="@Model.Id" asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" data-current-version />
+                    <button type="submit" class="btn btn-primary">@T["Approve Invoice"]</button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">@T["PURCHASING - Version"] <span data-version-label>@Model.BaseVersion</span> - @Model.Relations.Count relation</div>
+    </div>
+
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        @foreach (var relation in Model.Relations)
+        {
+            <button type="button" data-tab-target="relation-@relation.Key">@T[relation.Label] <span>@relation.Items.Count</span></button>
+        }
+        <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="PURCHASING" entity-id="@Model.Id" />
+    </nav>
+
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi utama"]</h2>
+                <p>@T["{0} summary", T[Model.TypeLabel]]</p>
+            </div>
+            @if (Model.CanEditDraft)
+            {
+                <a href="#edit-purchasing" class="btn btn-primary">@T["Edit"]</a>
+            }
+            else if (Model.CanEditSupplierInvoice)
+            {
+                <button type="button" class="btn btn-primary" data-dialog-target="supplier-invoice-edit-dialog">@T["Edit"]</button>
+            }
+            else if (Model.Type == "receipt" && Model.Status == "Draft" && Model.CanEdit)
+            {
+                <a asp-page="@(Model.IsStandaloneReceipt ? "/Standalone/Create" : "/Purchasing/CreateReceipt")"
+                   asp-route-kind="@(Model.IsStandaloneReceipt ? "receipt" : null)" asp-route-draftId="@Model.Id"
+                   class="btn btn-outline">@T["Edit"]</a>
+            }
+            else if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-outline" disabled
+                        title="@T["Dokumen Purchasing hanya dapat diedit pada status Draft; Receipt yang sudah diposting bersifat immutable."]">@T["Edit"]</button>
+            }
+        </div>
+        <dl class="overview-grid">
+            @foreach (var field in Model.Fields)
+            {
+                <div>
+                    <dt>@T[field.Label]</dt>
+                    <dd>
+                        @if (field.TargetPage is not null && field.TargetId.HasValue)
+                        {
+                            <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                               asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                        }
+                        else
+                        {
+                            @field.Value
+                        }
+                    </dd>
+                </div>
+            }
+        </dl>
+    </section>
+
+    @if (Model.RequestDraft is not null)
+    {
+        <section id="edit-purchasing" class="content-card form-section" data-tab-panel="overview">
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Edit Draft"]</h2>
+                    <p>@T["Perubahan header Purchase Request tersimpan otomatis melalui socket."]</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group">
+                    <label>@T["Branch"]</label>
+                    <select class="form-control" data-field="branchId">
+                        @foreach (var option in Model.Branches)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.RequestDraft.BranchId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Department"]</label>
+                    <select class="form-control" data-field="departmentId">
+                        @foreach (var option in Model.Departments)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.RequestDraft.DepartmentId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Warehouse"]</label>
+                    <select class="form-control" data-field="warehouseId">
+                        <option value="">@T["Tidak diisi"]</option>
+                        @foreach (var option in Model.Warehouses)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.RequestDraft.WarehouseId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Currency"]</label>
+                    <select class="form-control" data-field="currencyId">
+                        @foreach (var option in Model.Currencies)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.RequestDraft.CurrencyId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Requester"]</label>
+                    <select class="form-control" data-field="requesterUserId">
+                        @foreach (var option in Model.Requesters)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.RequestDraft.RequesterUserId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Request Date"]</label>
+                    <input class="form-control" type="date" data-field="requestDate"
+                           value="@Model.RequestDraft.RequestDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Required Date"]</label>
+                    <input class="form-control" type="date" data-field="requiredDate"
+                           value="@Model.RequestDraft.RequiredDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Source Type"]</label>
+                    <input class="form-control" maxlength="30" data-field="sourceType"
+                           value="@Model.RequestDraft.SourceType" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Source Reference"]</label>
+                    <input class="form-control" maxlength="100" data-field="sourceReference"
+                           value="@Model.RequestDraft.SourceReference" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group form-span-2">
+                    <label>@T["Catatan"]</label>
+                    <textarea class="form-control" rows="3" maxlength="1000" data-field="note">@Model.RequestDraft.Note</textarea>
+                    <small data-lock-indicator></small>
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (Model.OrderDraft is not null)
+    {
+        <section id="edit-purchasing" class="content-card form-section" data-tab-panel="overview">
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Edit Draft"]</h2>
+                    <p>@T["Perubahan header Purchase Order tersimpan otomatis melalui socket."]</p>
+                </div>
+            </div>
+            <div class="form-grid">
+                <div class="field-group">
+                    <label>@T["Supplier"]</label>
+                    <select class="form-control" data-field="supplierId">
+                        @foreach (var option in Model.Suppliers)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.SupplierId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Branch"]</label>
+                    <select class="form-control" data-field="branchId">
+                        @foreach (var option in Model.Branches)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.BranchId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Department"]</label>
+                    <select class="form-control" data-field="departmentId">
+                        @foreach (var option in Model.Departments)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.DepartmentId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Warehouse"]</label>
+                    <select class="form-control" data-field="warehouseId">
+                        <option value="">@T["Tidak diisi"]</option>
+                        @foreach (var option in Model.Warehouses)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.WarehouseId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Currency"]</label>
+                    <select class="form-control" data-field="currencyId">
+                        @foreach (var option in Model.Currencies)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.CurrencyId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Payment Term"]</label>
+                    <select class="form-control" data-field="paymentTermId">
+                        <option value="">@T["Tidak diisi"]</option>
+                        @foreach (var option in Model.PaymentTerms)
+                        {
+                            <option value="@option.Id" selected="@(option.Id == Model.OrderDraft.PaymentTermId)">@option.Code - @option.Name</option>
+                        }
+                    </select>
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Order Date"]</label>
+                    <input class="form-control" type="date" data-field="orderDate"
+                           value="@Model.OrderDraft.OrderDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Required Date"]</label>
+                    <input class="form-control" type="date" data-field="requiredDate"
+                           value="@Model.OrderDraft.RequiredDate.ToString("yyyy-MM-dd")" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Exchange Rate Snapshot"]</label>
+                    <input class="form-control" type="number" step="0.000000000001" min="0.000000000001"
+                           data-field="exchangeRateSnapshot"
+                           value="@Model.OrderDraft.ExchangeRateSnapshot.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group">
+                    <label>@T["Freight Amount"]</label>
+                    <input class="form-control" type="number" step="0.01" min="0"
+                           data-field="freightAmount"
+                           value="@Model.OrderDraft.FreightAmount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                    <small data-lock-indicator></small>
+                </div>
+                <div class="field-group form-span-2">
+                    <label>@T["Catatan"]</label>
+                    <textarea class="form-control" rows="3" maxlength="1000" data-field="note">@Model.OrderDraft.Note</textarea>
+                    <small data-lock-indicator></small>
+                </div>
+            </div>
+        </section>
+    }
+
+    @foreach (var relation in Model.Relations)
+    {
+        var editableRequestLine = relation.Key == "line" &&
+            Model.Type == "request" &&
+            Model.CanEditDraft;
+        var editableOrderLine = relation.Key == "line" &&
+            Model.Type == "order" &&
+            Model.CanEditDraft;
+        var receiptLine = relation.Key == "line" && Model.Type == "receipt";
+        var showSerialColumn = relation.Key == "line" && Model.ShowReceivedSerials;
+        var isSupplierReturn = relation.Key == "supplier-return";
+        var isSupplierRefund = relation.Key == "supplier-refund";
+        var isReceiptInvoice = relation.Key == "invoice" && Model.Type == "receipt";
+        var columnCount = (editableRequestLine
+            ? 9
+            : editableOrderLine
+                ? 10
+                : receiptLine ? 8 : 4) + (showSerialColumn ? 1 : 0);
+        <section class="content-card form-section relation-list-section" data-tab-panel="relation-@relation.Key"
+                 data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T[relation.Label]</h2>
+                    <p>@T["Related {0} records", T[Model.TypeLabel]]</p>
+                </div>
+                <span class="result-count"><span data-list-count>@relation.Items.Count</span> @T["record"]</span>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter detail"]" />
+                </div>
+                @if (relation.Key == "line" && Model.CanAddRequestLine)
+                {
+                    <a asp-page="/Purchasing/AddRequestLine" asp-route-purchaseRequestId="@Model.Id" class="btn btn-primary">@T["+ Tambah Line"]</a>
+                }
+                @if (relation.Key == "line" && Model.CanAddOrderLine)
+                {
+                    <a asp-page="/Purchasing/AddOrderLine" asp-route-purchaseOrderId="@Model.Id" class="btn btn-primary">@T["+ Tambah Line"]</a>
+                }
+                @if (relation.Key == "order" && Model.CanCreateOrder)
+                {
+                    <a asp-page="/Purchasing/CreateOrder" asp-route-purchaseRequestId="@Model.Id" class="btn btn-primary">@T["+ Buat PO"]</a>
+                }
+                @if (relation.Key == "receipt" && Model.CanCreateReceipt)
+                {
+                    <a asp-page="/Purchasing/CreateReceipt" asp-route-purchaseOrderId="@Model.Id" class="btn btn-primary">@T["+ Buat Receipt"]</a>
+                }
+                @if (relation.Key == "invoice" && Model.CanCreateInvoice)
+                {
+                    <a asp-page="/Purchasing/CreateInvoice" asp-route-purchaseOrderId="@Model.Id" class="btn btn-primary">@T["+ Buat Supplier Invoice"]</a>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            @if (editableRequestLine)
+                            {
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T["Product"]</button></th>
+                                <th>@T["Need Type"]</th>
+                                <th>@T["Uom"]</th>
+                                <th>@T["Qty"]</th>
+                                <th>@T["Required"]</th>
+                                <th>@T["Supplier"]</th>
+                                <th>@T["Est. Price"]</th>
+                                <th>@T["Catatan"]</th>
+                            }
+                            else if (editableOrderLine)
+                            {
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T["Product"]</button></th>
+                                <th>@T["Need Type"]</th>
+                                <th>@T["Uom"]</th>
+                                <th>@T["Qty"]</th>
+                                <th>@T["Unit Price"]</th>
+                                <th>@T["Discount"]</th>
+                                <th>@T["Tax"]</th>
+                                <th>@T["Total"]</th>
+                                <th>@T["Catatan"]</th>
+                            }
+                            else if (receiptLine)
+                            {
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T["Product"]</button></th>
+                                <th>@T["Shelf"]</th>
+                                <th>@T["Uom"]</th>
+                                <th>@T["Received"]</th>
+                                <th>@T["Accepted"]</th>
+                                <th>@T["Rejected"]</th>
+                                <th>@T["Total"]</th>
+                            }
+                            else
+                            {
+                                <th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th>
+                                <th><button type="button" class="sort-button" data-list-sort="1">@T[isSupplierReturn || isReceiptInvoice ? "Supplier Invoice" : isSupplierRefund ? "Product" : "Nama"]</button></th>
+                                <th>@T[isSupplierReturn || isReceiptInvoice ? "Status" : isSupplierRefund ? "GR" : "Tipe"]</th>
+                                <th>@T[isSupplierReturn || isSupplierRefund || isReceiptInvoice ? "Date and amount" : "Ringkasan"]</th>
+                            }
+                            @if (showSerialColumn)
+                            {
+                                <th>@T["Serial Number"]</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr data-list-empty hidden>
+                            <td colspan="@columnCount"><div class="empty-state"><strong>@T["Belum ada data"]</strong></div></td>
+                        </tr>
+                        @foreach (var row in relation.Items)
+                        {
+                            var lineFieldPrefix = $"line.{row.Id}.";
+                            <tr data-list-row>
+                                @if (editableRequestLine)
+                                {
+                                    <td>
+                                        <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType"
+                                           asp-route-id="@(row.TargetId ?? row.Id)" class="master-code-link">
+                                            <code class="inline-code">@row.Code</code>
+                                        </a>
+                                        <small>v<span data-version-label>@Model.BaseVersion</span></small>
+                                    </td>
+                                    <td>
+                                        <select class="form-control table-input" data-field="@(lineFieldPrefix + "productId")">
+                                            @foreach (var option in Model.Products)
+                                            {
+                                                <option value="@option.Id" selected="@(option.Id == row.ProductId)">@option.Code - @option.Name</option>
+                                            }
+                                        </select>
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <select class="form-control table-input" data-field="@(lineFieldPrefix + "needType")">
+                                            @foreach (var option in PurchaseNeedTypes.All)
+                                            {
+                                                <option value="@option" selected="@(option == row.NeedTypeValue)">@option</option>
+                                            }
+                                        </select>
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" maxlength="30"
+                                               value="@row.Uom" data-field="@(lineFieldPrefix + "uom")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.000001" min="0.000001"
+                                               value="@((row.RequestedQuantity ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "requestedQuantity")" />
+                                        <small>Sourced @((row.SourcedQuantity ?? 0m).ToString("N2"))</small>
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="date"
+                                               value="@(row.RequiredDate?.ToString("yyyy-MM-dd"))"
+                                               data-field="@(lineFieldPrefix + "requiredDate")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <select class="form-control table-input" data-field="@(lineFieldPrefix + "suggestedSupplierId")">
+                                            <option value="">@T["Tidak diisi"]</option>
+                                            @foreach (var option in Model.Suppliers)
+                                            {
+                                                <option value="@option.Id" selected="@(option.Id == row.SuggestedSupplierId)">@option.Code - @option.Name</option>
+                                            }
+                                        </select>
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.01" min="0"
+                                               value="@((row.EstimatedUnitPrice ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "estimatedUnitPrice")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" maxlength="500"
+                                               value="@row.Note" data-field="@(lineFieldPrefix + "note")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                }
+                                else if (editableOrderLine)
+                                {
+                                    <td>
+                                        <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType"
+                                           asp-route-id="@(row.TargetId ?? row.Id)" class="master-code-link">
+                                            <code class="inline-code">@row.Code</code>
+                                        </a>
+                                        <small>v<span data-version-label>@Model.BaseVersion</span></small>
+                                    </td>
+                                    <td>@row.Name</td>
+                                    <td>@row.NeedTypeValue</td>
+                                    <td>@row.Uom</td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.000001" min="0.000001"
+                                               value="@((row.OrderedQuantity ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "orderedQuantity")" />
+                                        <small>Received @((row.ReceivedQuantity ?? 0m).ToString("N2"))</small>
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.01" min="0"
+                                               value="@((row.UnitPrice ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "unitPrice")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.01" min="0"
+                                               value="@((row.DiscountAmount ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "discountAmount")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>
+                                        <input class="form-control table-input" type="number" step="0.01" min="0"
+                                               value="@((row.TaxAmount ?? 0m).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                                               data-field="@(lineFieldPrefix + "taxAmount")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                    <td>@((row.LineTotal ?? 0m).ToString("N2"))</td>
+                                    <td>
+                                        <input class="form-control table-input" maxlength="500"
+                                               value="@row.Note" data-field="@(lineFieldPrefix + "note")" />
+                                        <small data-lock-indicator></small>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td>
+                                        @if (row.TargetPage is not null)
+                                        {
+                                            <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType"
+                                               asp-route-id="@(row.TargetId ?? row.Id)" class="master-code-link">
+                                                <code class="inline-code">@row.Code</code>
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <code class="inline-code">@row.Code</code>
+                                        }
+                                    </td>
+                                    <td>@row.Name</td>
+                                    @if (receiptLine)
+                                    {
+                                        <td>@(row.Shelf ?? "—")</td>
+                                        <td>@row.Uom</td>
+                                        <td>@row.ReceivedQuantity?.ToString("0.######")</td>
+                                        <td>@row.AcceptedQuantity?.ToString("0.######")</td>
+                                        <td>@row.RejectedQuantity?.ToString("0.######")</td>
+                                        <td>@row.LineTotal?.ToString("N2")</td>
+                                    }
+                                    else
+                                    {
+                                        <td>@(isSupplierReturn || isReceiptInvoice ? T[row.Type].Value : row.Type)</td>
+                                        <td>@row.Summary</td>
+                                    }
+                                }
+                                @if (showSerialColumn)
+                                {
+                                    <td>
+                                        @if (row.IsSerialTracked)
+                                        {
+                                            var serials = Model.ReceivedSerials[row.Id];
+                                            if (serials.Any())
+                                            {
+                                                <details>
+                                                    <summary>@T["Received serial numbers"] (@serials.Count())</summary>
+                                                    <ul>
+                                                        @foreach (var serial in serials)
+                                                        {
+                                                            <li>
+                                                                <a asp-page="/Inventory/Overview" asp-route-type="lot-serial" asp-route-id="@serial.UnitId">@serial.Number</a>
+                                                                @if (!receiptLine)
+                                                                {
+                                                                    <span> · </span>
+                                                                    <a asp-page="/Purchasing/Overview" asp-route-type="receipt" asp-route-id="@serial.ReceiptId">@serial.ReceiptNumber</a>
+                                                                }
+                                                            </li>
+                                                        }
+                                                    </ul>
+                                                </details>
+                                            }
+                                            else
+                                            {
+                                                <span>@T["No serial numbers recorded"]</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+    }
+    @await Component.InvokeAsync("TransactionAttachments", new { kind = "purchase-" + Model.Type, recordId = Model.Id })
+        <record-audit-panel resource="PURCHASING" entity-id="@Model.Id" />
+</div>

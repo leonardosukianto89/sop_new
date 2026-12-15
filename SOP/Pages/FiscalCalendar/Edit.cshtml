@@ -1,0 +1,48 @@
+@page "{id:guid}"
+@model SOP.Pages.FiscalCalendar.EditModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.Finance
+@{
+    ViewData["Title"] = $"Edit {Model.FiscalYear.Code}";
+    var autosave = Model.FiscalYear.Status != FiscalYearStatuses.Closed;
+}
+
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/FiscalCalendar/Index">@T["Fiscal Calendar"]</a> &gt; <a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id">@Model.FiscalYear.Code</a> @T["> Edit"]</span>
+    <h1>@T["Edit Fiscal Year"]</h1>
+    <p>@T["Perubahan metadata tersimpan otomatis melalui socket."]</p>
+</div>
+
+<div class="master-form" data-autosave="@(autosave ? "true" : "false")"
+     data-resource="@PermissionResources.FiscalPeriod"
+     data-entity-id="@Model.FiscalYear.Id"
+     data-version="@Model.FiscalYear.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id" class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T[autosave ? "Menghubungkan" : "Terkunci"]</span>
+            @if (Model.CanDelete && Model.FiscalYear.Status == FiscalYearStatuses.Draft)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form" data-confirm="@T["Arsipkan Fiscal Year draft ini?"]">
+                    <input type="hidden" name="id" value="@Model.FiscalYear.Id" />
+                    <input type="hidden" name="version" value="@Model.FiscalYear.Version" data-current-version />
+                    <button class="btn btn-outline">@T["Arsipkan"]</button>
+                </form>
+            }
+        </div>
+        <span>@T["Version"] <span data-version-label>@Model.FiscalYear.Version</span></span>
+    </div>
+
+    <section class="content-card form-section">
+        <h2>@T["Metadata Fiscal Year"]</h2>
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode"]</label><input value="@Model.FiscalYear.Code" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Reference Code"]</label><input value="@Model.FiscalYear.ReferenceCode" data-field="referenceCode" class="form-control" disabled="@(!autosave)" /></div>
+            <div class="field-group"><label>@T["Nama"]</label><input value="@Model.FiscalYear.Name" data-field="name" class="form-control" disabled="@(!autosave)" /></div>
+            <div class="field-group"><label>@T["Calendar Type"]</label><input value="@Model.FiscalYear.CalendarType" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Start Date"]</label><input value="@Model.FiscalYear.StartDate.ToString("yyyy-MM-dd")" type="date" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["End Date"]</label><input value="@Model.FiscalYear.EndDate.ToString("yyyy-MM-dd")" type="date" disabled class="form-control" /></div>
+            <div class="field-group"><label>@T["Status"]</label><input value="@Model.FiscalYear.Status" disabled class="form-control" /></div>
+        </div>
+    </section>
+</div>

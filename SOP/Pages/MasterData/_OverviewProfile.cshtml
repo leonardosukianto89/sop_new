@@ -1,0 +1,49 @@
+@model SOP.Pages.MasterData.OverviewModel
+@if (Model.ProfileFields.Count > 0)
+{
+    <form method="post" asp-page-handler="Profile" asp-route-id="@Model.Id" asp-route-type="@Model.Type" data-master-additional-fields>
+        <input type="hidden" name="ProfileVersion" value="@Model.ProfileVersion" />
+        <div class="section-heading"><h2>@T[Model.Type == "product" ? "Product specifications" : "Additional information"]</h2></div>
+        <div class="form-grid">
+            @foreach (var field in Model.ProfileFields)
+            {
+                <div class="field-group">
+                    <label for="master-@field.Spec.Name">@T[field.Spec.Label]</label>
+                    @if (!field.Editable)
+                    {
+                        <span id="master-@field.Spec.Name">@(field.Spec.Type == "checkbox" ? T[field.Display ?? "—"].Value : field.Display ?? "—")</span>
+                    }
+                    else if (field.Spec.ReferenceKind is not null)
+                    {
+                        <select id="master-@field.Spec.Name" name="ProfileValues[@field.Spec.Name]" data-searchable-select>
+                            <option value="">—</option>
+                            @foreach (var option in field.Options)
+                            {
+                                <option value="@option.Id" selected="@(field.Value == option.Id.ToString())">@option.Label</option>
+                            }
+                        </select>
+                    }
+                    else if (field.Spec.Type == "checkbox")
+                    {
+                        <select id="master-@field.Spec.Name" name="ProfileValues[@field.Spec.Name]">
+                            <option value="false" selected="@(!string.Equals(field.Value, "true", StringComparison.OrdinalIgnoreCase))">@T["Tidak"]</option>
+                            <option value="true" selected="@(string.Equals(field.Value, "true", StringComparison.OrdinalIgnoreCase))">@T["Ya"]</option>
+                        </select>
+                    }
+                    else if (field.Spec.Type == "textarea")
+                    {
+                        <textarea id="master-@field.Spec.Name" name="ProfileValues[@field.Spec.Name]" rows="3">@field.Value</textarea>
+                    }
+                    else
+                    {
+                        <input id="master-@field.Spec.Name" name="ProfileValues[@field.Spec.Name]" value="@field.Value" type="@field.Spec.Type" step="any" />
+                    }
+                </div>
+            }
+        </div>
+        @if (Model.ProfileFields.Any(x => x.Editable))
+        {
+            <div class="action-bar"><button type="submit" class="btn btn-primary">@T["Simpan"]</button></div>
+        }
+    </form>
+}

@@ -1,0 +1,23 @@
+@page
+@model SOP.Pages.Purchasing.Rfqs.ResponseModel
+@{ ViewData["Title"] = T["Record supplier response"]; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="Overview" asp-route-id="@Model.Id">@Model.Document.Number</a> / @T["Supplier response"]</span><h1>@T["Record supplier response"]</h1><p>@T["Responses are kept as immutable revisions. Include all requested quantities for a comparable offer, or leave an incomplete response visible for review."]</p></div>
+<form method="get" class="list-toolbar"><input type="hidden" asp-for="Id" /><label>@T["Supplier"]<select asp-for="SupplierId">@foreach (var supplier in Model.Suppliers) { <option value="@supplier.Id">@supplier.Label</option> }</select></label><button type="submit" class="btn btn-outline">@T["Load supplier revision"]</button></form>
+<form method="post" class="master-form"><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Input.ExpectedVersion" /><input type="hidden" asp-for="Input.IdempotencyKey" /><input type="hidden" asp-for="Input.PreviousBidId" /><input type="hidden" asp-for="Input.SupplierId" /><div asp-validation-summary="All" class="text-danger"></div>
+    <section class="content-card form-section"><p>@T["Supplier"]: @Model.Suppliers.FirstOrDefault(x => x.Id == Model.Input.SupplierId)?.Label</p><div class="form-grid">
+        <label>@T["Supplier quotation reference"]<input asp-for="Input.Reference" required maxlength="80" /></label>
+        <label>@T["Currency"]<select asp-for="Input.CurrencyId">@foreach (var currency in Model.Currencies) { <option value="@currency.Id">@currency.Label</option> }</select></label>
+        <label>@T["Quotation date"]<input asp-for="Input.Date" type="date" required /></label>
+        <label>@T["Valid Until"]<input asp-for="Input.ValidUntil" type="date" required /></label>
+        <label>@T["Payment Term"]<select asp-for="Input.PaymentTermId"><option value="">—</option>@foreach (var term in Model.PaymentTerms) { <option value="@term.Id">@term.Label</option> }</select></label>
+        <label>@T["Lead time days"]<input asp-for="Input.LeadTimeDays" type="number" min="0" max="36500" /></label>
+    </div><p>@T["The dated exchange rate is captured automatically. Freight and discounts use the quotation currency."]</p>
+    <details><summary>@T["Advanced"]</summary><div class="form-grid"><label>@T["Freight"]<input asp-for="Input.Freight" type="number" min="0" step="0.000001" /></label><label>@T["Tax Codes"]<select asp-for="Input.TaxCodeIds" multiple>@foreach (var tax in Model.TaxCodes) { <option value="@tax.Id">@tax.Label</option> }</select></label><label>@T["Note"]<textarea asp-for="Input.Note" maxlength="2000"></textarea></label></div></details></section>
+    <section class="content-card form-section"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Include"]</th><th>@T["Line"] / @T["Product"]</th><th>@T["Uom"]</th><th>@T["Quantity"]</th><th>@T["Unit Price"]</th><th>@T["Discount"]</th><th>@T["Lead time days"]</th></tr></thead><tbody>
+        @for (var i = 0; i < Model.Input.Lines.Count; i++)
+        {
+            var line = Model.Input.Lines[i];var units = Model.Units.GetValueOrDefault(line.RfqLineId) ?? [];
+            <tr><td><input asp-for="Input.Lines[i].Include" /></td><td>@line.LineNumber · @T[Model.ProductCodes.GetValueOrDefault(line.RfqLineId, "Restricted product")]<input type="hidden" asp-for="Input.Lines[i].RfqLineId" /><input type="hidden" asp-for="Input.Lines[i].LineNumber" /></td><td><select asp-for="Input.Lines[i].UnitId">@foreach (var unit in units) { <option value="@unit.Id">@unit.Code</option> }</select></td><td><input asp-for="Input.Lines[i].Quantity" type="number" min="0" step="0.000001" /></td><td><input asp-for="Input.Lines[i].Price" type="number" min="0" step="0.000001" /></td><td><input asp-for="Input.Lines[i].Discount" type="number" min="0" step="0.000001" /></td><td><input asp-for="Input.Lines[i].LeadTimeDays" type="number" min="0" max="36500" /></td></tr>
+        }
+    </tbody></table></div></section><div class="action-bar"><a asp-page="Overview" asp-route-id="@Model.Id" class="btn btn-outline">@T["Cancel"]</a><button class="btn btn-primary" type="submit">@T["Save supplier response"]</button></div>
+</form>

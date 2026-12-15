@@ -1,0 +1,101 @@
+@page
+@model SOP.Pages.CustomFields.OverviewModel
+@using SOPMODEL.Entities.Configuration
+@{
+    ViewData["Title"] = Model.Definition.FieldKey;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">Custom Field &gt; @Model.Definition.Resource &gt; @Model.Definition.FieldKey</span>
+        <h1>@Model.SelectedVersion.Label</h1>
+        <p><code class="inline-code">@Model.Definition.FieldKey</code> &middot; @Model.Definition.DataType &middot; v@(Model.SelectedVersion.Number)</p>
+    </div>
+    <div class="heading-actions">
+        <a asp-page="/CustomFields/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        @if (Model.CanEdit && Model.SelectedVersion.Status == CustomFieldVersionStatuses.Draft)
+        {
+            <a asp-page="/CustomFields/Create" asp-route-versionId="@Model.SelectedVersion.Id" class="btn btn-secondary">@T["Edit"]</a>
+        }
+        @if (Model.CanTest && Model.SelectedVersion.Status == CustomFieldVersionStatuses.Draft)
+        {
+            <form method="post" asp-page-handler="Test"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><input type="hidden" name="expectedVersion" value="@Model.SelectedVersion.Version" /><button class="btn btn-secondary">@T["Test"]</button></form>
+        }
+        @if (Model.CanPublish && Model.SelectedVersion.Status == CustomFieldVersionStatuses.Draft)
+        {
+            <form method="post" asp-page-handler="Publish"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><input type="hidden" name="expectedVersion" value="@Model.SelectedVersion.Version" /><button class="btn btn-primary">@T["Publish"]</button></form>
+        }
+        @if (Model.CanEdit && Model.SelectedVersion.Status != CustomFieldVersionStatuses.Draft)
+        {
+            <form method="post" asp-page-handler="Clone"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="versionId" value="@Model.SelectedVersion.Id" /><button class="btn btn-secondary">@T["Edit (Buat Draft)"]</button></form>
+        }
+        @if (Model.CanEdit && Model.Definition.IsActive && Model.Definition.HasEverBeenPublished)
+        {
+            <form method="post" asp-page-handler="Inactivate"><input type="hidden" name="id" value="@Model.Definition.Id" /><input type="hidden" name="expectedVersion" value="@Model.Definition.Version" /><button class="btn btn-danger">@T["Inactivate"]</button></form>
+        }
+    </div>
+</div>
+
+<nav class="record-tabs" data-tabs>
+    <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+    <button type="button" data-tab-target="versions">@T["Versions"] <span class="tab-count">@Model.Versions.Count</span></button>
+    <button type="button" data-tab-target="index">@T["Typed Index"] <span class="tab-count">@Model.Indexes.Count</span></button>
+    <button type="button" data-tab-target="access">@T["Field Access"] <span class="tab-count">@Model.AccessItems.Count</span></button>
+    <record-audit-tab resource="CUSTOM_FIELD" entity-id="@Model.Definition.Id" />
+</nav>
+
+<section class="content-card" data-tab-panel="overview">
+    <dl class="overview-grid">
+        <div><dt>@T["Resource"]</dt><dd>@Model.Definition.Resource</dd></div>
+        <div><dt>@T["Field Key"]</dt><dd><code>@Model.Definition.FieldKey</code></dd></div>
+        <div><dt>@T["Data type"]</dt><dd>@Model.Definition.DataType</dd></div>
+        <div><dt>@T["Status"]</dt><dd><span class="status-pill status-active">@Model.SelectedVersion.Status</span></dd></div>
+        <div><dt>@T["Default"]</dt><dd>@Model.SelectedVersion.DefaultKind @Model.SelectedVersion.DefaultValueJson</dd></div>
+        <div><dt>@T["Reference"]</dt><dd>@(Model.SelectedVersion.ReferenceResource ?? "-")</dd></div>
+        <div><dt>@T["Precision / Scale"]</dt><dd>@(Model.SelectedVersion.NumberPrecision?.ToString() ?? "-") / @(Model.SelectedVersion.NumberScale?.ToString() ?? "-")</dd></div>
+        <div><dt>@T["Index State"]</dt><dd>@Model.SelectedVersion.IndexState (@Model.SelectedVersion.IndexedRecordCount record)</dd></div>
+    </dl>
+    <h3>@T["Behavior"]</h3>
+    <div class="chip-list">
+        @if (Model.SelectedVersion.IsRequired) { <span class="status-pill status-active">@T["Required"]</span> }
+        @if (Model.SelectedVersion.IsSortable) { <span class="status-pill">@T["Sortable"]</span> }
+        @if (Model.SelectedVersion.IsFilterable) { <span class="status-pill">@T["Filterable"]</span> }
+        @if (Model.SelectedVersion.IsSearchable) { <span class="status-pill">@T["Searchable"]</span> }
+        @if (Model.SelectedVersion.IsExportable) { <span class="status-pill">@T["Exportable"]</span> }
+        @if (Model.SelectedVersion.IsSensitive) { <span class="status-pill status-warning">@T["Sensitive"]</span> }
+        @if (Model.SelectedVersion.IsUnique) { <span class="status-pill">@T["Unique"]</span> }
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.SelectedVersion.IndexError))
+    {
+        <div class="alert alert-warning">@Model.SelectedVersion.IndexError</div>
+    }
+</section>
+
+<section class="content-card" data-tab-panel="versions" hidden>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Version"]</th><th>@T["Label"]</th><th>@T["Status"]</th><th>@T["Tested"]</th><th>@T["Published"]</th><th>@T["Index"]</th></tr></thead><tbody>
+        @foreach (var item in Model.Versions)
+        {
+            <tr><td><a asp-route-id="@Model.Definition.Id" asp-route-versionId="@item.Id">v@(item.Number)</a></td><td>@item.Label</td><td>@T[item.Status]</td><td>@item.TestedAt?.ToString("yyyy-MM-dd HH:mm")</td><td>@item.PublishedAt?.ToString("yyyy-MM-dd HH:mm")</td><td>@item.IndexState</td></tr>
+        }
+    </tbody></table></div>
+</section>
+
+<section class="content-card" data-tab-panel="index" hidden>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Entity"]</th><th>@T["Value"]</th><th>@T["Active"]</th><th>@T["Updated"]</th></tr></thead><tbody>
+        @foreach (var item in Model.Indexes)
+        {
+            <tr><td><code>@item.EntityId</code></td><td>@(item.Text ?? item.Number?.ToString() ?? item.Date?.ToString("yyyy-MM-dd") ?? item.DateTime?.ToString("O") ?? item.Boolean?.ToString() ?? item.ReferenceId?.ToString() ?? "-")</td><td>@item.IsActive</td><td>@item.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
+        }
+        @if (Model.Indexes.Count == 0) { <tr><td colspan="4"><div class="empty-state">@T["Belum ada nilai typed index."]</div></td></tr> }
+    </tbody></table></div>
+</section>
+
+<section class="content-card" data-tab-panel="access" hidden>
+    <p>@T["Missing row berarti hidden. Role baru tidak otomatis memperoleh akses."]</p>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Role"]</th><th>@T["Table"]</th><th>@T["Form"]</th><th>@T["Read only"]</th><th>@T["View Unmasked"]</th></tr></thead><tbody>
+        @foreach (var item in Model.AccessItems) { <tr><td>@item.Role</td><td>@item.TableVisible</td><td>@item.FormVisible</td><td>@item.ReadOnly</td><td>@item.ViewUnmasked</td></tr> }
+        @if (Model.AccessItems.Count == 0) { <tr><td colspan="5"><div class="empty-state">@T["Belum ada Role Field Access."]</div></td></tr> }
+    </tbody></table></div>
+</section>
+
+<record-audit-panel resource="CUSTOM_FIELD" entity-id="@Model.Definition.Id" />

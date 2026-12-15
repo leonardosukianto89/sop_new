@@ -1,0 +1,91 @@
+@page
+@using System.Globalization
+@model SOP.Pages.SupplierRefunds.OverviewModel
+@{
+    var details = Model.Details;
+    var refund = details.Refund;
+    ViewData["Title"] = T["Refund Supplier"];
+}
+
+<div class="page-heading"><h1>@T["Refund Supplier"] @refund.Number</h1>
+    <transaction-organization entity="SupplierRefund" entity-id="@refund.Id" /></div>
+<div class="action-bar"><a asp-page="Index" class="btn btn-outline">@T["Kembali"]</a></div>
+<div asp-validation-summary="All" class="text-danger"></div>
+<div class="master-form" data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+    </nav>
+    <div data-tab-panel="overview">
+    <section class="content-card form-section">
+        <dl class="overview-grid">
+            <div><dt>@T["Supplier"]</dt><dd><a asp-page="/MasterData/Overview" asp-route-type="business-partner" asp-route-id="@details.SupplierId">@details.Supplier</a></dd></div>
+            <div><dt>@T["Product"]</dt><dd><a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@details.ProductId">@details.Product</a></dd></div>
+            <div><dt>@T["Receipt"]</dt><dd><a asp-page="/Purchasing/Overview" asp-route-type="receipt" asp-route-id="@details.ReceiptId">@details.ReceiptNumber</a></dd></div>
+            <div><dt>@T["Tanggal Refund"]</dt><dd>@refund.RefundDate.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>@T["Quantity"]</dt><dd>@refund.Quantity.ToString("0.######") @details.Uom</dd></div>
+            <div><dt>@T["Harga Lama"]</dt><dd>@details.Currency @refund.OriginalUnitPrice.ToString("#,##0.####")</dd></div>
+            <div><dt>@T["Harga Baru"]</dt><dd>@details.Currency @refund.NewUnitPrice.ToString("#,##0.####")</dd></div>
+            <div><dt>@T["Total Refund"]</dt><dd>@details.Currency @refund.TotalAmount.ToString("#,##0.####")</dd></div>
+            <div><dt>@T["Sisa Klaim"]</dt><dd>@details.Currency @Model.Remaining.ToString("#,##0.####")</dd></div>
+            <div><dt>@T["Reference Number"]</dt><dd>@(refund.ReferenceNumber ?? "—")</dd></div>
+            <div><dt>@T["Catatan"]</dt><dd>@(refund.Note ?? "—")</dd></div>
+        </dl>
+    </section>
+    @if (Model.CanApply)
+    {
+        <section class="content-card form-section">
+            <div class="section-heading"><h2>@T["Potong Invoice"]</h2></div>
+            @if (Model.Invoices.Count == 0)
+            {
+                <div class="empty-state">@T["Belum ada invoice terbuka yang sesuai dengan klaim."]</div>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Apply" asp-route-id="@refund.Id">
+                    <input type="hidden" asp-for="Input.RequestId" />
+                    <div class="form-grid">
+                        <label>
+                            @T["Supplier Invoice"]
+                            <select asp-for="Input.TargetOpenItemId" required>
+                                <option value="">@T["Pilih invoice supplier"]</option>
+                                @foreach (var invoice in Model.Invoices)
+                                {
+                                    <option value="@invoice.Id">@invoice.Number · @invoice.SupplierNumber · @details.Currency @invoice.Outstanding.ToString("#,##0.####")</option>
+                                }
+                            </select>
+                        </label>
+                        <label>@T["Date"]<input asp-for="Input.Date" type="date" required /></label>
+                        <label>@T["Nilai Potongan"]<input asp-for="Input.Amount" type="number" min="0.0001" step="0.0001"
+                            max="@Model.Remaining.ToString(CultureInfo.InvariantCulture)" required /></label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">@T["Potong Invoice"]</button>
+                </form>
+            }
+        </section>
+    }
+    @if (Model.Offsets.Count > 0)
+    {
+        <section class="content-card form-section">
+            <div class="section-heading"><h2>@T["Riwayat Potongan Invoice"]</h2></div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>@T["Supplier Invoice"]</th><th>@T["Date"]</th><th>@T["Nilai Potongan"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var offset in Model.Offsets)
+                        {
+                            <tr>
+                                <td><a asp-page="/Purchasing/Overview" asp-route-type="invoice" asp-route-id="@offset.InvoiceId">@offset.InvoiceNumber</a></td>
+                                <td>@offset.Date.ToString("yyyy-MM-dd")</td>
+                                <td>@details.Currency @offset.Amount.ToString("#,##0.####")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+    <record-audit-panel resource="PURCHASING" entity-id="@refund.Id" tab-panel="false" />
+    </div>
+    @await Component.InvokeAsync("TransactionAttachments", new { kind = "supplier-refund", recordId = refund.Id })
+</div>

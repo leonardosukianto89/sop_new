@@ -1,0 +1,37 @@
+@page
+@using SOPMODEL.Entities.Purchasing
+@model SOP.Pages.Purchasing.CreateRequestModel
+@{
+    ViewData["Title"] = T["Tambah Purchase Request"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/Purchasing/Index" asp-route-type="request">@T["Purchase Request"]</a> @T["> Baru"]</span>
+    <div class="title-line"><h1>@T["Tambah Purchase Request"]</h1></div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <input type="hidden" asp-for="SalesOrderId" />
+    @if (Model.SourceSalesOrderNumber is { } sourceNumber)
+    {
+        <p>Sales Order sumber <a asp-page="/SalesOrders/Overview" asp-route-id="@Model.SalesOrderId">@sourceNumber</a></p>
+    }
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <label>@T["Status Awal"]<input value="@PurchaseRequestStatuses.Draft" readonly /></label>
+            <label>@T["Branch"]<select asp-for="Input.BranchId" asp-items="Model.Branches" required><option value="">@T["Pilih branch"]</option></select></label>
+            <label>@T["Department"]<select asp-for="Input.DepartmentId" asp-items="Model.Departments"></select></label>
+            <label>@T["Warehouse"]<select asp-for="Input.WarehouseId" asp-items="Model.Warehouses"><option value="">-</option></select></label>
+            <label>@T["Currency"]<select asp-for="Input.CurrencyId" asp-items="Model.Currencies"></select></label>
+            <label>@T["Request Date"]<input asp-for="Input.RequestDate" type="date" /></label>
+            <label>@T["Required Date"]<input asp-for="Input.RequiredDate" type="date" /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note"></textarea></label>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Purchasing/Index" asp-route-type="request" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Buat PR"]</button>
+    </div>
+</form>

@@ -1,0 +1,88 @@
+@page
+@model SOP.Pages.FormConfigurations.CreateModel
+@using System.Text.Json
+@using SOPMODEL.Entities.Configuration
+@{
+    ViewData["Title"] = T[Model.IsEdit ? "Edit Form" : "Tambah Form"];
+    var fieldJson = JsonSerializer.Serialize(Model.Fields);
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">Form Configuration &gt; @(Model.IsEdit ? Model.Input.Name : "Baru")</span>
+    <h1>@T[Model.IsEdit ? "Edit Draft Form" : "Tambah Form"]</h1>
+    <p>@T["Susun komponen dengan drag-and-drop. JSON tetap tersedia untuk konfigurasi condition lanjutan."]</p>
+</div>
+
+<form method="post" class="content-card form-card" data-form-designer
+      data-autosave="@(Model.IsEdit ? "true" : "false")"
+      data-resource="FORM_CONFIGURATION" data-entity-id="@Model.Input.VersionId"
+      data-version="@Model.Input.ExpectedVersion" data-autosave-field-prefix="Input."
+      onsubmit="@(Model.IsEdit ? "return false;" : null)">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <input type="hidden" asp-for="Input.DefinitionId" />
+    <input type="hidden" asp-for="Input.VersionId" />
+    <input type="hidden" asp-for="Input.ExpectedVersion" />
+    <script type="application/json" data-form-field-registry>@Html.Raw(fieldJson)</script>
+
+    <div class="form-grid">
+        <label><span>@T["Nama"]</span><input asp-for="Input.Name" readonly="@Model.IsEdit" /></label>
+        <label>
+            <span>@T["Resource"]</span>
+            <select asp-for="Input.Resource" disabled="@Model.IsEdit" data-form-resource>
+                @foreach (var resource in Model.Resources) { <option value="@resource">@resource</option> }
+            </select>
+            @if (Model.IsEdit) { <input type="hidden" asp-for="Input.Resource" /> }
+        </label>
+        <label>
+            <span>@T["Context"]</span>
+            <select asp-for="Input.Context" disabled="@Model.IsEdit">
+                @foreach (var context in FormContexts.Values) { <option value="@context">@context</option> }
+            </select>
+            @if (Model.IsEdit) { <input type="hidden" asp-for="Input.Context" /> }
+        </label>
+    </div>
+
+    <div class="form-designer-shell">
+        <aside class="form-designer-palette">
+            <h3>@T["Unplaced Fields"]</h3>
+            <p>@T["Drag atau klik field ke layout."]</p>
+            <div data-form-unplaced></div>
+            <h3>@T["Komponen"]</h3>
+            <div class="designer-component-buttons">
+                @foreach (var type in FormComponentTypes.All.Where(x => x != FormComponentTypes.Field))
+                {
+                    <button type="button" class="btn btn-secondary" data-add-component="@type">@type</button>
+                }
+            </div>
+        </aside>
+        <section class="form-designer-canvas">
+            <div class="table-card-heading"><div><h3>@T["Layout"]</h3><p>@T["Urutan dan parent dapat disesuaikan pada setiap component."]</p></div></div>
+            <div data-form-components></div>
+        </section>
+    </div>
+
+    <details class="advanced-panel">
+        <summary>@T["Advanced JSON"]</summary>
+        <label class="form-span-2">
+            <span>@T["Layout JSON"]</span>
+            <textarea asp-for="Input.LayoutJson" rows="18" class="code-input" data-form-layout-json></textarea>
+        </label>
+        <button type="button" class="btn btn-secondary" data-form-apply-json>@T["Terapkan JSON ke Designer"]</button>
+    </details>
+
+    <div class="form-actions">
+        <a asp-page="/FormConfigurations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        @if (Model.IsEdit)
+        {
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-primary">@T["Tambah Form"]</button>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/form-designer.js" asp-append-version="true"></script>
+}

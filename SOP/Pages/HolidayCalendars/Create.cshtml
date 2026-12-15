@@ -1,0 +1,123 @@
+@page
+@model SOP.Pages.HolidayCalendars.CreateModel
+@using SOPMODEL.Entities.Core
+@{
+    ViewData["Title"] = T["Tambah Holiday Calendar"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="holiday-calendar">@T["Holiday Calendar"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Holiday Baru"]</strong>
+        </span>
+        <h1>@T["Tambah Holiday Calendar"]</h1>
+        <p>@T["Calendar ini menjadi sumber tanggal non-business Company/Branch untuk Payment Term dan transaksi."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Index" asp-route-type="holiday-calendar"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <button type="submit" class="btn btn-primary">@T["Tambah Holiday"]</button>
+        </div>
+        <div class="action-bar-meta">@T["Holiday Calendar · Master data"]</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Scope dan tanggal"]</h2>
+                <p>@T["Kosongkan Branch untuk holiday level Company; pilih Branch untuk holiday khusus branch."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="Otomatis dari Setting prefix HLD" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CompanyId">@T["Company"] <b>*</b></label>
+                <select asp-for="Input.CompanyId" class="form-control">
+                    @foreach (var item in Model.Companies)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.CompanyId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Branch"]</label>
+                <select asp-for="Input.BranchId" class="form-control">
+                    <option value="">@T["Company-level"]</option>
+                    @foreach (var item in Model.Branches)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.BranchId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.HolidayDate">@T["Tanggal"] <b>*</b></label>
+                <input asp-for="Input.HolidayDate" type="date" class="form-control" />
+                <span asp-validation-for="Input.HolidayDate" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.HolidayType">@T["Tipe Holiday"] <b>*</b></label>
+                <select asp-for="Input.HolidayType" class="form-control">
+                    @foreach (var item in Model.HolidayTypes)
+                    {
+                        <option value="@item">@item</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.HolidayType" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group choice-row">
+                <label>
+                    <input asp-for="Input.IsRecurringAnnual" />
+                    @T["Berulang setiap tahun"]
+                </label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <textarea asp-for="Input.Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.Description" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const type = document.getElementById("Input_HolidayType");
+            const branch = document.getElementById("Input_BranchId");
+            if (!type || !branch) return;
+
+            const syncBranchScope = () => {
+                const companyLevel = type.value === "@HolidayCalendarEventTypes.CompanyHoliday";
+                if (companyLevel) branch.value = "";
+                branch.disabled = companyLevel;
+            };
+
+            type.addEventListener("change", syncBranchScope);
+            syncBranchScope();
+        })();
+    </script>
+}

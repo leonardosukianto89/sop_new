@@ -1,0 +1,30 @@
+@using System.Text.Json.Nodes
+@model SOPDB.Configuration.RuntimeFieldControl
+@{ var field=Model; var elementId=field.Key.StartsWith("custom.") ? "Custom_"+field.Key[7..] : "Input_"+field.Key[0].ToString().ToUpperInvariant()+field.Key[1..]; var selected=field.Multiple && field.Value?.StartsWith('[')==true ? JsonNode.Parse(field.Value)!.AsArray().Select(x=>x?.ToString()??"").ToHashSet() : new HashSet<string>{field.Value??""}; }
+        @if (field.Type is "Select" or "Boolean" or "Reference" or "Attachment")
+        {
+            if(field.Multiple) { <input type="hidden" name="@field.Name" value="" disabled="@(field.ReadOnly ? "disabled" : null)" /> }
+            <select id="@elementId" name="@field.Name" data-field="@field.Key" data-custom-type="@field.Type"
+                data-searchable-select="@(field.Key.StartsWith("custom.") && !field.Multiple && (field.Type is "Select" or "Reference" or "Attachment") ? "true" : "false")"
+                multiple="@(field.Multiple ? "multiple" : null)" required="@(field.Required ? "required" : null)" disabled="@(field.ReadOnly ? "disabled" : null)">
+                @if(!field.Multiple) { <option value="">—</option> }
+                @if(field.Type == "Boolean")
+                {
+                    <option value="true" selected="@(selected.Contains("true") ? "selected" : null)">@T["Yes"]</option>
+                    <option value="false" selected="@(selected.Contains("false") ? "selected" : null)">@T["No"]</option>
+                }
+                else { foreach(var option in field.Options) { <option value="@option.Value" selected="@(selected.Contains(option.Value) ? "selected" : null)">@T[option.Label]</option> } }
+            </select>
+        }
+        else if (field.Type == "TextArea")
+        {
+            <textarea id="@elementId" name="@field.Name" data-field="@field.Key" rows="3" maxlength="500"
+                disabled="@(field.ReadOnly ? "disabled" : null)">@field.Value</textarea>
+        }
+        else
+        {
+            var type = field.Type switch { "Number" => "number", "Date" => "date", "DateTime" => "datetime-local", "Email" => "email", _ => "text" };
+            <input id="@elementId" name="@field.Name" data-field="@field.Key" data-custom-type="@field.Type" type="@type"
+                value="@field.Value" step="@field.Step" required="@(field.Required ? "required" : null)" disabled="@(field.ReadOnly ? "disabled" : null)" />
+            @if(field.Type == "DateTime") { <small>UTC</small> }
+        }

@@ -1,0 +1,58 @@
+@page
+@model SOP.Pages.Inventory.TransferDemoModel
+@{ ViewData["Title"] = T["Guided inventory transfers"]; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="/Inventory/Index" asp-route-type="transfer">@T["Inventory Transfer"]</a></span>
+    <h1>@T["Guided inventory transfers"]</h1><p>@T["Choose a real example and continue from its current status."]</p></div>
+@if (TempData["Success"] is string message) { <div class="alert alert-success">@T[message]</div> }
+<div asp-validation-summary="All" class="validation-summary"></div>
+<section class="content-card form-section">
+    <h2>@T["Transfer flow"]</h2><p>@T["Draft → InTransit → PartiallyReceived → Received"]</p>
+    <p>@T["Warehouse (demo.user04) ships and receives. An administrator prepares the default examples once."]</p>
+    <p>@T["Shipping reduces source stock and moves its actual cost to inventory in transit. Each receipt moves only the arriving quantity and cost into the destination warehouse."]</p>
+    <p>@T["The examples share the same workspace. Check available stock and the document version before each action."]</p>
+</section>
+@if (Model.Examples.Count == 0)
+{
+    <section class="content-card form-section"><p>@T["No prepared transfer is visible in your permitted scope. Ask the administrator to prepare examples or review your Inventory field and warehouse access."]</p></section>
+}
+@foreach (var example in Model.Examples)
+{
+    <section class="content-card form-section" data-transfer-example="@example.Id">
+        <div class="section-heading"><div><h2>@T[example.Scenario] · @example.Number</h2><p>@example.SourceWarehouse → @example.DestinationWarehouse</p></div><span class="status-pill">@example.Status</span></div>
+        <p>@T["Shipped"]: @example.Shipped · @T["Already received"]: @example.Received · @T["In transit"]: @(example.Shipped - example.Received)</p>
+        <a asp-page="/Inventory/Overview" asp-route-id="@example.Id" asp-route-type="transfer" class="btn btn-primary">@T["Open transfer"]</a>
+    </section>
+}
+<section class="content-card form-section"><h2>@T["Serial and lot items"]</h2>
+    <p>@T["Serial transfers use Move Unit so the actual identity, cost layer and history move together. Bulk transfer examples use a non-tracked inventory product."]</p>
+    <a asp-page="/Distribution/Units" class="btn btn-outline">@T["Unit History & Operations"]</a>
+    <a asp-page="/Inventory/Reconciliation" class="btn btn-outline">@T["Inventory reconciliation"]</a>
+</section>
+@if (Model.CanPrepare)
+{
+    <details class="content-card form-section" open="@(Model.Examples.Count == 0)"><summary>@T["Administrator: prepare transfer examples"]</summary>
+        <p>@T["Preparation creates four documents through normal stock posting: ready to ship, in transit, partial receipt and completed. It needs nine available units and two warehouses in the same branch. Existing records and permissions are preserved."]</p>
+        <form method="get" class="compact-form">
+            <label>@T["Source stock"]<select asp-for="SourceBalanceId">@foreach (var source in Model.Sources) { <option value="@source.BalanceId">@source.ProductCode · @source.WarehouseCode · @source.AvailableQuantity</option> }</select></label>
+            <button type="submit" class="btn btn-outline">@T["Load receiving warehouses"]</button>
+        </form>
+        @if (Model.Source is not null && Model.Destinations.Count == 0)
+        {
+            <p>@T["This branch needs a second active warehouse. Create it in Master Data, then return here."]</p>
+            <a asp-page="/MasterData/CreateWarehouse" asp-route-ParentType="branch" asp-route-ParentId="@Model.Source.BranchId" class="btn btn-outline">@T["Create receiving warehouse"]</a>
+        }
+        else if (Model.Source is not null)
+        {
+            <form method="post" asp-page-handler="Prepare" class="compact-form">
+                <input type="hidden" asp-for="SourceBalanceId" /><input type="hidden" asp-for="SourceVersion" /><input type="hidden" asp-for="DestinationVersion" />
+                <label>@T["Destination Warehouse"]<select asp-for="DestinationWarehouseId" data-demo-destination>
+                    @foreach (var destination in Model.Destinations) { <option value="@destination.Id" data-version="@destination.Version">@destination.Code · @destination.Name</option> }
+                </select></label>
+                <button type="submit" class="btn btn-primary">@T["Prepare transfer examples"]</button>
+            </form>
+        }
+    </details>
+}
+@section Scripts {
+<script>document.querySelector('[data-demo-destination]')?.addEventListener('change',function(){this.form.querySelector('[name="DestinationVersion"]').value=this.selectedOptions[0].dataset.version;});</script>
+}

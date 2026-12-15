@@ -1,0 +1,45 @@
+@page
+@model SOP.Pages.MasterData.CreateBusinessPartnerModel
+@{
+    ViewData["Title"] = T["Tambah Business Partner"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner">@T["Business Partner"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Business Partner Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Business Partner"]</h1>
+            <span class="record-code">@Model.Input.Code</span>
+        </div>
+        <p>@T["Tambahkan customer, supplier, atau partner dengan kedua peran."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.Code" /><input type="hidden" asp-for="RequestId" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Business Partner"]</button>
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T["Business Partner · Master data"]</div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi Business Partner"]</h2>
+                <p>@T["Isi identitas dan peran partner."]</p>
+            </div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <partial name="_RuntimeFields" model="Model.FormFields" />
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

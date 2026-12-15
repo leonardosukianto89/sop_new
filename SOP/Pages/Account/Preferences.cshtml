@@ -1,0 +1,16 @@
+@page
+@model SOP.Pages.Account.PreferencesModel
+@{ ViewData["Title"] = T["Preferensi & setting"]; }
+<div class="page-heading"><h1>@T["Preferensi & setting"]</h1><p>@T["Atur bahasa dan company/cabang aktif untuk akun Anda."]</p></div>
+<section class="content-card form-section" id="language-preferences">
+    <h2>@T["Bahasa tampilan"]</h2><p>@T["Pilihan bahasa disimpan untuk akun Anda."]</p>
+    <partial name="_LanguageSwitcher" />
+</section>
+<section class="content-card form-section" id="workspace-preferences">
+    <h2>@T["Company dan cabang aktif"]</h2><p>@T["Pilih konteks kerja dari company dan cabang yang diizinkan. Pilihan ini menyaring data cabang dan digunakan saat membuka transaksi."]</p>
+    <partial name="_WorkspaceSelector" model="Model.Workspace" />
+</section>
+@if (Model.CanConfigureSystem)
+{
+    <section class="content-card form-section"><h2>@T["Konfigurasi sistem"]</h2><p>@T["Pengaturan aplikasi dan penomoran dikelola sesuai permission administrator."]</p><a asp-page="/Settings/Index" class="btn btn-outline">@T["Buka setting sistem"]</a></section>
+}

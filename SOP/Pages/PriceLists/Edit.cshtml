@@ -1,0 +1,103 @@
+@page "{id:guid}"
+@model SOP.Pages.PriceLists.EditModel
+@{
+    ViewData["Title"] = $"Edit {Model.Code}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.Input.Id">@Model.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Edit {0}", T[Model.Title]]</h1>
+            <span class="record-code">@Model.Code</span>
+        </div>
+        <p>@T["Perubahan header tersimpan otomatis melalui WebSocket."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form" data-autosave
+     data-resource="@Model.Resource"
+     data-entity-id="@Model.Input.Id"
+     data-version="@Model.Input.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.Input.Id"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            @if (Model.CanDelete)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form"
+                      data-confirm="Hapus @T[Model.Title] ini? Version dan histori tetap dipertahankan.">
+                    <input type="hidden" asp-for="Kind" />
+                    <input type="hidden" asp-for="Input.Id" />
+                    <input type="hidden" asp-for="Input.Version"
+                           data-current-version />
+                    <button type="submit" class="btn btn-outline bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            <span data-presence>@T["Hanya Anda"]</span> @T["· Version"] <span data-version-label>@Model.Input.Version</span>
+        </div>
+    </div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="@Model.Code" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control"
+                       data-field="referenceCode" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control"
+                       data-field="name" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CurrencyId">@T["Currency"] <b>*</b></label>
+                <select asp-for="Input.CurrencyId" asp-items="Model.Currencies"
+                        class="form-control" data-field="currencyId"></select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Scope Branch"]</label>
+                <select asp-for="Input.BranchId" asp-items="Model.Branches"
+                        class="form-control" data-field="branchId">
+                    <option value="">@T["Global · seluruh branch"]</option>
+                </select>
+            </div>
+            <div class="field-group choice-row">
+                <label>
+                    <input asp-for="Input.TaxInclusive"
+                           data-field="taxInclusive" />
+                    @T["Harga sudah termasuk pajak"]
+                </label>
+                <label>
+                    <input asp-for="Input.IsActive"
+                           data-field="isActive" />
+                    @T["Aktif"]
+                </label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control"
+                          rows="4" data-field="internalNote"></textarea>
+            </div>
+        </div>
+    </section>
+</div>

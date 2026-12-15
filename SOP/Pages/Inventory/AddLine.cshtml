@@ -1,0 +1,27 @@
+@page
+@model SOP.Pages.Inventory.AddLineModel
+@{
+    ViewData["Title"] = T["Create {0}", T[Model.Title]];
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/Inventory/Index" asp-route-type="@Model.ParentType">@T["Inventory"]</a><span class="breadcrumb-separator">&gt;</span><a asp-page="/Inventory/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId">@Model.ParentCode</a><span class="breadcrumb-separator">&gt;</span><strong>@T["Item Baru"]</strong></span>
+    <h1>@T["Create {0}", T[Model.Title]]</h1>
+</div>
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="ParentType" /><input type="hidden" asp-for="ParentId" />
+    <div class="action-bar"><div class="action-bar-left"><button type="submit" class="btn btn-primary">@T["Tambah Item"]</button><a asp-page="/Inventory/Overview" asp-route-type="@Model.ParentType" asp-route-id="@Model.ParentId" class="btn btn-outline">@T["Kembali"]</a></div><div class="action-bar-meta">@Model.ParentCode · Draft</div></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Item Detail"]</h2><p>@T["System quantity diambil dari saldo warehouse saat ini."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.ProductId">@T["Product"] <b>*</b></label><select asp-for="Input.ProductId" class="form-control"><option value="">@T["Pilih product"]</option>@foreach (var item in Model.Products) { <option value="@item.Id">@item.Code · @item.Name (@item.Uom)</option> }</select><span asp-validation-for="Input.ProductId" class="field-error"></span></div>
+            <div class="field-group"><label asp-for="Input.Quantity">@T[Model.ParentType == "transfer" ? "Requested Quantity" : Model.ParentType == "adjustment" ? "Adjusted Quantity" : "Counted Quantity"] <b>*</b></label><input asp-for="Input.Quantity" type="number" min="0" step="any" class="form-control" /></div>
+            @if (Model.ParentType != "transfer")
+            {
+                <div class="field-group"><label asp-for="Input.StockLotSerialId">@T["Serial / IMEI"]</label><select asp-for="Input.StockLotSerialId" class="form-control"><option value="">—</option>@foreach (var unit in Model.Units) { <option value="@unit.Id" data-product="@unit.ProductId">@unit.Number · @Model.Products.FirstOrDefault(x => x.Id == unit.ProductId)?.Code · @T[unit.Status] (@unit.Quantity)</option> }</select><span asp-validation-for="Input.StockLotSerialId" class="field-error"></span></div>
+            }
+            @if (Model.ParentType == "adjustment") { <div class="field-group"><label asp-for="Input.UnitCost">@T["Unit Cost"]</label><input asp-for="Input.UnitCost" type="number" min="0" step="0.01" class="form-control" /></div> }
+        </div>
+    </section>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

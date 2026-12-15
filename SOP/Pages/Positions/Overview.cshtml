@@ -1,0 +1,153 @@
+@page
+@model SOP.Pages.Positions.OverviewModel
+@{
+    ViewData["Title"] = Model.PositionItem.Code;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb"><a asp-page="/Positions/Index">@T["Position"]</a> <span class="breadcrumb-separator">&gt;</span> <strong>@Model.PositionItem.Code</strong></span>
+        <div class="title-line"><h1>@Model.PositionItem.Name</h1><span class="record-code">@Model.PositionItem.Code</span><span class="status-pill @(Model.PositionItem.IsActive ? "status-active" : "status-disabled")">@T[Model.PositionItem.IsActive ? "Aktif" : "Tidak Aktif"]</span></div>
+        <p>@(Model.PositionItem.Description ?? T["No description."].Value)</p>
+    </div>
+    <a asp-page="/Positions/Index" class="btn btn-outline">@T["Kembali"]</a>
+</div>
+
+<div class="action-bar">
+    <div class="action-bar-left"></div>
+    <div class="action-bar-meta">Version @Model.PositionItem.Version · Position tidak memberi permission</div>
+</div>
+
+<div data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="users">User (@Model.Users.Count)</button>
+        <button type="button" data-tab-target="parents">Parent (@Model.Parents.Count)</button>
+        <button type="button" data-tab-target="children">Child (@Model.Children.Count)</button>
+        <record-audit-tab resource="POSITION" entity-id="@Model.PositionItem.Id" />
+    </nav>
+
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading">
+            <div><h2>@T["Informasi utama"]</h2><p>@T["Identitas dan struktur dasar Position."]</p></div>
+            @if (Model.CanEdit)
+            {
+                <a asp-page="/Positions/Create" asp-route-id="@Model.PositionItem.Id" class="btn btn-primary">@T["Edit"]</a>
+            }
+        </div>
+        <div class="overview-grid">
+            <div><dt>@T["Internal Code"]</dt><dd>@Model.PositionItem.Code</dd></div>
+            <div><dt>@T["Reference Code"]</dt><dd>@(Model.PositionItem.ReferenceCode ?? "—")</dd></div>
+            <div><dt>@T["Company"]</dt><dd><a asp-page="/MasterData/Overview" asp-route-type="company" asp-route-id="@Model.PositionItem.CompanyId" class="overview-relation-link">@Model.PositionItem.CompanyCode - @Model.PositionItem.CompanyName</a></dd></div>
+            <div><dt>@T["Department"]</dt><dd>@if (Model.PositionItem.DepartmentId.HasValue) { <a asp-page="/MasterData/Overview" asp-route-type="department" asp-route-id="@Model.PositionItem.DepartmentId" class="overview-relation-link">@Model.PositionItem.DepartmentCode - @Model.PositionItem.DepartmentName</a> } else { <span>@T["Lintas department"]</span> }</dd></div>
+            <div><dt>@T["Level"]</dt><dd>@(Model.PositionItem.Level?.ToString() ?? "—")</dd></div>
+            <div><dt>@T["Status"]</dt><dd>@T[Model.PositionItem.IsActive ? "Aktif" : "Tidak Aktif"]</dd></div>
+            <div><dt>@T["Managerial"]</dt><dd>@T[Model.PositionItem.IsManagerial ? "Ya" : "Tidak"]</dd></div>
+            <div><dt>@T["Created"]</dt><dd>@Model.PositionItem.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd></div>
+            <div><dt>@T["Updated"]</dt><dd>@Model.PositionItem.UpdatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</dd></div>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="users" hidden id="users">
+        <div class="table-card-heading">
+            <div><h2>@T["User Assignment"]</h2><p>@T["Multi-position dengan satu primary pada periode yang sama."]</p></div>
+            @if (Model.CanEdit) { <button type="button" class="btn btn-small btn-primary" data-related-add="user">@T["+ Tambah User"]</button> }
+        </div>
+        @if (Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="AddUser" asp-route-id="@Model.PositionItem.Id"
+                  class="related-add-form" data-related-form="user" hidden>
+                <input type="hidden" name="expectedVersion" value="@Model.PositionItem.Version" />
+                <div class="form-grid form-grid-4">
+                    <div class="field-group"><label>@T["User"]</label><select name="userId" class="form-control" required>@foreach (var item in Model.UserOptions) { <option value="@item.Id">@item.Label</option> }</select></div>
+                    <div class="field-group"><label>@T["Department"]</label><select name="departmentId" class="form-control"><option value="">@T["Default Position"]</option>@foreach (var item in Model.DepartmentOptions) { <option value="@item.Id">@item.Label</option> }</select></div>
+                    <div class="field-group"><label>@T["Valid From"]</label><input name="validFrom" type="date" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                    <div class="field-group"><label>@T["Valid To"]</label><input name="validTo" type="date" value="@Model.OpenEnded.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                </div>
+                <label class="checkbox-row"><input type="checkbox" name="isPrimary" value="true" /> @T["Primary Position"]</label>
+                <div class="related-form-actions"><button type="submit" class="btn btn-primary">@T["Tambah"]</button><button type="button" class="btn btn-outline" data-related-cancel="user">@T["Batal"]</button></div>
+            </form>
+        }
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>@T["User"]</th><th>@T["Department"]</th><th>@T["Primary"]</th><th>@T["Valid From"]</th><th>@T["Valid To"]</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Users)
+            {
+                <tr><td><a asp-page="/Users/Edit" asp-route-id="@item.UserId" class="master-code-link"><code class="inline-code">@item.UserCode</code></a><br /><strong>@item.Name</strong><small>@@@item.UserName</small></td><td>@(item.Department ?? "—")</td><td>@T[item.IsPrimary ? "Ya" : "Tidak"]</td><td>@item.ValidFrom.ToString("dd/MM/yyyy")</td><td>@item.ValidTo.ToString("dd/MM/yyyy")</td></tr>
+            }
+            @if (Model.Users.Count == 0) { <tr><td colspan="5"><div class="empty-state"><strong>@T["Belum ada User"]</strong></div></td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="parents" hidden id="parents">
+        <div class="table-card-heading">
+            <div><h2>@T["Parent Position"]</h2><p>@T["Satu Position dapat memiliki beberapa parent tanpa cycle."]</p></div>
+            @if (Model.CanEdit) { <button type="button" class="btn btn-small btn-primary" data-related-add="parent">@T["+ Tambah Parent"]</button> }
+        </div>
+        @if (Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="AddParent" asp-route-id="@Model.PositionItem.Id"
+                  class="related-add-form" data-related-form="parent" hidden>
+                <input type="hidden" name="expectedVersion" value="@Model.PositionItem.Version" />
+                <div class="form-grid">
+                    <div class="field-group form-span-2"><label>@T["Parent Position"]</label><select name="parentPositionId" class="form-control" required>@foreach (var item in Model.PositionOptions) { <option value="@item.Id">@item.Label</option> }</select></div>
+                    <div class="field-group"><label>@T["Valid From"]</label><input name="validFrom" type="date" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                    <div class="field-group"><label>@T["Valid To"]</label><input name="validTo" type="date" value="@Model.OpenEnded.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                </div>
+                <div class="related-form-actions"><button type="submit" class="btn btn-primary">@T["Tambah"]</button><button type="button" class="btn btn-outline" data-related-cancel="parent">@T["Batal"]</button></div>
+            </form>
+        }
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>@T["Kode"]</th><th>@T["Nama"]</th><th>@T["Level"]</th><th>@T["Valid From"]</th><th>@T["Valid To"]</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Parents)
+            {
+                <tr><td><a asp-page="/Positions/Overview" asp-route-id="@item.PositionId" class="master-code-link"><code class="inline-code">@item.Code</code></a></td><td>@item.Name</td><td>@(item.Level?.ToString() ?? "—")</td><td>@item.ValidFrom.ToString("dd/MM/yyyy")</td><td>@item.ValidTo.ToString("dd/MM/yyyy")</td></tr>
+            }
+            @if (Model.Parents.Count == 0) { <tr><td colspan="5"><div class="empty-state"><strong>@T["Belum ada Parent"]</strong></div></td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="children" hidden id="children">
+        <div class="table-card-heading">
+            <div><h2>@T["Child Position"]</h2><p>@T["Position yang melapor ke Position ini."]</p></div>
+            @if (Model.CanEdit) { <button type="button" class="btn btn-small btn-primary" data-related-add="child">@T["+ Tambah Child"]</button> }
+        </div>
+        @if (Model.CanEdit)
+        {
+            <form method="post" asp-page-handler="AddChild" asp-route-id="@Model.PositionItem.Id"
+                  class="related-add-form" data-related-form="child" hidden>
+                <div class="form-grid">
+                    <div class="field-group form-span-2"><label>@T["Child Position"]</label><select name="childPositionId" class="form-control" required>@foreach (var item in Model.PositionOptions) { <option value="@item.Id">@item.Label</option> }</select></div>
+                    <div class="field-group"><label>@T["Valid From"]</label><input name="validFrom" type="date" value="@Model.Today.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                    <div class="field-group"><label>@T["Valid To"]</label><input name="validTo" type="date" value="@Model.OpenEnded.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+                </div>
+                <div class="related-form-actions"><button type="submit" class="btn btn-primary">@T["Tambah"]</button><button type="button" class="btn btn-outline" data-related-cancel="child">@T["Batal"]</button></div>
+            </form>
+        }
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>@T["Kode"]</th><th>@T["Nama"]</th><th>@T["Level"]</th><th>@T["Valid From"]</th><th>@T["Valid To"]</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Children)
+            {
+                <tr><td><a asp-page="/Positions/Overview" asp-route-id="@item.PositionId" class="master-code-link"><code class="inline-code">@item.Code</code></a></td><td>@item.Name</td><td>@(item.Level?.ToString() ?? "—")</td><td>@item.ValidFrom.ToString("dd/MM/yyyy")</td><td>@item.ValidTo.ToString("dd/MM/yyyy")</td></tr>
+            }
+            @if (Model.Children.Count == 0) { <tr><td colspan="5"><div class="empty-state"><strong>@T["Belum ada Child"]</strong></div></td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+
+    <record-audit-panel resource="POSITION" entity-id="@Model.PositionItem.Id" />
+    <section class="content-card form-section" data-tab-panel="audit-legacy" hidden>
+        <div class="section-heading"><div><h2>@T["Audit Position"]</h2><p>@T["Pembuatan dan perubahan relasi organisasi."]</p></div></div>
+        <div class="audit-list">
+        @foreach (var item in Model.AuditItems)
+        {
+            <article><span class="audit-icon">@item.Action[..1]</span><div><strong>@item.Actor · @item.Action</strong><p>@item.Summary</p></div><time>@item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</time></article>
+        }
+        @if (Model.AuditItems.Count == 0) { <div class="empty-state"><strong>@T["Belum ada audit"]</strong></div> }
+        </div>
+    </section>
+</div>

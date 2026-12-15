@@ -1,0 +1,404 @@
+@page
+@using SOPMODEL.Entities.Reporting
+@model SOP.Pages.Reports.OverviewModel
+@{
+    ViewData["Title"] = Model.Code;
+    var canCreatePublishedRelated =
+        Model.Definition is not null &&
+        Model.CanCreate &&
+        Model.Definition.Status == ReportDefinitionStatuses.Published;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@Model.Breadcrumb</span>
+        <h1><code class="inline-code">@Model.Code</code> @Model.Title</h1>
+        <p>@Model.Summary</p>
+    </div>
+    <a asp-page="/Reports/Index" asp-route-type="@Model.Type" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Flash))
+{
+    <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+}
+
+@if (Model.RunDefinition is { } runDefinition)
+{
+    <section id="report-run-panel" class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Jalankan laporan"]</h2><p>@runDefinition.Code · @runDefinition.Name</p></div></div>
+        @if (Model.CanRun)
+        {
+            <form method="post" asp-page-handler="Preview" asp-route-id="@runDefinition.Id" data-report-run>
+                <input type="hidden" name="Type" value="@Model.Type" />
+                <div class="form-grid">
+                    @if (Model.Type == "saved-view")
+                    {
+                        <input type="hidden" name="SelectedViewId" value="@Model.SelectedViewId" />
+                        <div class="field-group"><label>@T["Saved View"]</label><strong>@Model.SelectedViewName</strong></div>
+                    }
+                    else
+                    {
+                        <label class="field-group">@T["Saved View"]
+                            <select name="SelectedViewId" class="form-control" data-saved-view-select>
+                                <option value="">@T["Konfigurasi report"]</option>
+                                @foreach (var view in Model.AvailableViews)
+                                {
+                                    <option value="@view.Id" selected="@(view.Id == Model.SelectedViewId)">@view.Name · @view.Scope</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <label class="field-group">@T["Tanggal laporan"]<input name="AsOfDate" value="@Model.AsOfDate?.ToString("yyyy-MM-dd")" type="date" class="form-control" required /></label>
+                </div>
+                <p>@T["Filter, urutan, dan kolom Saved View diterapkan bersama permission dan scope akun saat ini."]</p>
+                <details><summary>@T["Advanced"]</summary><label class="field-group">@T["Filter tambahan (JSON)"]<textarea name="RunParametersJson" class="form-control" maxlength="10000">@Model.RunParametersJson</textarea></label></details>
+                <div class="action-bar">
+                    <button type="submit" class="btn btn-primary">@T["Preview"]</button>
+                    @if (Model.CanExport)
+                    {
+                        <label>@T["Format"]<select name="format" aria-label="@T["Format export"]"><option>CSV</option><option>XLSX</option><option>PDF</option></select></label>
+                        <button type="submit" asp-page-handler="Export" asp-route-id="@runDefinition.Id" class="btn btn-outline">@T["Export"]</button>
+                    }
+                </div>
+            </form>
+        }
+        else { <p class="alert-info">@T[Model.RunUnavailable ?? "Report tidak tersedia."]</p> }
+    </section>
+}
+
+@if (Model.ExecutionSourceId.HasValue)
+{
+    <div class="action-bar"><a asp-page="/Reports/Overview" asp-route-type="@Model.ExecutionSourceType" asp-route-id="@Model.ExecutionSourceId" asp-route-selectedViewId="@Model.ExecutionSavedViewId" asp-route-asOfDate="@Model.ExecutionAsOfDate?.ToString("yyyy-MM-dd")" class="btn btn-outline">@T["Kembali ke opsi laporan"]</a>
+    @if (Model.ExecutionViewName is not null) { <span>Saved View: @Model.ExecutionViewName</span> }</div>
+}
+
+@if (Model.Type == "dashboard")
+{
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Jalankan dashboard"]</h2><p>@T["Setiap widget menggunakan permission, scope, dan Saved View yang berlaku untuk akun ini."]</p></div></div>
+        @if (Model.CanRunDashboard)
+        {
+            <form method="post" asp-page-handler="RunDashboard" asp-route-id="@Model.Id" data-dashboard-run>
+                <div asp-validation-summary="All" class="validation-summary"></div>
+                <label class="field-group">@T["Tanggal laporan"]<input name="AsOfDate" type="date" value="@Model.AsOfDate?.ToString("yyyy-MM-dd")" required class="form-control" /></label>
+                <details><summary>@T["Advanced"]</summary><label class="field-group">@T["Filter tambahan (JSON)"]<textarea name="RunParametersJson" maxlength="10000" class="form-control">@Model.RunParametersJson</textarea></label></details>
+                <button type="submit" class="btn btn-primary">@T["Jalankan dashboard"]</button>
+                <span data-dashboard-loading hidden>@T["Memuat widget…"]</span>
+            </form>
+        }
+        else { <p>@T["Dashboard ini tidak aktif."]</p> }
+    </section>
+    <div class="report-dashboard-grid">
+        @if (Model.DashboardResults.Count == 0)
+        {
+            @foreach (var widget in Model.Sections.FirstOrDefault(x => x.Title == "Widget")?.Rows ?? [])
+            {
+                <section class="content-card dashboard-widget"><h2>@widget.Name</h2><p>@widget.Category</p><p data-widget-state>@T["Belum dijalankan."]</p></section>
+            }
+        }
+        @foreach (var widget in Model.DashboardResults)
+        {
+            <partial name="_DashboardWidget" model="widget" />
+        }
+    </div>
+}
+
+<div class="tab-nav">
+    <a href="#overview" class="active">@T["Overview"]</a>
+    @foreach (var relatedSection in Model.Sections)
+    {
+        <a href="#@relatedSection.Title.ToLowerInvariant().Replace(" ", "-")">@T[relatedSection.Title]</a>
+    }
+    <record-audit-link resource="REPORTING" entity-id="@Model.Id" />
+</div>
+
+@if (Model.ResultTable is { } result)
+{
+    @if (Model.ChartBars.Count > 0)
+    {
+        var scale = Math.Max(1m, Model.ChartBars.Max(bar => Math.Abs(bar.Value)));
+        <section class="content-card report-chart">
+            <h2>Diagram batang</h2>
+            <p>Hingga 30 baris pertama. Batang merah menandai nilai negatif.</p>
+            <ul>
+            @foreach (var bar in Model.ChartBars)
+            {
+                <li>
+                    <span>@bar.Label</span>
+                    <meter class="@(bar.Value < 0 ? "negative" : null)" aria-label="@bar.Label" min="0" max="1"
+                           value="@((Math.Abs(bar.Value) / scale).ToString(System.Globalization.CultureInfo.InvariantCulture))"></meter>
+                    <span>@bar.Value.ToString("G")</span>
+                </li>
+            }
+            </ul>
+        </section>
+    }
+    <section class="content-card table-card">
+        <h2>@T["Report results / Hasil laporan"]</h2>
+        <div class="table-responsive"><table class="data-table"><thead><tr>
+            @foreach (var column in result.Columns) { <th>@SOP.Localization.UiText.Field(column)</th> }
+        </tr></thead><tbody>
+            @foreach (var row in result.Rows)
+            { <tr>@foreach (var column in result.Columns) { <td>@SOPDB.Reporting.ReportFileWriter.Value(row.GetValueOrDefault(column))</td> }</tr> }
+        </tbody></table></div>
+        @foreach (var file in Model.ExportFiles)
+        {
+            <p>@file.Name — @T[file.Status]
+                @if (file.Status == "Completed") { <a asp-page="/Reports/Download" asp-route-id="@file.Id">@T["Download / Unduh"]</a> }
+                @if (file.Status == "Queued") { <span>@T["Refresh this page when the file is ready."]</span> }
+                @if (file.Error is not null) { <span>@SOP.Localization.UiText.Message(file.Error)</span> }
+            </p>
+        }
+    </section>
+}
+
+@if (Model.Definition is not null)
+{
+    @if (Model.CanTest && Model.Definition.Status == ReportDefinitionStatuses.Draft)
+    {
+        <dialog id="report-test-dialog" class="modal-dialog">
+            <form method="post" asp-page-handler="Test" asp-route-id="@Model.Definition.Id" class="modal-card">
+                <div class="modal-heading">
+                    <div>
+                        <h2>@T["Test Report"]</h2>
+                        <p>@T["Validasi definisi report sebelum dipublish."]</p>
+                    </div>
+                    <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">×</button>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                    <button type="submit" class="btn btn-primary">@T["Test"]</button>
+                </div>
+            </form>
+        </dialog>
+    }
+    @if (Model.CanPublish && Model.Definition.Status == ReportDefinitionStatuses.Tested)
+    {
+        <dialog id="report-publish-dialog" class="modal-dialog">
+            <form method="post" asp-page-handler="Publish" asp-route-id="@Model.Definition.Id" class="modal-card">
+                <div class="modal-heading">
+                    <div>
+                        <h2>@T["Publish Report"]</h2>
+                        <p>@T["Report yang sudah publish dapat dipreview, diexport, dan dibuat schedule."]</p>
+                    </div>
+                    <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">×</button>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                    <button type="submit" class="btn btn-primary">@T["Publish"]</button>
+                </div>
+            </form>
+        </dialog>
+    }
+}
+
+@if (canCreatePublishedRelated && Model.Definition is not null)
+{
+    <dialog id="report-saved-view-dialog" class="modal-dialog">
+        <form method="post" asp-page-handler="SaveView" asp-route-id="@Model.Definition.Id" class="modal-card">
+            <div class="modal-heading">
+                <div>
+                    <h2>@T["Tambah Saved View"]</h2>
+                    <p>@T["Buat view pribadi dari column/sort/filter report ini."]</p>
+                </div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">×</button>
+            </div>
+            <div class="form-grid">
+                <label>
+                    @T["Nama Saved View"]
+                    <input asp-for="NewViewName" placeholder="@T["Contoh: View Finance Manager"]" />
+                </label>
+            </div>
+            <details><summary>@T["Advanced"]</summary>
+                <label class="field-group">@T["Filter tambahan (JSON)"]<textarea asp-for="NewViewFilterJson" class="form-control" maxlength="10000"></textarea></label>
+                <label class="field-group">@T["Urutan (JSON)"]<textarea asp-for="NewViewSortJson" class="form-control" maxlength="10000"></textarea></label>
+                <label class="field-group">@T["Kolom (JSON)"]<textarea asp-for="NewViewColumnJson" class="form-control" maxlength="10000"></textarea></label>
+            </details>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                <button type="submit" class="btn btn-primary">@T["Tambah Saved View"]</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="report-schedule-dialog" class="modal-dialog">
+        <form method="post" asp-page-handler="CreateSchedule" asp-route-id="@Model.Definition.Id" class="modal-card">
+            <div class="modal-heading">
+                <div>
+                    <h2>@T["Tambah Schedule"]</h2>
+                    <p>@T["Schedule memakai user aktif saat ini sebagai recipient awal."]</p>
+                </div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">×</button>
+            </div>
+            <div class="form-grid">
+                <label>
+                    @T["Nama Schedule"]
+                    <input asp-for="NewScheduleName" placeholder="@T["Contoh: Daily Export"]" />
+                </label>
+                <label>
+                    @T["Frequency"]
+                    <select asp-for="NewScheduleFrequency">
+                        <option value="@ReportScheduleFrequencies.Daily">@T["Daily"]</option>
+                        <option value="@ReportScheduleFrequencies.Weekly">@T["Weekly"]</option>
+                        <option value="@ReportScheduleFrequencies.Monthly">@T["Monthly"]</option>
+                        <option value="@ReportScheduleFrequencies.Custom">@T["Custom"]</option>
+                    </select>
+                </label>
+                <div class="checkbox-row">
+                    <label><input asp-for="ScheduleCsv" /> CSV</label>
+                    <label><input asp-for="ScheduleXlsx" /> XLSX</label>
+                    <label><input asp-for="SchedulePdf" /> PDF</label>
+                </div>
+                <details><summary>@T["Advanced"]</summary>
+                    <label>@T["Timezone"] <input asp-for="ScheduleTimezone" required /></label>
+                    <label>@T["Delivery time"] <input asp-for="ScheduleTime" type="time" /></label>
+                    <label>@T["Valid From"] <input asp-for="ScheduleFrom" type="date" required /></label>
+                    <label>@T["Valid To"] <input asp-for="ScheduleTo" type="date" /></label>
+                    <label>@T["Custom cron (five fields)"] <input asp-for="ScheduleCron" /></label>
+                    <p>@T["Weekly follows the weekday of Valid from. Monthly follows its day, using the last day of shorter months."]</p>
+                </details>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                <button type="submit" class="btn btn-primary">@T["Tambah Schedule"]</button>
+            </div>
+        </form>
+    </dialog>
+}
+
+<section id="overview" class="content-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Overview"]</h2>
+            <p>@T["Status:"] <span class="status-pill status-active">@T[Model.Status]</span></p>
+        </div>
+        @if (Model.Definition is not null)
+        {
+            <div class="table-heading-actions">
+                @if (Model.CanTest && Model.Definition.Status == ReportDefinitionStatuses.Draft)
+                {
+                    <button type="button" class="btn btn-outline" data-dialog-target="report-test-dialog">@T["Test"]</button>
+                }
+                @if (Model.CanPublish && Model.Definition.Status == ReportDefinitionStatuses.Tested)
+                {
+                    <button type="button" class="btn btn-primary" data-dialog-target="report-publish-dialog">@T["Publish"]</button>
+                }
+                @if (Model.Definition.Status == ReportDefinitionStatuses.Published)
+                {
+                    <a href="#report-run-panel" class="btn btn-outline">@T["Opsi laporan"]</a>
+                }
+            </div>
+        }
+    </div>
+    <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>@field.Value</dd>
+            </div>
+        }
+    </dl>
+</section>
+
+@if (Model.Schedule is not null)
+{
+    <section class="content-card form-section" id="schedule-runtime">
+        <h2>@T["Report Schedule"]</h2>
+        <p>@T["Runs automatically while the application is running. Missed occurrences are combined into one recovery run. Each recipient receives an export using their own current permissions."]</p>
+        <p>@T["Next run"]: <time datetime="@Model.Schedule.NextRunAt?.ToString("O")">@Model.Schedule.NextRunAt?.ToString("yyyy-MM-dd HH:mm 'UTC'")</time> · @T["Last run"]: @Model.Schedule.LastRunAt?.ToString("yyyy-MM-dd HH:mm 'UTC'")</p>
+        <p>@T["Delivery: local demo capture. Open the generated file after signing in as its recipient. Attachments and links remain subject to export expiry and current permissions."]</p>
+        @if (Model.CanManageSchedule)
+        {
+            <form method="post" asp-page-handler="ScheduleAction" asp-route-id="@Model.Schedule.Id">
+                <input type="hidden" name="ScheduleVersion" value="@Model.Schedule.Version" />
+                @if (Model.Schedule.Status == "Active") { <button class="btn btn-outline" name="action" value="Pause">@T["Pause schedule"]</button> }
+                else { <button class="btn btn-primary" name="action" value="Resume">@T["Resume schedule"]</button> }
+                @if (Model.ScheduleRuns.Any(x => x.Status == "Failed")) { <button class="btn btn-primary" name="action" value="Retry">@T["Retry failed run"]</button> }
+            </form>
+        }
+        <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Scheduled for"]</th><th>@T["Status"]</th><th>@T["Attempts"]</th><th>@T["Next retry"]</th><th>@T["Result"]</th></tr></thead><tbody>
+        @foreach (var run in Model.ScheduleRuns)
+        {
+            <tr data-run-id="@run.Id"><td>@run.ScheduledFor.ToString("yyyy-MM-dd HH:mm 'UTC'")</td><td>@T[run.Status]</td><td>@run.AttemptCount</td><td>@run.NextAttemptAt?.ToString("yyyy-MM-dd HH:mm 'UTC'")</td><td>
+                @if (run.Error is not null) { <p role="alert">@SOP.Localization.UiText.Message(run.Error)</p> }
+                @foreach (var file in Model.ScheduledFiles.Where(x => x.RunId == run.Id))
+                {
+                    @if (file.Status == "Completed") { <a asp-page="/Reports/Download" asp-route-id="@file.ExportId">@file.Format</a> }
+                    else { <span>@file.Format: @T[file.Status]</span> }
+                }
+                @foreach (var delivery in Model.ScheduleDeliveries.Where(x => x.RunId == run.Id))
+                {
+                    <details><summary>@delivery.Channel · @delivery.DeliveredAt.ToString("yyyy-MM-dd HH:mm 'UTC'")</summary><p>@T["Recipient"]: @delivery.RecipientUserId · @T["Attachments"]: @delivery.HasAttachments</p><pre>@delivery.ManifestJson</pre></details>
+                }
+            </td></tr>
+        }
+        </tbody></table></div>
+    </section>
+}
+
+@foreach (var relatedSection in Model.Sections)
+{
+    <section id="@relatedSection.Title.ToLowerInvariant().Replace(" ", "-")" class="content-card table-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T[relatedSection.Title]</h2>
+                <p>@T["Kode terkait bisa diklik untuk masuk ke overview masing-masing."]</p>
+            </div>
+            <div class="table-heading-actions">
+                <span class="result-count">@relatedSection.Rows.Count @T["record"]</span>
+                @if (canCreatePublishedRelated && relatedSection.Title == "Saved View")
+                {
+                    <button type="button" class="btn btn-primary" data-dialog-target="report-saved-view-dialog">@T["＋ Tambah Saved View"]</button>
+                }
+                @if (canCreatePublishedRelated && relatedSection.Title == "Schedule")
+                {
+                    <button type="button" class="btn btn-primary" data-dialog-target="report-schedule-dialog">@T["＋ Tambah Schedule"]</button>
+                }
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>@T["Kode"]</th>
+                    <th>@T["Nama"]</th>
+                    <th>@T["Kategori"]</th>
+                    <th>@T["Status"]</th>
+                    <th>@T["Ringkasan"]</th>
+                </tr>
+                </thead>
+                <tbody>
+                @if (relatedSection.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <strong>@T["No {0} yet", T[relatedSection.Title].Value]</strong>
+                                <span>@T["Tambahkan dari tombol di heading jika relasi ini diperlukan."]</span>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @foreach (var row in relatedSection.Rows)
+                {
+                    <tr>
+                        <td>
+                            <a asp-page="/Reports/Overview" asp-route-type="@row.Type" asp-route-id="@row.Id"
+                               class="master-code-link"><code class="inline-code">@row.Code</code></a>
+                        </td>
+                        <td><strong>@row.Name</strong></td>
+                        <td>@row.Category</td>
+                        <td>@T[row.Status]</td>
+                        <td>@row.Summary</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@section Scripts { <script src="~/js/report-dashboard.js" asp-append-version="true"></script> }
+
+<record-audit-panel resource="REPORTING" entity-id="@Model.Id" tab-panel="false" />

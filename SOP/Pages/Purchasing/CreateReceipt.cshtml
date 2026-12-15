@@ -1,0 +1,166 @@
+@page
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using SOPAPPLICATION.Inventory
+@model SOP.Pages.Purchasing.CreateReceiptModel
+@{
+    ViewData["Title"] = T["Buat Receipt"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Purchasing/Index" asp-route-type="receipt">@T["Purchase Receipt"]</a>
+        &gt; @T["Buat Receipt"]
+    </span>
+    <div class="title-line"><h1>@T["Buat Goods/Service Receipt"]</h1></div>
+</div>
+
+@if (Model.PurchaseOrderId == Guid.Empty)
+{
+    <section class="content-card form-section">
+        <form method="get" asp-page="CreateReceipt" class="master-form">
+            <div class="form-grid">
+                <label>@T["Supplier"]
+                    <select asp-for="SupplierId" asp-items="@(new SelectList(Model.Suppliers, "Id", "Label"))" required>
+                        <option value="">@T["Select supplier"]</option>
+                    </select>
+                </label>
+            </div>
+            <div class="action-bar"><button type="submit" class="btn btn-outline">@T["Load purchase orders"]</button></div>
+        </form>
+        @if (Model.SupplierId.HasValue)
+        {
+            if (Model.Orders.Count == 0)
+            {
+                <p>@T["No purchase orders have quantities left to receive for this supplier."]</p>
+            }
+            else
+            {
+                <form method="get" asp-page="CreateReceipt" class="master-form">
+                    <input type="hidden" asp-for="SupplierId" id="SelectedSupplierId" />
+                    <div class="form-grid">
+                        <label>@T["Purchase Order"]
+                            <select asp-for="PurchaseOrderId" asp-items="@(new SelectList(Model.Orders, "Id", "Label"))" required>
+                                <option value="">@T["Select purchase order"]</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="action-bar"><button type="submit" class="btn btn-primary">@T["Continue"]</button></div>
+                </form>
+            }
+        }
+    </section>
+    return;
+}
+
+<form method="post" asp-page="CreateReceipt" asp-page-handler="PostReceipt" asp-fragment="line" class="master-form" data-tab-root>
+    <input type="hidden" asp-for="Input.PurchaseOrderId" />
+    <input type="hidden" asp-for="DraftId" />
+    <input type="hidden" asp-for="DraftVersion" />
+    <input type="hidden" asp-for="SupplierId" />
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="action-bar">
+        <span>@Model.PurchaseOrderNumber · @Model.SupplierLabel</span>
+        <a asp-page="CreateReceipt" asp-route-supplierId="@Model.SupplierId" class="btn btn-outline">@T["Change supplier or purchase order"]</a>
+    </div>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" data-tab-target="overview" class="active">@T["Overview"]</button>
+        <button type="button" data-tab-target="line">@T["Line Item"] <span>@Model.Input.Lines.Count</span></button>
+    </nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="form-grid">
+            <label>@T["Supplier"]<input value="@Model.SupplierLabel" readonly /></label>
+            <label>@T["Purchase Order"]<input value="@Model.PurchaseOrderNumber" readonly /></label>
+            <label>@T["Receipt Type"]<select asp-for="Input.ReceiptType" asp-items="Model.ReceiptTypes"></select></label>
+            <label>@T["Receipt Date"]<input asp-for="Input.ReceiptDate" type="date" /></label>
+            <label class="form-grid-wide">@T["Warehouse"]<input value="@Model.WarehouseLabel" readonly /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note"></textarea></label>
+        </div>
+    </section>
+    <section class="content-card form-section" data-tab-panel="line">
+        <div class="section-heading"><h2>@T["Line Item"]</h2></div>
+        @if (Model.AvailableLines.Count > 0)
+        {
+            <div class="list-toolbar">
+                <label>@T["Product"]
+                    <select name="lineId" id="ReceiptLinePicker">
+                        <option value="">@T["Select product"]</option>
+                        @foreach (var line in Model.AvailableLines)
+                        {
+                            <option value="@line.PurchaseOrderLineId">@line.Label (@T["Sisa"] @line.RemainingQuantity.ToString("0.######"))</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" asp-page-handler="AddLine" asp-fragment="line" formnovalidate class="btn btn-outline">@T["Add Line"]</button>
+            </div>
+        }
+        @if (Model.Input.Lines.Count == 0)
+        {
+            <p class="empty-state">@T["Select a purchase order item and click Add Line."]</p>
+        }
+        else
+        {
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr><th>@T["Product"]</th><th>@T["Shelf"]</th><th>@T["Sisa"]</th><th>@T["Qty received"]</th><th>@T["Qty accepted"]</th><th>@T["Qty rejected"]</th><th>@T["Unit Cost"]</th><th>@T["Serial / IMEI"]</th><th>@T["Action"]</th></tr>
+                </thead>
+                <tbody>
+                    @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                @Model.Input.Lines[i].Label
+                                <input type="hidden" asp-for="Input.Lines[i].PurchaseOrderLineId" />
+                            </td>
+                            <td>
+                                <input type="hidden" asp-for="Input.Lines[i].Shelf" />
+                                @if (Model.Input.Lines[i].RequiresShelf && string.IsNullOrWhiteSpace(Model.Input.Lines[i].Shelf))
+                                {
+                                    <span class="text-danger">@T["Belum dikonfigurasi"]</span>
+                                }
+                                else
+                                {
+                                    <strong>@(Model.Input.Lines[i].Shelf ?? "-")</strong>
+                                }
+                            </td>
+                            <td>@Model.Input.Lines[i].RemainingQuantity.ToString("N2")</td>
+                            <td><input asp-for="Input.Lines[i].ReceivedQuantity" type="number" step="0.000001" /></td>
+                            <td><input asp-for="Input.Lines[i].AcceptedQuantity" type="number" step="0.000001" /></td>
+                            <td><input asp-for="Input.Lines[i].RejectedQuantity" type="number" step="0.000001" /></td>
+                            <td><input asp-for="Input.Lines[i].UnitCost" type="number" step="0.01" /></td>
+                            <td>
+                                @if (Model.Input.Lines[i].IsSerialTracked)
+                                {
+                                    <label class="visually-hidden" asp-for="Input.Lines[i].SerialFormat">@T["Serial entry format"]</label>
+                                    <select asp-for="Input.Lines[i].SerialFormat">
+                                        <option value="@SerialEntryFormat.SerialNumber">@T["Serial number (3 to 50 characters)"]</option>
+                                        <option value="@SerialEntryFormat.Imei">@T["IMEI (15 digits)"]</option>
+                                        <option value="@SerialEntryFormat.UnitDetails">@T["Serial and IMEI details"]</option>
+                                    </select>
+                                    <label class="visually-hidden" asp-for="Input.Lines[i].SerialText">@T["Serial / IMEI"]</label>
+                                    <textarea asp-for="Input.Lines[i].SerialText" rows="3" placeholder="@T["One unit per line"]"></textarea>
+                                    <details>
+                                        <summary>@T["Serial and IMEI details"]</summary>
+                                        <code>serial;IMEI1;IMEI2;engine;condition;note</code>
+                                    </details>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                            <td><button type="submit" asp-page-handler="RemoveLine" asp-fragment="line" name="removeLineId" value="@Model.Input.Lines[i].PurchaseOrderLineId" formnovalidate class="btn btn-outline">@T["Remove line"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        }
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Purchasing/Overview" asp-route-type="order" asp-route-id="@Model.PurchaseOrderId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" asp-page-handler="SaveDraft" class="btn btn-outline" disabled="@(Model.Input.Lines.Count == 0)">@T["Save Draft"]</button>
+        <button type="submit" class="btn btn-primary" disabled="@(Model.Input.Lines.Count == 0)">@T["Post receipt"]</button>
+    </div>
+</form>

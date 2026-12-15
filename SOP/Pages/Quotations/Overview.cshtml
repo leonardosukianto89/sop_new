@@ -1,0 +1,544 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.Quotations.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Quotation";
+}
+
+@if (Model.Item is not null)
+{
+    var canEditDetails = Model.CanEdit && Model.Item.Status == QuotationStatuses.Draft;
+    var canAddLine = Model.CanEdit && Model.Item.Status == QuotationStatuses.Draft;
+    var canSubmitAction = Model.CanSubmit && Model.Item.Status == QuotationStatuses.Draft;
+    var canApproveAction = Model.CanApprove && Model.Item.Status == QuotationStatuses.PendingApproval;
+    var canRejectAction = Model.CanReject && Model.Item.Status == QuotationStatuses.PendingApproval;
+    var canAcceptAction = Model.CanEdit && (Model.Item.Status == QuotationStatuses.Approved || Model.Item.Status == QuotationStatuses.Sent);
+    var canCancelAction = Model.CanCancel &&
+        Model.Item.Status != QuotationStatuses.Accepted &&
+        Model.Item.Status != QuotationStatuses.Cancelled &&
+        Model.Item.Status != QuotationStatuses.Rejected;
+    var canShowActions = Model.CanEdit || canSubmitAction || canApproveAction || canRejectAction || canAcceptAction || canCancelAction;
+
+    <document-workflow resource="QUOTATION" document-id="@Model.Item!.Id" />
+
+<div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">
+                @if (Model.Item.OpportunityId != Guid.Empty) {
+                    <a asp-page="/Opportunities/Overview" asp-route-id="@Model.Item.OpportunityId">@Model.Item.OpportunityNumber</a>
+                } else { <a asp-page="/Quotations/Index">@T["Quotation"]</a> }
+                &gt; @Model.Item.Number
+            </span>
+            <h1><code class="inline-code">@Model.Item.Number</code></h1>
+    <transaction-organization entity="Quotation" entity-id="@Model.Id" />
+            <p>@Model.Item.OpportunityNumber · @Model.Item.CustomerCode · @Model.Item.Status</p>
+        </div>
+        <div class="button-row">
+            <document-print kind="quotation" record-id="@Model.Item.Id" />
+            <a asp-page="/Quotations/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root data-autosave="@(canEditDetails ? "true" : "false")"
+         data-resource="QUOTATION" data-entity-id="@Model.Item.Id" data-version="@Model.Item.Version"
+         data-autosave-field-prefix="Edit">
+        <div class="action-bar">
+            <div class="action-bar-left">
+                <span class="status-pill status-active">@Model.Item.Status</span>
+                <span>@Model.Item.CurrencyCode @Model.Item.FormatMoney(Model.Item.GrandTotal)</span>
+            </div>
+            <div class="action-bar-meta">@T["CRM & SALES - Version"] <span data-version-label>@Model.Item.Version</span> @T["- 2 relation"]</div>
+        </div>
+
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="line">@T["Line"] <span>@Model.Lines.Count</span></button>
+            <button type="button" data-tab-target="sales-order">@T["Sales Order"] <span>@Model.SalesOrders.Count</span></button>
+            <button type="button" data-tab-target="approval">@T["Approval"]</button>
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="QUOTATION" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canEditDetails)
+        {
+            <dialog id="quotation-edit-dialog" class="modal-dialog" aria-labelledby="quotation-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="quotation-edit-title">@T["Edit Quotation"]</h2>
+                            <p>@T["Ubah header Quotation Draft. Line product memakai tab Line."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <div class="compact-form modal-body">
+                        <label>
+                            @T["Sales Price List"]
+                            <select asp-for="EditSalesPriceListId" asp-items="Model.SalesPriceListOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "price-lists", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Payment Term"]
+                            <select asp-for="EditPaymentTermId" asp-items="Model.PaymentTermOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "payment-terms", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Quotation date"]
+                            <input asp-for="EditQuotationDate" type="date" />
+                        </label>
+                        <label>
+                            @T["Valid Until"]
+                            <input asp-for="EditValidUntil" type="date" />
+                        </label>
+                        <label>
+                            @T["Exchange Rate"]
+                            <input asp-for="EditExchangeRate" type="number" min="0.000001" step="0.000001" />
+                        </label>
+                        <label>
+                            @T["Notes"]
+                            <textarea asp-for="EditNotes" rows="3"></textarea>
+                        </label>
+                        <label>
+                            @T["Terms & Conditions"]
+                            <textarea asp-for="EditTermsAndConditions" rows="3"></textarea>
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <span class="autosave-status" data-save-status>@T["Semua perubahan tersimpan"]</span>
+                        </div>
+                    </div>
+                </div>
+            </dialog>
+        }
+
+        @if (canShowActions)
+        {
+            @if (canSubmitAction)
+            {
+                <dialog id="quotation-submit-dialog" class="modal-dialog" aria-labelledby="quotation-submit-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="quotation-submit-title">@T["Submit Quotation"]</h2>
+                <p>@T["Submit follows the configured approval workflow. If approval is not required, the quotation becomes Approved."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Submit" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="modal-body">
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canApproveAction)
+            {
+                <dialog id="quotation-approve-dialog" class="modal-dialog" aria-labelledby="quotation-approve-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="quotation-approve-title">@T["Approve Quotation"]</h2>
+                                <p>@T["Approve Quotation setelah review diskon dan term."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Approve" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="modal-body">
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canRejectAction)
+            {
+                <dialog id="quotation-reject-dialog" class="modal-dialog" aria-labelledby="quotation-reject-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="quotation-reject-title">@T["Reject Quotation"]</h2>
+                                <p>@T["Reject membutuhkan alasan agar audit lifecycle jelas."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Reject" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                            <label>
+                                @T["Reason"]
+                                <textarea asp-for="ActionReason" rows="3"></textarea>
+                            </label>
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-outline">@T["Reject"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canAcceptAction)
+            {
+                <dialog id="quotation-accept-dialog" class="modal-dialog" aria-labelledby="quotation-accept-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="quotation-accept-title">@T["Accept All Line"]</h2>
+                <p>@T["Accept all remaining eligible quantities on this quotation."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="AcceptAll" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="modal-body">
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-primary">@T["Accept All Line"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+            @if (canCancelAction)
+            {
+                <dialog id="quotation-cancel-dialog" class="modal-dialog" aria-labelledby="quotation-cancel-title">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <div>
+                                <h2 id="quotation-cancel-title">@T["Cancel Quotation"]</h2>
+                                <p>@T["Cancel membutuhkan alasan dan memakai optimistic version."]</p>
+                            </div>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                        </header>
+                        <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.Item.Id"
+                              asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                            <label>
+                                @T["Reason"]
+                                <textarea asp-for="ActionReason" rows="3"></textarea>
+                            </label>
+                            <div class="modal-actions">
+                                <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                                <button type="submit" class="btn btn-outline">@T["Cancel"]</button>
+                            </div>
+                        </form>
+                    </div>
+                </dialog>
+            }
+        }
+
+        @if (canAddLine)
+        {
+            <dialog id="quotation-add-line-dialog" class="modal-dialog" aria-labelledby="quotation-add-line-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="quotation-add-line-title">@T["Tambah Line"]</h2>
+                            <p>@T["Tambah product ke Quotation Draft ini."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="AddLine" asp-route-id="@Model.Item.Id" data-quotation-line data-uom-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "uoms", entityId = Model.Item.Id })"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>
+                            @T["Product"]
+                            <select asp-for="ProductId" asp-items="Model.ProductOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "products", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Uom"]
+                            <select asp-for="UnitOfMeasureId" asp-items="Model.UnitOfMeasureOptions" required="@Model.Item.SalesPriceListId.HasValue"></select>
+                        </label>
+                        <label>
+                            @T["Quantity"]
+                            <input asp-for="Quantity" type="number" min="0.0001" step="0.0001" />
+                        </label>
+                        <label>
+                            @T["Discount %"]
+                            <input asp-for="DiscountPercent" type="number" min="0" max="100" step="0.01" />
+                        </label>
+                        <label>
+                            @T["Tax %"]
+                            <input asp-for="TaxPercent" type="number" min="0" max="100" step="0.01" />
+                        </label>
+                        <label>
+                            @T["Alternative Group"]
+                            <input asp-for="AlternativeGroupKey" placeholder="@T["Opsional, contoh ALT-01"]" />
+                        </label>
+                        <label class="checkbox-row">
+                            <input asp-for="IsAlternative" type="checkbox" />
+                            @T["Alternative item"]
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Tambah Line"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+            <dialog id="quotation-edit-line-dialog" class="modal-dialog" aria-labelledby="quotation-edit-line-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div>
+                            <h2 id="quotation-edit-line-title">@T["Edit Line"]</h2>
+                            <p>@T["Update product, quantity, discount, and tax on this Draft quotation line."]</p>
+                        </div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="EditLine" asp-route-id="@Model.Item.Id" data-quotation-line data-uom-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "uoms", entityId = Model.Item.Id })"
+                          asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <input type="hidden" name="lineId" />
+                        <label>
+                            @T["Product"]
+                            <select asp-for="ProductId" id="LineEditProductId" asp-items="Model.ProductOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "QUOTATION", kind = "products", entityId = Model.Item.Id })"></select>
+                        </label>
+                        <label>
+                            @T["Uom"]
+                            <select asp-for="UnitOfMeasureId" id="LineEditUnitOfMeasureId" asp-items="Model.UnitOfMeasureOptions" required="@Model.Item.SalesPriceListId.HasValue"></select>
+                        </label>
+                        <label>
+                            @T["Quantity"]
+                            <input asp-for="Quantity" id="LineEditQuantity" type="number" min="0.0001" step="0.0001" />
+                        </label>
+                        <label>
+                            @T["Discount %"]
+                            <input asp-for="DiscountPercent" id="LineEditDiscountPercent" type="number" min="0" max="100" step="0.01" />
+                        </label>
+                        <label>
+                            @T["Tax %"]
+                            <input asp-for="TaxPercent" id="LineEditTaxPercent" type="number" min="0" max="100" step="0.01" />
+                        </label>
+                        <label>
+                            @T["Alternative Group"]
+                            <input asp-for="AlternativeGroupKey" id="LineEditAlternativeGroupKey" placeholder="@T["Opsional, contoh ALT-01"]" />
+                        </label>
+                        <label class="checkbox-row">
+                            <input asp-for="IsAlternative" id="LineEditIsAlternative" type="checkbox" />
+                            @T["Alternative item"]
+                        </label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Edit Line"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div>
+                    <h2>@T["Detail Quotation"]</h2>
+                    <p>@T["Status:"] <span class="status-pill status-active">@Model.Item.Status</span></p>
+                </div>
+                @if (canShowActions)
+                {
+                    <div class="table-heading-actions">
+                        @if (canEditDetails)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="quotation-edit-dialog">@T["Edit"]</button>
+                        }
+                        else if (Model.CanEdit)
+                        {
+                            <button type="button" class="btn btn-outline" disabled
+                                    title="@T["Quotation hanya dapat diedit pada status Draft."]">@T["Edit"]</button>
+                        }
+                        @if (canSubmitAction)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="quotation-submit-dialog">@T["Submit"]</button>
+                        }
+                        @if (canApproveAction)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="quotation-approve-dialog">@T["Approve"]</button>
+                        }
+                        @if (canRejectAction)
+                        {
+                            <button type="button" class="btn btn-outline" data-dialog-target="quotation-reject-dialog">@T["Reject"]</button>
+                        }
+                        @if (canAcceptAction)
+                        {
+                            <button type="button" class="btn btn-primary" data-dialog-target="quotation-accept-dialog">@T["Accept All Line"]</button>
+                        }
+                        @if (canCancelAction)
+                        {
+                            <button type="button" class="btn btn-outline" data-dialog-target="quotation-cancel-dialog">@T["Cancel"]</button>
+                        }
+                    </div>
+                }
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div>
+                        <dt>@T[field.Label]</dt>
+                        <dd>
+                            @if (field.Page is not null && field.Id.HasValue)
+                            {
+                                <a asp-page="@field.Page" asp-route-type="@field.Type" asp-route-id="@field.Id">
+                                    @field.Value
+                                </a>
+                            }
+                            else
+                            {
+                                @field.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </section>
+
+        <section id="line" class="content-card table-card relation-list-section"
+                 data-tab-panel="line" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Line"]</h2>
+                    <p>@T["Product adalah relation link; klik kode untuk membuka overview Product."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.Lines.Count</span> @T["record"]</span>
+                    @if (canAddLine)
+                    {
+                        <button type="button" class="btn btn-primary" data-dialog-target="quotation-add-line-dialog">@T["＋ Tambah Line"]</button>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter line"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["No"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Product"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Uom"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Qty"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="4">@T["Base Price"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="5">@T["Disc"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="6">@T["Tax"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="7">@T["Total"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="8">@T["Accepted"]</button></th><th>@T["Action"]</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="10"><div class="empty-state"><strong>@T["Belum ada line"]</strong><span>@T["Tambahkan product pada Quotation Draft."]</span></div></td>
+                    </tr>
+                    @foreach (var line in Model.Lines)
+                    {
+                        <tr data-list-row>
+                            <td><code class="inline-code">#@line.LineNumber</code></td>
+                            <td>
+                                <a asp-page="/MasterData/Overview" asp-route-type="product" asp-route-id="@line.ProductId">
+                                    <code class="inline-code">@line.ProductCode</code>
+                                </a>
+                                <br />
+                                <strong>@line.ProductName</strong>
+                                @if (line.IsAlternative)
+                                {
+                                    <br /><small>Alternative @(line.AlternativeGroupKey ?? "-")</small>
+                                }
+                            </td>
+                            <td>@line.UnitOfMeasureCode</td>
+                            <td>@line.Quantity.ToString("N4")</td>
+                            <td>@line.BaseUnitPrice.ToString("N2")</td>
+                            <td>
+                                @line.DiscountPercent.ToString("N2")%<br />
+                                <small>@Model.Item.FormatMoney(line.DiscountAmount)</small>
+                                @if (line.DiscountRequiresApproval)
+                                {
+                                    <br /><small>@T["needs approval"]</small>
+                                }
+                            </td>
+                            <td>@line.TaxPercent.ToString("N2")%<br /><small>@Model.Item.FormatMoney(line.TaxAmount)</small></td>
+                            <td>@Model.Item.FormatMoney(line.LineTotal)</td>
+                            <td>@line.AcceptedQuantity.ToString("N4")</td>
+                            <td>@if (canAddLine) {
+                                <button type="button" class="btn btn-outline" data-dialog-target="quotation-edit-line-dialog" data-line-id="@line.Id" data-line-product="@line.ProductId" data-line-product-label="@line.ProductCode Ã‚· @line.ProductName" data-line-uom="@line.UnitOfMeasureId" data-line-uom-label="@line.UnitOfMeasureCode" data-line-quantity="@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-line-discount="@line.DiscountPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-line-tax="@line.TaxPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-line-alternative="@line.IsAlternative.ToString().ToLowerInvariant()" data-line-group="@line.AlternativeGroupKey">@T["Edit"]</button>
+                            }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+
+        <section id="sales-order" class="content-card table-card relation-list-section"
+                 data-tab-panel="sales-order" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading">
+                <div>
+                    <h2>@T["Sales Order"]</h2>
+                    <p>@T["Satu Quotation Accepted dapat dikonversi menjadi beberapa Sales Order."]</p>
+                </div>
+                <div class="table-heading-actions">
+                    <span class="result-count"><span data-list-count>@Model.SalesOrders.Count</span> @T["record"]</span>
+                    @if (Model.CanCreateSalesOrder && Model.Item.Status == QuotationStatuses.Accepted)
+                    {
+                        <a asp-page="/SalesOrders/Create" asp-route-quotationId="@Model.Item.Id" class="btn btn-primary">@T["＋ Tambah Sales Order"]</a>
+                    }
+                </div>
+            </div>
+            <div class="table-filter-bar">
+                <div class="search-input">
+                    <span>@T["Filter"]</span>
+                    <input type="search" data-list-filter placeholder="@T["Filter sales order"]" />
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th><button type="button" class="sort-button" data-list-sort="0">@T["Nomor"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="1">@T["Tanggal"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="2">@T["Total"]</button></th>
+                        <th><button type="button" class="sort-button" data-list-sort="3">@T["Status"]</button></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr data-list-empty hidden>
+                        <td colspan="4"><div class="empty-state"><strong>@T["Belum ada Sales Order"]</strong><span>@T["Buat Sales Order setelah Quotation Accepted."]</span></div></td>
+                    </tr>
+                    @foreach (var order in Model.SalesOrders)
+                    {
+                        <tr data-list-row>
+                            <td>
+                                <a asp-page="/SalesOrders/Overview" asp-route-id="@order.Id">
+                                    <code class="inline-code">@order.Number</code>
+                                </a>
+                            </td>
+                            <td>@order.OrderDate.ToString("yyyy-MM-dd")</td>
+                            <td>@order.CurrencyCode @order.GrandTotal.ToString("N2")</td>
+                            <td><span class="status-pill status-active">@order.Status</span></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="pagination-bar compact">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </section>
+        <document-approval-history resource="QUOTATION" document-id="@Model.Item.Id" />
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "quotation", recordId = Model.Item.Id })
+        <record-audit-panel resource="QUOTATION" entity-id="@Model.Item.Id" />
+    </div>
+}

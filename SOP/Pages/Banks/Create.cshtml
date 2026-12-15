@@ -1,0 +1,109 @@
+@page
+@model SOP.Pages.Banks.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Bank"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="bank">@T["Bank"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Bank Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Bank"]</h1>
+            <span class="record-code">@Model.GeneratedCode</span>
+        </div>
+        <p>@T["Bank adalah institusi; rekening Business Partner ditambahkan dari tab relation."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Bank"]</button>
+            <a asp-page="/MasterData/Index" asp-route-type="bank"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T["Bank / Master data"]</div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Identitas Bank"]</h2>
+                <p>@T["Kombinasi country dan kode clearing harus unik."]</p>
+            </div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="@Model.GeneratedCode" class="form-control" disabled />
+                <small>@T["Dibuat dari prefix Bank di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BankCode">@T["Kode Bank"] <b>*</b></label>
+                <input asp-for="Input.BankCode" class="form-control"
+                       maxlength="30" placeholder="@T["Contoh: 014"]" />
+                <span asp-validation-for="Input.BankCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CountryCode">@T["Country"] <b>*</b></label>
+                <input asp-for="Input.CountryCode" class="form-control"
+                       maxlength="2" />
+                <span asp-validation-for="Input.CountryCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama Resmi"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ShortName">@T["Nama Singkat"]</label>
+                <input asp-for="Input.ShortName" class="form-control" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BankType">@T["Tipe"] <b>*</b></label>
+                <select asp-for="Input.BankType" class="form-control">
+                    @foreach (var type in Model.BankTypes)
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.SwiftBic">SWIFT/BIC</label>
+                <input asp-for="Input.SwiftBic" class="form-control"
+                       maxlength="11" />
+                <span asp-validation-for="Input.SwiftBic" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Website">@T["Website"]</label>
+                <input asp-for="Input.Website" class="form-control"
+                       placeholder="https://..." />
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control"
+                          rows="3"></textarea>
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label>
+                    <input asp-for="Input.ConfirmSimilarName" />
+                    @T["Konfirmasi bila nama Bank serupa sudah ada tetapi kode clearing berbeda"]
+                </label>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

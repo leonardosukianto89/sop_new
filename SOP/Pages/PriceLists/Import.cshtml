@@ -1,0 +1,237 @@
+@page
+@model SOP.Pages.PriceLists.ImportModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = $"Import {Model.PriceListCode} V{Model.VersionNo}";
+    var firstPage = Math.Max(1, Model.PreviewPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.PreviewPage + 2);
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Overview" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.PriceListId">@Model.PriceListCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.VersionId">V@(Model.VersionNo)</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Import"]</strong>
+        </span>
+        <h1>@T["Import Item CSV/XLSX"]</h1>
+        <p>@T["Preview wajib ditinjau sebelum commit; commit menolak seluruh file jika satu row tidak valid."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="action-bar">
+    <div class="action-bar-left">
+        <a asp-page="/PriceLists/Version" asp-route-kind="@Model.Kind"
+           asp-route-id="@Model.VersionId"
+           class="btn btn-outline">@T["Kembali"]</a>
+        <a asp-page-handler="Template" asp-route-kind="@Model.Kind"
+           asp-route-versionId="@Model.VersionId"
+           class="btn btn-ghost">@T["Unduh Template CSV"]</a>
+    </div>
+</div>
+
+<section class="content-card form-section">
+    <h2>@T["1. Unggah dan Validasi Preview"]</h2>
+    <form method="post" enctype="multipart/form-data"
+          asp-page-handler="Preview" class="form-grid">
+        <input type="hidden" asp-for="Kind" />
+        <input type="hidden" asp-for="VersionId" />
+        <div asp-validation-summary="ModelOnly"
+             class="validation-summary form-span-2"></div>
+        <div class="field-group form-span-2">
+            <label asp-for="Upload">@T["File CSV atau XLSX"] <b>*</b></label>
+            <input asp-for="Upload" type="file" accept=".csv,.xlsx"
+                   class="form-control" />
+            <span asp-validation-for="Upload"></span>
+            <small>@T["Maksimal 10 MB dan 10.000 data row. Worksheet pertama pada XLSX akan dibaca."]</small>
+        </div>
+        <div class="field-group form-span-2">
+            <button type="submit" class="btn btn-primary">@T["Validasi Preview"]</button>
+        </div>
+    </form>
+</section>
+
+@if (Model.Batch is not null)
+{
+    <section class="content-card table-card">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["2. Review Preview"]</h2>
+                <p>
+                    @Model.Batch.FileName ·
+                    <code class="inline-code">@Model.Batch.ContentHash[..16]…</code> ·
+                    kedaluwarsa @Model.Batch.ExpiresAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                </p>
+            </div>
+            <div class="result-count">
+                @Model.Batch.RowCount row ·
+                @Model.Batch.ErrorCount error ·
+                @Model.Batch.WarningCount warning
+            </div>
+        </div>
+        <form method="get" class="table-filter-bar">
+            <input type="hidden" name="kind" value="@Model.Kind" />
+            <input type="hidden" name="versionId" value="@Model.VersionId" />
+            <input type="hidden" name="batchId" value="@Model.Batch.Id" />
+            <input type="hidden" name="previewSort" value="@Model.PreviewSort" />
+            <input type="hidden" name="previewDirection"
+                   value="@Model.PreviewDirection" />
+            <div class="search-input">
+                <span>⌕</span>
+                <input asp-for="PreviewSearch"
+                       placeholder="@T["Filter row, product, supplier, UOM, atau pesan"]" />
+            </div>
+            <button type="submit" class="btn btn-outline">@T["Filter"]</button>
+        </form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead>
+                    <tr>
+                        <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                               asp-route-versionId="@Model.VersionId"
+                               asp-route-batchId="@Model.Batch.Id"
+                               asp-route-previewSearch="@Model.PreviewSearch"
+                               asp-route-previewSort="row"
+                               asp-route-previewDirection="@Model.NextDirection("row")">
+                            @T["Row"] <span>@Model.SortIndicator("row")</span></a></th>
+                        @if (Model.Kind == PriceListKinds.Purchase)
+                        {
+                            <th><a class="sort-link" asp-route-kind="@Model.Kind"
+                                   asp-route-versionId="@Model.VersionId"
+                                   asp-route-batchId="@Model.Batch.Id"
+                                   asp-route-previewSearch="@Model.PreviewSearch"
+                                   asp-route-previewSort="supplier"
+                                   asp-route-previewDirection="@Model.NextDirection("supplier")">
+                                @T["Supplier"] <span>@Model.SortIndicator("supplier")</span></a></th>
+                        }
+                        <th>@T["Product"]</th>
+                        <th>@T["Uom"]</th>
+                        <th>@T["Minimum Qty"]</th>
+                        <th>@T["Unit Price"]</th>
+                        <th>@T["Status / Pesan"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="@(Model.Kind == PriceListKinds.Purchase ? 7 : 6)">
+                        @T["Tidak ada row sesuai filter."]
+                    </td></tr>
+                }
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@row.RowNumber</td>
+                        @if (Model.Kind == PriceListKinds.Purchase)
+                        {
+                            <td>@(row.SupplierCode ?? "-")</td>
+                        }
+                        <td>@row.ProductCode</td>
+                        <td>@row.UomCode</td>
+                        <td>@row.MinimumQuantity?.ToString("0.######")</td>
+                        <td>@row.UnitPrice?.ToString("0.######")</td>
+                        <td>
+                            <span class="status-pill @(row.IsValid ? "status-active" : "status-inactive")">
+                                @(row.IsValid ? "Valid" : "Error")
+                            </span>
+                            @foreach (var message in row.Errors)
+                            {
+                                <div class="validation-text">@message</div>
+                            }
+                            @foreach (var message in row.Warnings)
+                            {
+                                <div class="warning-text">@message</div>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar">
+            <span>@Model.FirstRowNumber–@Model.LastRowNumber dari
+                @Model.TotalRows · @Model.PageSize per halaman</span>
+            <div>
+                @if (Model.PreviewPage > 1)
+                {
+                    <a asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId"
+                       asp-route-batchId="@Model.Batch.Id"
+                       asp-route-previewSearch="@Model.PreviewSearch"
+                       asp-route-previewSort="@Model.PreviewSort"
+                       asp-route-previewDirection="@Model.PreviewDirection"
+                       asp-route-previewPage="@(Model.PreviewPage - 1)">@T["Sebelumnya"]</a>
+                }
+                else { <span class="disabled">@T["Sebelumnya"]</span> }
+                @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+                {
+                    <a asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId"
+                       asp-route-batchId="@Model.Batch.Id"
+                       asp-route-previewSearch="@Model.PreviewSearch"
+                       asp-route-previewSort="@Model.PreviewSort"
+                       asp-route-previewDirection="@Model.PreviewDirection"
+                       asp-route-previewPage="@pageNumber"
+                       class="@(pageNumber == Model.PreviewPage ? "active" : "")">@pageNumber</a>
+                }
+                @if (Model.PreviewPage < Model.TotalPages)
+                {
+                    <a asp-route-kind="@Model.Kind" asp-route-versionId="@Model.VersionId"
+                       asp-route-batchId="@Model.Batch.Id"
+                       asp-route-previewSearch="@Model.PreviewSearch"
+                       asp-route-previewSort="@Model.PreviewSort"
+                       asp-route-previewDirection="@Model.PreviewDirection"
+                       asp-route-previewPage="@(Model.PreviewPage + 1)">@T["Berikutnya"]</a>
+                }
+                else { <span class="disabled">@T["Berikutnya"]</span> }
+            </div>
+        </nav>
+    </section>
+
+    <section class="content-card form-section">
+        <h2>@T["3. Commit Atomik"]</h2>
+        @if (Model.Batch.Status != PriceListImportStatuses.Previewed)
+        {
+            <div class="flash flash-info">Batch berstatus @Model.Batch.Status dan tidak dapat dicommit ulang.</div>
+        }
+        else if (Model.Batch.ErrorCount > 0)
+        {
+            <div class="validation-summary">
+                @T["Perbaiki file dan buat preview baru. Commit dinonaktifkan karena masih ada error."]
+            </div>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Commit"
+                  data-confirm="@T["Commit seluruh row valid ke Draft?"]">
+                <input type="hidden" name="kind" value="@Model.Kind" />
+                <input type="hidden" name="versionId" value="@Model.VersionId" />
+                <input type="hidden" name="batchId" value="@Model.Batch.Id" />
+                <input type="hidden" name="expectedVersion" value="@Model.Batch.Version" />
+                @if (Model.Batch.WarningCount > 0)
+                {
+                    <label class="inline-choice">
+                        <input type="checkbox" name="confirmZeroPrices"
+                               value="true" required />
+                        @T["Saya mengonfirmasi seluruh warning, termasuk harga nol"]
+                    </label>
+                }
+                <button type="submit" class="btn btn-primary">Commit @Model.Batch.RowCount Row</button>
+            </form>
+        }
+    </section>
+}
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

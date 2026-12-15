@@ -1,0 +1,111 @@
+@page
+@using SOPMODEL.Entities.Crm
+@model SOP.Pages.Leads.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Lead";
+}
+
+@if (Model.Item is not null)
+{
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">@T["CRM & Sales > Lead"]</span>
+            <h1><code class="inline-code">@Model.Item.Number</code></h1>
+    <transaction-organization entity="Lead" entity-id="@Model.Id" />
+            <p>@Model.Item.Name · @Model.Item.Status</p>
+        </div>
+        <a asp-page="/Leads/Index" class="btn btn-secondary">@T["Kembali"]</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert @(Model.FlashIsError ? "alert-danger" : "alert-success")">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root>
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="LEAD" entity-id="@Model.Item.Id" />
+        </nav>
+        <div data-tab-panel="overview">
+    <section class="content-card">
+        <div class="table-card-heading">
+            <div><h2>@T["Detail Lead"]</h2><p>@T["Kontak, scoring, owner, dan hasil conversion."]</p></div>
+            <div class="table-heading-actions">
+            @if (Model.CanEdit && Model.Item.Status != LeadStatuses.Converted && Model.Item.Status != LeadStatuses.Disqualified)
+            {
+                <button type="button" class="btn btn-outline" data-dialog-target="lead-edit-dialog">@T["Edit"]</button>
+            }
+            @if (Model.CanConvert && Model.Item.Status != LeadStatuses.Converted &&
+                 Model.Item.Status != LeadStatuses.Disqualified)
+            {
+                <button type="button" class="btn btn-primary" data-dialog-target="lead-convert-dialog">@T["Convert ke Opportunity"]</button>
+            }
+            </div>
+        </div>
+        <dl class="overview-grid">
+            <div><dt>@T["Nama"]</dt><dd>@Model.Item.Name</dd></div>
+            <div><dt>@T["Company"]</dt><dd>@(Model.Item.CompanyName ?? "-")</dd></div>
+            <div><dt>@T["Email"]</dt><dd>@(Model.Item.Email ?? "-")</dd></div>
+            <div><dt>@T["Phone"]</dt><dd>@(Model.Item.Phone ?? "-")</dd></div>
+            <div><dt>@T["Owner"]</dt><dd>@Model.Item.Owner</dd></div>
+            <div><dt>@T["Source / Score"]</dt><dd>@Model.Item.Source · @Model.Item.Score</dd></div>
+            <div><dt>@T["Estimated Value"]</dt><dd>@Model.Item.CurrencyCode @Model.Item.EstimatedValue.ToString("N2")</dd></div>
+            <div><dt>@T["Expected Close"]</dt><dd>@Model.Item.ExpectedCloseDate.ToString("yyyy-MM-dd")</dd></div>
+            <div><dt>@T["Status"]</dt><dd><span class="status-pill status-active">@Model.Item.Status</span></dd></div>
+            @if (Model.Item.ConvertedOpportunityId.HasValue)
+            {
+                <div><dt>@T["Opportunity"]</dt><dd><a asp-page="/Opportunities/Overview" asp-route-id="@Model.Item.ConvertedOpportunityId">@T["Buka Opportunity"]</a></dd></div>
+            }
+        </dl>
+    </section>
+
+    @if (Model.CanConvert && Model.Item.Status != LeadStatuses.Converted &&
+         Model.Item.Status != LeadStatuses.Disqualified)
+    {
+        <dialog id="lead-convert-dialog" class="modal-dialog" aria-labelledby="lead-convert-title">
+            <div class="modal-card">
+                <header class="modal-header">
+                    <div><h2 id="lead-convert-title">@T["Convert Lead"]</h2><p>@T["Pilih customer existing atau buat customer baru otomatis dari Lead."]</p></div>
+                    <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                </header>
+                <form method="post" asp-page-handler="Convert" asp-route-id="@Model.Item.Id"
+                      asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                    <label>@T["Business Partner"]<select asp-for="BusinessPartnerId" asp-items="Model.PartnerOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "LEAD", kind = "partners", entityId = Model.Item.Id })"></select></label>
+                    <label>@T["Opportunity Title"]<input asp-for="OpportunityTitle" /></label>
+                    <label>@T["Probability (%)"]<input asp-for="Probability" type="number" min="0" max="100" /></label>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                        <button type="submit" class="btn btn-primary">@T["Convert"]</button>
+                    </div>
+                </form>
+            </div>
+        </dialog>
+    }
+    @if (Model.CanEdit && Model.Item.Status != LeadStatuses.Converted && Model.Item.Status != LeadStatuses.Disqualified)
+    {
+        <dialog id="lead-edit-dialog" class="modal-dialog" aria-labelledby="lead-edit-title">
+            <div class="modal-card">
+                <header class="modal-header"><h2 id="lead-edit-title">@T["Edit Lead"]</h2><button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button></header>
+                <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                    <label>@T["Nama"]<input asp-for="Edit.Name" required maxlength="200" /></label>
+                    <label>@T["Company"]<input asp-for="Edit.CompanyName" maxlength="200" /></label>
+                    <label>@T["Email"]<input asp-for="Edit.Email" type="email" maxlength="254" /></label>
+                    <label>@T["Phone"]<input asp-for="Edit.Phone" maxlength="50" /></label>
+                    <label>@T["Owner"]<select asp-for="Edit.OwnerUserId" asp-items="Model.OwnerOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "LEAD", kind = "owners", entityId = Model.Item.Id })"></select></label>
+                    <label>@T["Currency"]<select asp-for="Edit.CurrencyId" asp-items="Model.CurrencyOptions" data-sales-lookup="@Url.Page("/Lookups/Sales", new { resource = "LEAD", kind = "currencies", entityId = Model.Item.Id })"></select></label>
+                    <label>@T["Source"]<input asp-for="Edit.Source" required maxlength="100" /></label>
+                    <label>@T["Score"]<input asp-for="Edit.Score" type="number" min="0" max="100" /></label>
+                    <label>@T["Estimated Value"]<input asp-for="Edit.EstimatedValue" type="number" min="0" step="0.01" /></label>
+                    <label>@T["Expected Close"]<input asp-for="Edit.ExpectedCloseDate" type="date" required /></label>
+                    <div class="modal-actions"><button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button><button type="submit" class="btn btn-primary">@T["Simpan"]</button></div>
+                </form>
+            </div>
+        </dialog>
+    }
+        </div>
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "lead", recordId = Model.Item.Id })
+        <record-audit-panel resource="LEAD" entity-id="@Model.Item.Id" />
+    </div>
+}

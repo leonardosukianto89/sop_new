@@ -1,0 +1,23 @@
+@model SOPDB.Services.WorkspaceOptions
+<form method="post" asp-page="/Account/Workspace" class="workspace-selector" data-workspace-selector>
+    <input type="hidden" name="expectedVersion" value="@Model.Version" />
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path == "/Account/Preferences" ? "/Account/Preferences" : "/")" />
+    <p>@T["Pilihan ini memfilter tampilan. Default transaksi diatur pada profil User."]</p>
+    <label>@T["Filter Company"]
+        <select name="companyId" data-workspace-company>
+            <option value="" selected="@(!Model.CompanyId.HasValue)">@T["Semua company yang diizinkan"]</option>
+            @foreach (var company in Model.Companies) { <option value="@company.Id" selected="@(company.Id == Model.CompanyId)">@company.Code · @company.Name</option> }
+        </select>
+    </label>
+    <label>@T["Filter Branch"]
+        <select name="branchId" data-workspace-branch>
+            <option value="" selected="@(!Model.BranchId.HasValue)">@T["Semua cabang yang diizinkan"]</option>
+            @foreach (var branch in Model.Branches)
+            {
+                <option value="@branch.Id" data-company-id="@branch.CompanyId" selected="@(branch.Id == Model.BranchId)" disabled="@(branch.CompanyId != Model.CompanyId)" hidden="@(branch.CompanyId != Model.CompanyId)">@branch.Code · @branch.Name</option>
+            }
+        </select>
+    </label>
+    @if (Model.CompanyId.HasValue && !Model.Companies.Any(x => x.Id == Model.CompanyId)) { <p class="text-danger">@T["Pilihan sebelumnya sudah tidak tersedia. Pilih konteks kerja yang diizinkan."]</p> }
+    <button type="submit" class="btn btn-primary" disabled="@(Model.Companies.Count == 0)">@T["Gunakan konteks kerja"]</button>
+</form>

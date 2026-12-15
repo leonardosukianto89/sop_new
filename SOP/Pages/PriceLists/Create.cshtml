@@ -1,0 +1,75 @@
+@page
+@model SOP.Pages.PriceLists.CreateModel
+@{
+    ViewData["Title"] = T["Create {0}", T[Model.Title]];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Tambah"]</strong>
+        </span>
+        <h1>@T["Create {0}", T[Model.Title]]</h1>
+        <p>@T["Kode internal digenerate otomatis; scope kosong berarti berlaku global."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Kind" />
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <button type="submit" class="btn btn-primary">@T["Create {0}", T[Model.Title]]</button>
+    </div>
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CurrencyId">@T["Currency"] <b>*</b></label>
+                <select asp-for="Input.CurrencyId" asp-items="Model.Currencies"
+                        class="form-control">
+                    <option value="">@T["Pilih Currency"]</option>
+                </select>
+                <span asp-validation-for="Input.CurrencyId"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Scope Branch"]</label>
+                <select asp-for="Input.BranchId" asp-items="Model.Branches"
+                        class="form-control">
+                    <option value="">@T["Global · seluruh branch"]</option>
+                </select>
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label>
+                    <input asp-for="Input.TaxInclusive" />
+                    @T["Harga sudah termasuk pajak"]
+                </label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control"
+                          rows="4"></textarea>
+                <span asp-validation-for="Input.InternalNote"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

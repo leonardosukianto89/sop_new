@@ -1,0 +1,160 @@
+@page "{id:guid}"
+@model SOP.Pages.Roles.EditModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = T["Role overview"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb"><a asp-page="/Roles/Index">@T["Role"]</a><span class="breadcrumb-separator">&gt;</span><strong>@Model.Input.Code</strong></span>
+        <div class="title-line">
+            <h1>@Model.Input.Name</h1>
+            <span class="record-code">@Model.Input.Code</span>
+            <span class="status-pill status-active"><i></i> @T["Aktif"]</span>
+        </div>
+        <p>@T["Profil, action access, field access, assignment user, dan audit role."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form" data-tab-root data-autosave
+      data-resource="@PermissionResources.Role"
+      data-entity-id="@Model.Input.Id"
+      data-version="@Model.Version">
+    <input type="hidden" asp-for="BaseVersion" data-current-version />
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/Roles/Index" class="btn btn-outline">@T["Kembali ke daftar"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+        </div>
+        <div class="action-bar-meta"><span data-presence>@T["Hanya Anda"]</span> · @Model.AssignedUserCount user menggunakan role ini</div>
+    </div>
+
+    <nav class="record-tabs" data-tabs aria-label="@T["Bagian role"]">
+        <button type="button" class="active" data-tab-target="overview">@T["Overview & action access"]</button>
+        <button type="button" data-tab-target="field-access">@T["Field Access"] <span>@Model.FieldAccesses.Count</span></button>
+        <button type="button" data-tab-target="assignments">@T["User Assignment"] <span>@Model.AssignedUserCount</span></button>
+        <record-audit-tab resource="ROLE" entity-id="@Model.Input.Id" />
+    </nav>
+
+    <div data-tab-panel="overview">
+        <partial name="_RoleForm" for="Input" />
+    </div>
+
+    <section class="content-card form-section" data-tab-panel="field-access"
+             data-check-scope="field-access" hidden>
+        <div class="section-heading">
+            <div>
+                <h2>@T["Field access berdasarkan primary role"]</h2>
+                <p>@T["Atur visibilitas list/form, urutan, read-only, dan akses nilai sensitif."]</p>
+            </div>
+            <div class="bulk-check-actions">
+                <button type="button" class="btn btn-ghost" data-check-all="true">@T["Select all"]</button>
+                <button type="button" class="btn btn-ghost" data-check-all="false">@T["Deselect all"]</button>
+                <span class="section-hint">@T["Autosave realtime"]</span>
+            </div>
+        </div>
+        @foreach (var group in Model.FieldAccesses.GroupBy(x => x.Resource))
+        {
+            <div class="field-access-group">
+                <div class="card-heading">
+                    <div><h3>@PermissionResources.Label(group.Key)</h3><p>@group.Key</p></div>
+                    <span class="setting-count">@group.Count()</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="permission-table field-access-table">
+                        <thead>
+                            <tr>
+                                <th>@T["Field"]</th>
+                                <th>@T["List"]</th>
+                                <th>@T["Urutan list"]</th>
+                                <th>@T["Form"]</th>
+                                <th>@T["Urutan form"]</th>
+                                <th>@T["Read only"]</th>
+                                <th>@T["Unmasked"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var field in group)
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@field.Name</strong>
+                                    <small>@field.FieldKey @if (field.IsSensitive) { <span class="critical-badge">@T["Sensitif"]</span> }</small>
+                                </td>
+                                <td><input type="checkbox" checked="@field.TableVisible" data-field="@($"fieldAccess.{field.FieldDefinitionId}.tableVisible")" /></td>
+                                <td><input class="compact-number" type="number" min="0" max="999" value="@field.TableOrder" data-field="@($"fieldAccess.{field.FieldDefinitionId}.tableOrder")" /></td>
+                                <td><input type="checkbox" checked="@field.FormVisible" data-field="@($"fieldAccess.{field.FieldDefinitionId}.formVisible")" /></td>
+                                <td><input class="compact-number" type="number" min="0" max="999" value="@field.FormOrder" data-field="@($"fieldAccess.{field.FieldDefinitionId}.formOrder")" /></td>
+                                <td><input type="checkbox" checked="@field.IsReadOnly" data-field="@($"fieldAccess.{field.FieldDefinitionId}.isReadOnly")" /></td>
+                                <td><input type="checkbox" checked="@field.CanViewUnmasked" disabled="@(!field.IsSensitive)" data-field="@($"fieldAccess.{field.FieldDefinitionId}.canViewUnmasked")" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </section>
+
+    <section class="content-card form-section" data-tab-panel="assignments" hidden>
+        <div class="section-heading">
+            <div><h2>@T["User Assignment"]</h2><p>@T["Aktifkan role untuk user di sini; primary role dan scope detail tetap dikelola dari overview User."]</p></div>
+            <a asp-page="/Users/Index" asp-route-roleId="@Model.Input.Id" class="btn btn-outline">@T["Buka daftar user"]</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["Dipakai"]</th><th>@T["User"]</th><th>@T["Username"]</th><th>@T["Status"]</th><th>@T["Assignment"]</th><th></th></tr></thead>
+                <tbody>
+                @if (Model.AssignedUsers.Count == 0)
+                {
+                    <tr><td colspan="6"><div class="empty-state"><strong>@T["Belum ada User"]</strong><span>@T["Buat user terlebih dahulu untuk menambahkan assignment."]</span></div></td></tr>
+                }
+                @foreach (var user in Model.AssignedUsers)
+                {
+                    <tr>
+                        <td>
+                            <input type="checkbox"
+                                   checked="@user.IsAssigned"
+                                   disabled="@(user.IsBuiltinAdmin && user.IsPrimary)"
+                                   aria-label="@($"Assignment {user.FullName}")"
+                                   data-field="@($"user.{user.Id}.assigned")" />
+                        </td>
+                        <td><strong>@user.FullName</strong><small>@user.Email</small></td>
+                        <td><code class="inline-code">@user.Username</code></td>
+                        <td><span class="status-pill status-@user.Status.ToLowerInvariant()">@user.Status</span></td>
+                        <td>
+                            @if (user.IsPrimary) { <span class="status-pill status-active">@T["Primary"]</span> }
+                            else if (user.IsAssigned) { <span>@T["Secondary"]</span> }
+                            else { <span>@T["Belum ditugaskan"]</span> }
+                        </td>
+                        <td class="action-cell"><a asp-page="/Users/Edit" asp-route-id="@user.Id">@T["Lihat overview"]</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <record-audit-panel resource="ROLE" entity-id="@Model.Input.Id" />
+    <section class="content-card form-section" data-tab-panel="audit-legacy" hidden>
+        <div class="section-heading"><div><h2>@T["Audit role"]</h2><p>@T["Perubahan profil, action access, field access, dan clone role."]</p></div></div>
+        <div class="audit-list">
+        @if (Model.AuditItems.Count == 0)
+        {
+            <div class="empty-state"><strong>@T["Belum ada audit"]</strong><span>@T["Perubahan berikutnya akan tercatat otomatis."]</span></div>
+        }
+        @foreach (var item in Model.AuditItems)
+        {
+            <article>
+                <span class="audit-icon">@item.Action[..1]</span>
+                <div><strong>@item.ActorName · @item.Action</strong><p>@item.Summary</p></div>
+                <time>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</time>
+            </article>
+        }
+        </div>
+    </section>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

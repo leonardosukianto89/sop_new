@@ -1,0 +1,25 @@
+@page
+@model SOP.Pages.Purchasing.Rfqs.BidModel
+@{ ViewData["Title"] = Model.Bid.Number; var bid = Model.Bid; var quote = bid.Comparison; }
+<div class="page-heading"><span class="breadcrumb"><a asp-page="Index">RFQ</a> / <a asp-page="Overview" asp-route-id="@Model.Id" asp-fragment="bids">@Model.Document.Number</a> / @bid.Number</span><h1>@bid.Number · @bid.SupplierCode</h1></div>
+<nav class="record-tabs" data-tabs><button type="button" class="active" data-tab-target="overview">@T["Overview"]</button><button type="button" data-tab-target="items">@T["Item"] <span>@quote.Lines.Count</span></button></nav>
+<section class="content-card form-section" data-tab-panel="overview">
+    <h2>@T["Supplier response"]</h2><dl class="form-grid">
+        <div><dt>@T["Supplier"]</dt><dd>@bid.SupplierCode</dd></div>
+        <div><dt>@T["Supplier quotation reference"]</dt><dd>@bid.Reference · @T["Revision"] @bid.Revision</dd></div>
+        <div><dt>@T["Quotation date"]</dt><dd>@bid.Date.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>@T["Valid Until"]</dt><dd>@quote.ValidUntil.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>@T["Payment Term"]</dt><dd>@quote.PaymentTerms</dd></div>
+        <div><dt>@T["Total quoted"]</dt><dd>@quote.TotalAmount.ToString("N2") @quote.CurrencyCode</dd></div>
+        <div><dt>@T["Freight"]</dt><dd>@quote.FreightAmount.ToString("N2") @quote.CurrencyCode</dd></div>
+    </dl><p>@bid.Note</p>
+    @foreach (var issue in quote.Issues) { <p>@T[issue]</p> }
+    @if (Model.CanRecord) { <a asp-page="Response" asp-route-id="@Model.Id" asp-route-supplierId="@bid.SupplierId" class="btn btn-outline">@T["Record supplier response"]</a> }
+</section>
+<section class="content-card form-section" data-tab-panel="items"><h2>@T["Bid items"]</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Item"]</th><th>@T["Source PR"]</th><th>@T["Requested / Offered base qty"]</th><th>@T["Quoted unit price"]</th><th>@T["Line net"]</th><th>@T["Tax"]</th><th>@T["Lead time days"]</th><th>@T["Selected"]</th></tr></thead><tbody>
+@foreach (var line in quote.Lines.Where(x => Model.Sources.Any(s => s.Id == x.RfqLineId)))
+{
+    var source = Model.Sources.Single(x => x.Id == line.RfqLineId);
+    <tr><td>@source.Line · @Model.ProductCodes.GetValueOrDefault(source.Id, "Restricted product")</td><td><a asp-page="/Purchasing/Overview" asp-route-id="@source.RequestId" asp-route-type="request">@source.RequestNumber</a></td><td>@line.RequestedBaseQuantity / @line.OfferedBaseQuantity</td><td>@line.QuotedUnitPrice @quote.CurrencyCode / @line.QuotedUom</td><td>@line.NetAmount.ToString("N2")</td><td>@line.TaxAmount.ToString("N2")</td><td>@line.LeadTimeDays</td><td>@(Model.AwardBid(source.Id) == bid.Id ? T["Selected"] : "—")</td></tr>
+}
+</tbody></table></div></section>

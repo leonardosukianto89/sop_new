@@ -1,0 +1,339 @@
+@page "{id:guid}"
+@model SOP.Pages.Inventory.OverviewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/Inventory/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a><span class="breadcrumb-separator">&gt;</span><strong>@Model.Code</strong></span>
+    <div class="title-line"><h1>@Model.Title</h1>
+        <span class="record-code">@Model.Code</span><span class="status-pill status-active">@T[Model.Status]</span>
+        @if (Model.Type is "transfer" or "adjustment" or "stock-count") { <document-print kind="@Model.Type" record-id="@Model.Id" /> }
+    </div>
+    <transaction-organization entity="@(Model.Type switch { "ledger" => "StockLedgerEntry", "reservation" => "InventoryReservation", "transfer" => "InventoryTransfer", "adjustment" => "InventoryAdjustment", "stock-count" => "InventoryStockCount", _ => "" })" entity-id="@Model.Id" />
+</div>
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@SOP.Localization.UiText.Message(error)</div>
+}
+@if (Model.Type == "transfer" && Model.TransferNeedsReconciliation)
+{
+    <section class="content-card form-section"><h2>@T["Transfer evidence needs reconciliation"]</h2>
+        <p>@T["This example has no matching posted shipment for its quantities. Its historical status is preserved; receiving it would create unsupported stock."]</p>
+        <p>@T["Use a prepared transfer with real stock, shipment costs and receipt history. An administrator can review the old example through inventory reconciliation."]</p>
+        <a asp-page="/Inventory/TransferDemo" class="btn btn-primary">@T["Open runnable transfer examples"]</a>
+        <a asp-page="/Inventory/Reconciliation" class="btn btn-outline">@T["Inventory reconciliation"]</a>
+    </section>
+}
+@if (Model.CountIssues?.BlocksPosting == true)
+{
+    <section class="content-card form-section"><h2>@T["This document needs a fresh stock check"]</h2>
+        @if (Model.CountIssues.StaleSnapshot) { <p>@T["Stock has moved since this document's snapshot. Recount alone does not refresh that snapshot."]</p> }
+        @if (Model.CountIssues.MissingUnit) { <p>@T["A serial or lot line needs an actual unit selection before it can be posted."]</p> }
+        @if (Model.CountIssues.WrongDirection) { <p>@T["The final adjusted balance does not match the Increase or Decrease direction. Start a fresh adjustment with the correct reason and balance."]</p> }
+        <a asp-page="/Inventory/CountGuide" class="btn btn-primary">@T["Open count and adjustment guide"]</a>
+        <a asp-page="/Inventory/Reconciliation" class="btn btn-outline">@T["Inventory reconciliation"]</a>
+    </section>
+}
+@if (Model.Type == "transfer" && Model.TransferUsesTrackedItems && !Model.TransferNeedsReconciliation)
+{
+    <section class="content-card form-section"><h2>@T["Transfer actual tracked units"]</h2>
+        <p>@T["Serial or lot quantities cannot be shipped as unidentified bulk stock. Move an available serial unit with its identity and cost history, or choose a non-tracked product in the guided transfer flow."]</p>
+        @if (Model.TransferUnitId.HasValue) { <a asp-page="/Distribution/Units" asp-route-id="@Model.TransferUnitId" class="btn btn-primary">@T["Move an available serial unit"]</a> }
+        else { <a asp-page="/Inventory/TransferDemo" class="btn btn-primary">@T["Open runnable transfer examples"]</a> }
+    </section>
+}
+<div class="master-form" data-tab-root data-autosave="@(Model.CanEditRecord ? "true" : "false")"
+     data-resource="@Model.RealtimeResource" data-entity-id="@Model.Id" data-version="@Model.BaseVersion"
+     data-autosave-field-prefix="Edit.">
+    @if (Model.CanEditRecord)
+    {
+        <dialog id="inventory-edit-dialog" class="modal-dialog" aria-labelledby="inventory-edit-title">
+            <div class="modal-card">
+                <header class="modal-header">
+                    <div><h2 id="inventory-edit-title">@T["Edit {0}", T[Model.TypeLabel]]</h2><p>@T["Perubahan hanya tersedia saat record masih dapat diedit."]</p></div>
+                    <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                </header>
+                <div class="compact-form modal-body">
+                    @if (Model.Type == "transfer")
+                    {
+                        <label>@T["Source Warehouse"]<select asp-for="Edit.WarehouseId">@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Destination Warehouse"]<select asp-for="Edit.DestinationWarehouseId">@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Transfer Date"]<input asp-for="Edit.DocumentDate" type="date" /></label>
+                        <label>@T["Catatan"]<textarea asp-for="Edit.Note" rows="3" maxlength="1000"></textarea></label>
+                    }
+                    else if (Model.Type == "adjustment")
+                    {
+                        <label>@T["Warehouse"]<select asp-for="Edit.WarehouseId">@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Adjustment Reason"]<select asp-for="Edit.ReasonId">@foreach (var item in Model.EditReasons) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Adjustment Date"]<input asp-for="Edit.DocumentDate" type="date" /></label>
+                        <label>@T["Catatan"]<textarea asp-for="Edit.Note" rows="3" maxlength="1000"></textarea></label>
+                    }
+                    else if (Model.Type == "stock-count")
+                    {
+                        <label>@T["Warehouse"]<select asp-for="Edit.WarehouseId">@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Count Date"]<input asp-for="Edit.DocumentDate" type="date" /></label>
+                        <label>@T["Count Type"]<select asp-for="Edit.Method"><option value="Cycle">@T["Cycle"]</option><option value="Full">@T["Full"]</option><option value="Spot">@T["Spot"]</option></select></label>
+                        <label>@T["Freeze Policy"]<select asp-for="Edit.SourceType"><option value="Snapshot">@T["Snapshot"]</option><option value="Freeze">@T["Freeze"]</option><option value="None">@T["None"]</option></select></label>
+                        <label class="checkbox-row"><input asp-for="Edit.FlagA" /> @T["Blind count"]</label>
+                    }
+                    else if (Model.Type == "adjustment-reason")
+                    {
+                        <label>@T["Nama"]<input asp-for="Edit.Name" maxlength="200" required /></label>
+                        <label>@T["Allowed Type"]<select asp-for="Edit.Method">@foreach (var item in SOPMODEL.Entities.Inventory.InventoryAdjustmentTypes.All) { <option value="@item">@item</option> }</select></label>
+                        <label class="checkbox-row"><input asp-for="Edit.FlagA" /> @T["Lampiran wajib"]</label>
+                        <label class="checkbox-row"><input asp-for="Edit.FlagB" /> @T["Approval wajib"]</label>
+                    }
+                    else if (Model.Type == "reorder")
+                    {
+                        <label>@T["Product"]<select asp-for="Edit.ProductId">@foreach (var item in Model.EditProducts) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Warehouse"]<select asp-for="Edit.WarehouseId">@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                        <label>@T["Method"]<select asp-for="Edit.Method"><option value="MinMax">@T["MinMax"]</option><option value="ReorderPoint">@T["ReorderPoint"]</option><option value="DaysOfSupply">@T["DaysOfSupply"]</option><option value="Manual">@T["Manual"]</option></select></label>
+                        <label>@T["Minimum"]<input asp-for="Edit.MinimumQuantity" type="number" min="0" step="0.000001" /></label>
+                        <label>@T["Maximum"]<input asp-for="Edit.MaximumQuantity" type="number" min="0" step="0.000001" /></label>
+                        <label>@T["Reorder Point"]<input asp-for="Edit.ReorderPoint" type="number" min="0" step="0.000001" /></label>
+                        <label>@T["Safety Stock"]<input asp-for="Edit.SafetyStock" type="number" min="0" step="0.000001" /></label>
+                        <label>@T["Order Multiple"]<input asp-for="Edit.OrderMultiple" type="number" min="0.000001" step="0.000001" /></label>
+                        <label>@T["Lead time days"]<input asp-for="Edit.LeadTimeDays" type="number" min="0" /></label>
+                        <label>@T["Source Type"]<select asp-for="Edit.SourceType"><option value="Purchase">@T["Purchase"]</option><option value="TransferFromWarehouse">@T["TransferFromWarehouse"]</option><option value="Manufacture">@T["Manufacture"]</option></select></label>
+                        <label>@T["Source Warehouse"]<select asp-for="Edit.DestinationWarehouseId"><option value="">@T["Tidak diisi"]</option>@foreach (var item in Model.EditWarehouses) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></label>
+                    }
+                    <div class="modal-actions"><button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button><span class="autosave-status" data-save-status>@T["Semua perubahan tersimpan"]</span></div>
+                </div>
+            </div>
+        </dialog>
+    }
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/Inventory/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.Type == "transfer" && Model.CanShipTransfer)
+            {
+                <form method="post" asp-page-handler="ShipTransfer" asp-route-id="@Model.Id"
+                      asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Ship"]</button>
+                </form>
+            }
+            @if (Model.Type == "transfer" && Model.CanReceiveTransfer)
+            {
+                <a href="#transfer-receipt" class="btn btn-primary">@T["Receive stock"]</a>
+            }
+            @if (Model.Type == "stock-count" && Model.CanPostStockCount)
+            {
+                <form method="post" asp-page-handler="PostStockCount" asp-route-id="@Model.Id"
+                      asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Post"]</button>
+                </form>
+            }
+            @if (Model.Type == "adjustment" && Model.CanSubmitAdjustment)
+            {
+                <form method="post" asp-page-handler="SubmitAdjustment" asp-route-id="@Model.Id"
+                      asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Submit"]</button>
+                </form>
+            }
+            @if (Model.Type == "adjustment" && Model.CanApproveAdjustment)
+            {
+                <form method="post" asp-page-handler="ApproveAdjustment" asp-route-id="@Model.Id"
+                      asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Approve"]</button>
+                </form>
+            }
+            @if (Model.Type == "adjustment" && Model.CanPostAdjustment)
+            {
+                <form method="post" asp-page-handler="PostAdjustment" asp-route-id="@Model.Id"
+                      asp-route-type="@Model.Type" class="inline-form">
+                    <input type="hidden" asp-for="BaseVersion" />
+                    <button type="submit" class="btn btn-primary">@T["Post"]</button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">INVENTORY · @Model.Relations.Count relation</div>
+    </div>
+    @if (Model.Type == "transfer" && Model.CanReceiveTransfer)
+    {
+        <section id="transfer-receipt" class="content-card form-section">
+            <div class="section-heading"><div><h2>@T["Receive stock"]</h2>
+                <p>@T["Enter the quantity arriving now. The remainder stays in transit; receipt costs follow the original shipment."]</p></div></div>
+            <form method="post" asp-page-handler="ReceiveTransfer" asp-route-id="@Model.Id" asp-route-type="transfer" data-no-autosave>
+                <input type="hidden" asp-for="BaseVersion" />
+                <input type="hidden" asp-for="TransferReceiptRequestId" />
+                <div class="table-responsive"><table class="data-table"><thead><tr>
+                    <th>@T["Product"]</th><th>@T["Shipped"]</th><th>@T["Already received"]</th><th>@T["In transit"]</th><th>@T["Receive now"]</th>
+                </tr></thead><tbody>
+                @for (var i = 0; i < Model.TransferReceiptLines.Count; i++)
+                {
+                    var line = Model.TransferReceiptLines[i];
+                    <tr><td>@line.LineNumber · @line.ProductCode<input type="hidden" asp-for="TransferReceiptLines[i].TransferLineId" /></td>
+                        <td>@line.ShippedQuantity</td><td>@line.ReceivedQuantity</td><td>@(line.ShippedQuantity - line.ReceivedQuantity)</td>
+                        <td><input asp-for="TransferReceiptLines[i].Quantity" type="number" min="0" max="@(line.ShippedQuantity - line.ReceivedQuantity)" step="0.000001" required aria-label="@T["Receive now"] @line.LineNumber" /></td></tr>
+                }
+                </tbody></table></div>
+                <p class="help-text">@T["Receiving increases destination stock and valuation and clears only the received amount from in-transit stock and its journal."]</p>
+                <button type="submit" class="btn btn-primary">@T["Post receipt"]</button>
+            </form>
+        </section>
+    }
+    <nav class="record-tabs" data-tabs><button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>@foreach (var relation in Model.Relations) { <button type="button" data-tab-target="relation-@relation.Key">@T[relation.Label] <span>@relation.Items.Count</span></button> }@if (Model.Type is "reservation" or "transfer" or "adjustment" or "stock-count") { <button type="button" data-tab-target="attachment">@T["Attachment"]</button> }
+        <record-audit-tab resource="INVENTORY" entity-id="@Model.Id" /></nav>
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="section-heading">
+            <div><h2>@T["Informasi utama"]</h2><p>@T["{0} record summary.", T[Model.TypeLabel]]</p></div>
+            @if (Model.CanEditRecord)
+            {
+                <button type="button" class="btn btn-primary" data-dialog-target="inventory-edit-dialog">@T["Edit"]</button>
+            }
+            else if (Model.CanReleaseReservation)
+            {
+                <button type="button" class="btn btn-primary" data-dialog-target="reservation-edit-dialog">@T["Edit"]</button>
+            }
+            else if (Model.CanEdit)
+            {
+                <button type="button" class="btn btn-outline" disabled
+                        title="@T["Record ini berasal dari transaksi sumber atau statusnya sudah terkunci."]">@T["Edit"]</button>
+            }
+        </div>
+        <dl class="overview-grid">
+        @foreach (var field in Model.Fields)
+        {
+            <div>
+                <dt>@T[field.Label]</dt>
+                <dd>
+                    @if (field.TargetPage is not null && field.TargetId.HasValue)
+                    {
+                        <a asp-page="@field.TargetPage" asp-route-type="@field.TargetType"
+                           asp-route-id="@field.TargetId" class="overview-relation-link">@field.Value</a>
+                    }
+                    else
+                    {
+                        @field.Value
+                    }
+                </dd>
+            </div>
+        }
+        </dl>
+        @if (Model.CanReleaseReservation)
+        {
+            <dialog id="reservation-edit-dialog" class="modal-dialog" aria-labelledby="reservation-edit-title">
+                <form method="post" asp-page-handler="EditReservation" asp-route-id="@Model.Id"
+                      asp-route-type="reservation" class="modal-card">
+                    <input type="hidden" name="BaseVersion" value="@Model.BaseVersion" />
+                    <div class="modal-body">
+                        <h3 id="reservation-edit-title">@T["Edit Reservation"]</h3>
+                        <label asp-for="ReservationExpiresAt">@T["Expires At"]</label>
+                        <input asp-for="ReservationExpiresAt" type="datetime-local" step="1" />
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-outline" data-dialog-close>@T["Batal"]</button>
+                        <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+                    </div>
+                </form>
+            </dialog>
+            <form method="post" asp-page-handler="ReleaseReservation" asp-route-id="@Model.Id" asp-route-type="reservation" class="form-section">
+                <input type="hidden" asp-for="BaseVersion" />
+                <input type="hidden" asp-for="ReservationRequestId" />
+                <h3>@T["Lepas reservasi"]</h3>
+                <p>@T["Pelepasan mengembalikan stok tersedia tanpa mengubah stok fisik atau jurnal."]</p>
+                <div class="form-grid">
+                    <div class="form-field"><label asp-for="ReleaseQuantity">@T["Quantity"]</label><input asp-for="ReleaseQuantity" type="number" min="0.000001" step="0.000001" required /></div>
+                    <div class="form-field"><label asp-for="ReleaseReason">@T["Alasan"]</label><input asp-for="ReleaseReason" maxlength="500" required /></div>
+                </div>
+                <button type="submit" class="btn btn-primary">@T["Lepas reservasi"]</button>
+            </form>
+        }
+        @if (Model.Type == "stock-count" && Model.CanRecountStockCount)
+        {
+            <form method="post" asp-page-handler="RecountStockCount" asp-route-id="@Model.Id"
+                  asp-route-type="@Model.Type" class="recount-form">
+                <input type="hidden" asp-for="BaseVersion" />
+                <div class="section-heading">
+                    <div>
+                        <h2>@T["Recount"]</h2>
+                        <p>@T["Update counted quantity untuk line Draft sebelum Stock Count diposting."]</p>
+                    </div>
+                    <button type="submit" class="btn btn-outline">@T["Recount"]</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>@T["Line"]</th>
+                                <th>@T["Product"]</th>
+                                <th>@T["System"]</th>
+                                <th>@T["Counted"]</th>
+                                <th>@T["Recount"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @for (var i = 0; i < Model.RecountLines.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Model.RecountLines[i].LineNumber
+                                    <input type="hidden" asp-for="RecountLines[i].StockCountLineId" />
+                                </td>
+                                <td>
+                                    <strong>@Model.RecountLines[i].ProductCode</strong>
+                                    <span>@Model.RecountLines[i].ProductName</span>
+                                </td>
+                                <td>@Model.RecountLines[i].SystemQuantity</td>
+                                <td>
+                                    <input asp-for="RecountLines[i].CountedQuantity"
+                                           type="number" step="0.000001" min="0" />
+                                </td>
+                                <td>@(Model.RecountLines[i].RecountNo > 0 ? $"Recount {Model.RecountLines[i].RecountNo}" : "Initial")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        }
+    </section>
+    @foreach (var relation in Model.Relations)
+    {
+        <section class="content-card form-section relation-list-section" data-tab-panel="relation-@relation.Key" data-list-root data-page-size="@Model.PageSize" hidden>
+            <div class="section-heading"><div><h2>@T[relation.Label]</h2><p>@T["Data turunan dan histori terkait."]</p></div><span class="result-count"><span data-list-count>@relation.Items.Count</span> @T["record"]</span></div>
+            <div class="table-filter-bar">
+                <div class="search-input"><span>⌕</span><input type="search" data-list-filter placeholder="@T["Filter detail"]" /></div>
+                @if (relation.Key == "item" && Model.CanAddLine)
+                {
+                    <a asp-page="/Inventory/AddLine" asp-route-parentType="@Model.Type" asp-route-parentId="@Model.Id" class="btn btn-primary">@T["＋ Tambah Item"]</a>
+                }
+            </div>
+            <div class="table-responsive"><table class="data-table"><thead><tr><th><button type="button" class="sort-button" data-list-sort="0">@T["Kode"]</button></th><th><button type="button" class="sort-button" data-list-sort="1">@T["Nama"]</button></th><th>@T["Tipe"]</th><th>@T["Ringkasan"]</th></tr></thead><tbody>
+                <tr data-list-empty hidden><td colspan="4"><div class="empty-state"><strong>@T["Belum ada data"]</strong></div></td></tr>
+                @foreach (var row in relation.Items)
+                {
+                    <tr data-list-row>
+                        <td>@if (row.TargetPage is not null) { <a asp-page="@row.TargetPage" asp-route-type="@row.TargetType" asp-route-id="@row.Id" class="master-code-link"><code class="inline-code">@row.Code</code></a> } else { <code class="inline-code">@row.Code</code> }</td>
+                        <td>
+                            @if (row.NameTargetPage is not null && row.NameTargetId.HasValue)
+                            {
+                                <a asp-page="@row.NameTargetPage" asp-route-type="@row.NameTargetType"
+                                   asp-route-id="@row.NameTargetId" class="overview-relation-link"><strong>@row.Name</strong></a>
+                            }
+                            else
+                            {
+                                <strong>@row.Name</strong>
+                            }
+                        </td>
+                        <td>@row.Category</td><td>@row.Summary</td>
+                    </tr>
+                }
+            </tbody></table></div>
+            <nav class="pagination-bar compact"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+        </section>
+    }
+    @if (Model.Type is "reservation" or "transfer" or "adjustment" or "stock-count")
+    {
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "inventory-" + Model.Type, recordId = Model.Id })
+    }
+    <record-audit-panel resource="INVENTORY" entity-id="@Model.Id" />
+</div>

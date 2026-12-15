@@ -1,0 +1,20 @@
+@page
+@model SOP.Pages.SupplierQualifications.IndexModel
+@{ ViewData["Title"] = T["Supplier qualification"]; }
+<div class="page-heading"><h1>@T["Supplier qualification"]</h1><p>@T["Review evidence, approve validity and continue purchasing with an eligible supplier."]</p></div>
+@if (Model.Message is not null) { <div class="alert alert-info" role="status">@SOP.Localization.UiText.Message(Model.Message)</div> }
+<section class="content-card form-section">
+    <form method="get"><label>@T["Supplier code"] <input asp-for="Search" /></label><button class="btn btn-outline">@T["Filter"]</button></form>
+    <div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Supplier"]</th><th>@T["Eligibility"]</th><th>@T["Next step"]</th></tr></thead><tbody>
+    @foreach (var row in Model.Items) { <tr><td><a asp-page="/MasterData/Overview" asp-route-type="business-partner" asp-route-id="@row.Id">@row.Code</a></td><td>@T[row.Eligibility.Status]</td><td><a asp-page="/SupplierQualifications/Review" asp-route-supplierId="@row.Id">@T["Open qualification"]</a><p>@T[row.Eligibility.Message]</p></td></tr> }
+    </tbody></table></div>
+    <p>@Model.Total @T["suppliers"] · @T["Page"] @Model.PageNumber</p>
+    @if (Model.PageNumber > 1) { <a asp-route-pageNumber="@(Model.PageNumber - 1)" asp-route-search="@Model.Search">@T["Previous"]</a> }
+    @if (Model.PageNumber * 20 < Model.Total) { <a asp-route-pageNumber="@(Model.PageNumber + 1)" asp-route-search="@Model.Search">@T["Next"]</a> }
+</section>
+@if (Model.CanPrepareDemo)
+{
+    <details class="content-card form-section"><summary>@T["Advanced"] · @T["Prepare demo qualification"]</summary><p>@T["Create qualification examples through the normal domain and approval workflow for untouched default demo suppliers. Existing reviews, blacklists and transactions remain authoritative."]</p>
+        <form method="post" asp-page-handler="PrepareDemo"><button class="btn btn-outline">@T["Prepare demo qualification"]</button></form>
+    </details>
+}

@@ -1,0 +1,190 @@
+@page
+@model SOP.Pages.Settings.IndexModel
+@using SOPDB.Security
+@using SOPDB.Services
+@inject IPermissionChecker PermissionChecker
+@{
+    ViewData["Title"] = T["Setting"];
+    var canCreate = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Setting, PermissionActions.Create);
+    var canEdit = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Setting, PermissionActions.Edit);
+    var canDelete = await PermissionChecker.HasPermissionAsync(User, PermissionResources.Setting, PermissionActions.Delete);
+}
+
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Konfigurasi / Setting"]</span><h1>@T["System Setting"]</h1><p>@T["Registry konfigurasi bertipe dengan scope, sumber efektif, dan audit yang jelas."]</p></div>
+    @if (canCreate) { <a asp-page="/Settings/Create" class="btn btn-primary">@T["＋ Custom setting"]</a> }
+</div>
+
+<div class="settings-layout">
+    <aside class="settings-nav content-card">
+        <span class="nav-label">@T["Kategori"]</span>
+        <a asp-page="/Settings/Index" class="@(string.IsNullOrWhiteSpace(Model.Module) ? "active" : "")"><span>▦</span><div><strong>@T["Semua setting"]</strong><small>@T["{0} settings", Model.TotalCount]</small></div></a>
+        @foreach (var module in Model.Modules)
+        {
+            <a asp-page="/Settings/Index" asp-route-module="@module.Name" class="@(Model.Module == module.Name ? "active" : "")"><span>@module.Icon</span><div><strong>@T[module.Name]</strong><small>@T["{0} settings", module.Count]</small></div></a>
+        }
+        <a asp-page="/Settings/Index" asp-route-module="Penomoran" class="@(Model.Module == "Penomoran" ? "active" : "")"><span>#</span><div><strong>@T["Penomoran"]</strong><small>@(Model.CodeSequences.Count + Model.TransactionSequences.Count) sequence</small></div></a>
+    </aside>
+
+    <div class="settings-main">
+        <section class="content-card form-section"><h2>@T["Bahasa tampilan"]</h2><partial name="_LanguageSwitcher" /><a asp-page="/Account/Preferences">@T["Preferensi akun dan konteks kerja"]</a></section>
+        <section class="content-card settings-summary">
+            <div><span>@T["Scope efektif"]</span><strong>@T["Company"]</strong><small>@T["Override dari system default"]</small></div>
+            <div><span>@T["Company aktif"]</span><strong>@Model.CompanyName</strong><small>@Model.Timezone · @Model.Language</small></div>
+            <div><span>@T["Konfigurasi kritis"]</span><strong>@Model.CriticalCount</strong><small>@T["Perubahan tercatat di audit"]</small></div>
+        </section>
+
+        @if (canDelete)
+        {
+            <form method="post" asp-page-handler="BulkDelete" id="bulk-delete-settings"
+                  class="bulk-delete-toolbar" data-bulk-delete-form
+                  data-confirm="@T["Archive all selected custom settings? Built-in system settings will be preserved."]">
+                <label class="bulk-select-all-label"><input type="checkbox" data-bulk-select-all
+                    data-bulk-form="bulk-delete-settings" /> @T["Pilih semua custom setting"]</label>
+                <button type="submit" class="btn btn-danger btn-small bulk-row-delete" disabled data-bulk-delete-submit
+                        aria-label="@T["Hapus record terpilih"]" title="@T["Hapus record terpilih"]"><delete-icon label="Hapus record terpilih" /></button>
+                <span class="bulk-delete-count" data-bulk-delete-count>@T["0 dipilih"]</span>
+            </form>
+        }
+
+        @if (string.IsNullOrWhiteSpace(Model.Module) || Model.Module == "Penomoran")
+        {
+            <section class="content-card setting-group" id="penomoran">
+                <div class="card-heading">
+                    <div><h2>@T["Prefix & sequence"]</h2><p>@T["Prefix dapat diatur di sini; nomor yang sudah terbit tidak ikut berubah."]</p></div>
+                    <span class="setting-count">@(Model.CodeSequences.Count + Model.TransactionSequences.Count)</span>
+                </div>
+                <div class="sequence-groups">
+                    <div>
+                        <h3>@T["Kode master"]</h3>
+                        <div class="setting-list">
+                        @foreach (var sequence in Model.CodeSequences)
+                        {
+                            <div class="setting-row sequence-row" data-autosave
+                                 data-resource="CODE_SEQUENCE"
+                                 data-entity-id="@sequence.Id"
+                                 data-version="@sequence.Version">
+                                <div class="setting-copy">
+                                    <strong>@sequence.EntityType</strong>
+                                    <p>@T["Preview:"] <code>@sequence.Prefix@sequence.NextNumber.ToString($"D{sequence.NumericLength}")</code></p>
+                                    <small>Nomor berikutnya @sequence.NextNumber · Tidak pernah reset</small>
+                                </div>
+                                <div class="sequence-controls">
+                                    <label>@T["Prefix"]<input value="@sequence.Prefix" maxlength="20" disabled="@(!canEdit)" data-field="prefix" /></label>
+                                    <label>@T["Digit"]<input type="number" min="2" max="10" value="@sequence.NumericLength" disabled="@(!canEdit)" data-field="numericLength" /></label>
+                                </div>
+                                <span class="autosave-status compact" data-save-status>@T["Menghubungkan"]</span>
+                            </div>
+                        }
+                        </div>
+                    </div>
+                    <div>
+                        <h3>@T["Nomor transaksi"]</h3>
+                        <div class="setting-list">
+                        @foreach (var sequence in Model.TransactionSequences)
+                        {
+                            <div class="setting-row sequence-row" data-autosave
+                                 data-resource="TRANSACTION_SEQUENCE"
+                                 data-entity-id="@sequence.Id"
+                                 data-version="@sequence.Version">
+                                <div class="setting-copy">
+                                    <strong>@sequence.DocumentType</strong>
+                                    @if (sequence.DocumentType == "LEAD")
+                                    {
+                                        <p>@T["Format:"] <code>@sequence.Prefix + yyMMdd + running</code></p>
+                                        <p>@T["Preview:"] <code>@Model.LeadNumberPreview</code></p>
+                                        <small>@T["Reset harian berdasarkan business date"]</small>
+                                    }
+                                    else
+                                    {
+                                        <p>@T["Format:"] <code>@sequence.Prefix + running</code></p>
+                                        <p>@T["Preview:"] <code>@sequence.Prefix@sequence.NextNumber.ToString($"D{sequence.NumericLength}")</code></p>
+                                        <small>@T["Tidak pernah reset"]</small>
+                                    }
+                                </div>
+                                <div class="sequence-controls">
+                                    <label>@T["Prefix"]<input value="@sequence.Prefix" maxlength="20" disabled="@(!canEdit)" data-field="prefix" /></label>
+                                    <label>@T["Digit"]<input type="number" min="2" max="10" value="@sequence.NumericLength" disabled="@(!canEdit)" data-field="numericLength" /></label>
+                                </div>
+                                <span class="autosave-status compact" data-save-status>@T["Menghubungkan"]</span>
+                            </div>
+                        }
+                        </div>
+                    </div>
+                </div>
+            </section>
+        }
+
+        @foreach (var group in Model.Settings.GroupBy(x => x.Module))
+        {
+            <section class="content-card setting-group">
+                <div class="card-heading"><div><h2>@group.Key</h2><p>@T[Model.GetModuleDescription(group.Key)]</p></div><span class="setting-count">@group.Count()</span></div>
+                <div class="setting-list">
+                    @foreach (var setting in group)
+                    {
+                        <div class="setting-row" data-autosave
+                             data-resource="@PermissionResources.Setting"
+                             data-entity-id="@setting.Id"
+                             data-version="@setting.Version">
+                            <div class="setting-copy-with-delete">
+                                @if (canDelete)
+                                {
+                                    <div class="setting-delete-actions">
+                                        <input type="checkbox" name="SelectedIds" value="@setting.Id" form="bulk-delete-settings"
+                                               data-bulk-delete-item disabled="@setting.IsSystem"
+                                               aria-label="@T["Select setting {0} for deletion", setting.Label]" />
+                                        @if (!setting.IsSystem)
+                                        {
+                                            <form method="post" asp-page-handler="Delete" class="inline-form"
+                                                  data-confirm="Hapus custom setting @setting.Label?">
+                                                <input type="hidden" name="id" value="@setting.Id" />
+                                                <button type="submit" class="btn btn-danger btn-small bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-danger btn-small bulk-row-delete" disabled
+                                                    title="@T["Setting bawaan sistem dilindungi"]" aria-label="@T["Hapus"]"><delete-icon /></button>
+                                        }
+                                    </div>
+                                }
+                                <div class="setting-copy">
+                                    <div class="setting-title"><strong>@(setting.IsSystem ? T[setting.Label].Value : setting.Label)</strong>@if (setting.IsCritical) { <span class="critical-badge">@T["Kritis"]</span> } @if (!setting.IsSystem) { <span class="custom-badge">@T["Custom"]</span> }</div>
+                                    <p>@(setting.IsSystem ? T[setting.Description ?? ""].Value : setting.Description)</p>
+                                    <code>@setting.SettingKey</code>
+                                </div>
+                            </div>
+                            <div class="setting-control">
+                                @if (setting.SettingKey == "company.default_language")
+                                {
+                                    <select disabled="@(!canEdit)" data-field="value"><option value="id-ID" selected="@(setting.Value == "id-ID")">@T["Bahasa Indonesia"]</option><option value="en-US" selected="@(setting.Value == "en-US")">@T["English"]</option></select>
+                                }
+                                else if (setting.SettingKey == "company.timezone")
+                                {
+                                    <select disabled="@(!canEdit)" data-field="value"><option value="Asia/Jakarta" selected="@(setting.Value == "Asia/Jakarta")">Asia/Jakarta</option><option value="Asia/Makassar" selected="@(setting.Value == "Asia/Makassar")">Asia/Makassar</option><option value="Asia/Jayapura" selected="@(setting.Value == "Asia/Jayapura")">Asia/Jayapura</option></select>
+                                }
+                                else if (setting.DataType == "Boolean")
+                                {
+                                    <select disabled="@(!canEdit)" data-field="value"><option value="true" selected="@(setting.Value == "true")">@T["Aktif"]</option><option value="false" selected="@(setting.Value == "false")">@T["Nonaktif"]</option></select>
+                                }
+                                else if (setting.SettingKey == UiPreferenceService.ListPageSizeKey)
+                                {
+                                    <input value="@setting.Value" type="number"
+                                           min="@UiPreferenceService.MinimumListPageSize"
+                                           max="@UiPreferenceService.MaximumListPageSize"
+                                           disabled="@(!canEdit)" data-field="value" />
+                                }
+                                else
+                                {
+                                    <input value="@setting.Value" type="@(setting.DataType is "Integer" or "Decimal" ? "number" : setting.DataType == "Date" ? "date" : "text")" disabled="@(!canEdit)" data-field="value" />
+                                }
+                                <div class="setting-meta"><span>@setting.DataType</span><span>@setting.Scope</span><span>Diperbarui @setting.UpdatedAt.ToLocalTime().ToString("dd MMM yyyy")</span></div>
+                            </div>
+                            <span class="autosave-status compact" data-save-status>@T["Menghubungkan"]</span>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+</div>

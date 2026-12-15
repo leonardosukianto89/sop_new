@@ -1,0 +1,133 @@
+@page
+@model SOP.Pages.MasterData.EditModel
+@{
+    ViewData["Title"] = $"Edit {Model.TypeLabel}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="@Model.Type">@T[Model.TypeLabel]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview" asp-route-type="@Model.Type" asp-route-id="@Model.Id">@Model.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <div class="title-line"><h1>@T["Edit {0}", T[Model.TypeLabel]]</h1><span class="record-code">@Model.Code</span></div>
+        <p>@T["Ubah informasi utama dengan susunan field standar master data."]</p>
+    </div>
+</div>
+
+<div class="master-form" data-autosave="true" data-resource="@Model.Resource"
+     data-entity-id="@Model.Id" data-version="@Model.ExpectedVersion"
+     data-autosave-field-prefix="Input.">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            <a asp-page="/MasterData/Overview" asp-route-type="@Model.Type" asp-route-id="@Model.Id" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T[Model.TypeLabel] · Edit master</div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["{0} information", T[Model.TypeLabel]]</h2><p>@T["Field kode bersifat read-only."]</p></div></div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            @if(Model.Type != "business-partner")
+            {
+            <div class="field-group"><label>@T["Kode"]</label><input value="@Model.Code" class="form-control" disabled /></div>
+            <div class="field-group">
+                <label asp-for="Input.IsActive">@T["Status"]</label>
+                <select asp-for="Input.IsActive" class="form-control">
+                    <option value="true">@T["Aktif"]</option>
+                    <option value="false">@T["Tidak Aktif"]</option>
+                </select>
+            </div>
+            }
+
+            @if (Model.Type == "branch")
+            {
+                <div class="field-group">
+                    <label for="branch-company">@T["Company"]</label>
+                    <input asp-for="Input.CompanyId" type="hidden" />
+                    <select id="branch-company" asp-for="Input.CompanyId" class="form-control" disabled>
+                        @foreach (var item in Model.Companies) { <option value="@item.Id">@item.Code · @item.Name</option> }
+                    </select>
+                </div>
+                <div class="field-group"><label asp-for="Input.Name">@T["Nama Branch"]</label><input asp-for="Input.Name" class="form-control" required maxlength="200" /></div>
+                <div class="field-group form-span-2"><label asp-for="Input.Address">@T["Alamat"]</label><textarea asp-for="Input.Address" class="form-control" rows="3" required maxlength="500"></textarea></div>
+                <div class="field-group"><label asp-for="Input.Phone">@T["Telepon"]</label><input asp-for="Input.Phone" class="form-control" maxlength="50" /></div>
+                <div class="field-group"><label asp-for="Input.Email">@T["Email"]</label><input asp-for="Input.Email" class="form-control" type="email" maxlength="254" /></div>
+                <div class="field-group form-span-2 checkbox-field"><label class="checkbox-row"><input asp-for="Input.IsHeadOffice" /> @T["Jadikan head office company"]</label></div>
+            }
+            else if (Model.Type == "warehouse")
+            {
+                <div class="field-group"><label asp-for="Input.BranchId">@T["Branch"]</label><select asp-for="Input.BranchId" class="form-control">@foreach (var item in Model.Branches) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.Name">@T["Nama Warehouse"]</label><input asp-for="Input.Name" class="form-control" required maxlength="200" /></div>
+                <div class="field-group"><label asp-for="Input.WarehouseType">@T["Tipe"]</label><select asp-for="Input.WarehouseType" class="form-control"><option value="Physical">@T["Physical"]</option><option value="Transit">@T["Transit"]</option><option value="Virtual">@T["Virtual"]</option></select></div>
+                <div class="field-group form-span-2"><label asp-for="Input.Address">@T["Alamat"]</label><textarea asp-for="Input.Address" class="form-control" rows="3" required maxlength="500"></textarea></div>
+                <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.AllowNegativeStock" /> @T["Izinkan stok negatif"]</label><label class="checkbox-row"><input asp-for="Input.IsDefaultReceipt" /> @T["Default penerimaan"]</label><label class="checkbox-row"><input asp-for="Input.IsDefaultIssue" /> @T["Default pengeluaran"]</label></div>
+            }
+            else if (Model.Type == "department")
+            {
+                <div class="field-group"><label asp-for="Input.Name">@T["Nama Department"]</label><input asp-for="Input.Name" class="form-control" required maxlength="200" /></div>
+                <div class="field-group"><label asp-for="Input.CompanyId">@T["Company"]</label><select asp-for="Input.CompanyId" class="form-control">@foreach (var item in Model.Companies) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.OptionalBranchId">@T["Branch"]</label><select asp-for="Input.OptionalBranchId" class="form-control"><option value="">@T["Tanpa branch spesifik"]</option>@foreach (var item in Model.Branches) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Catatan internal"]</label><textarea asp-for="Input.InternalNote" class="form-control" rows="3" maxlength="500"></textarea></div>
+            }
+            else if (Model.Type == "business-partner" && Model.PartnerFields is not null)
+            {
+                <partial name="_RuntimeFields" model="Model.PartnerFields" />
+            }
+            else if (Model.Type == "product")
+            {
+                <div class="field-group">
+                    <label asp-for="Input.Name">@T["Nama Product"]</label>
+                    <input asp-for="Input.Name" class="form-control" required maxlength="200" aria-describedby="product-name-error" />
+                    <span id="product-name-error" class="text-danger" data-autosave-field-error aria-live="polite"></span>
+                </div>
+                <div class="field-group"><label asp-for="Input.ProductType">@T["Item Kind"]</label><select asp-for="Input.ProductType" class="form-control"><option value="Stock">@T["Stock"]</option><option value="NonStock">@T["NonStock"]</option><option value="Service">@T["Service"]</option></select></div>
+                <div class="field-group"><label asp-for="Input.CategoryId">@T["Product Category"]</label><select asp-for="Input.CategoryId" class="form-control" data-searchable-select>@foreach (var item in Model.Categories) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.BrandId">@T["Brand"]</label><select asp-for="Input.BrandId" class="form-control" data-searchable-select>@foreach (var item in Model.Brands) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.ProductTypeMasterId">@T["Product Type"]</label><select asp-for="Input.ProductTypeMasterId" class="form-control" data-searchable-select>@foreach (var item in Model.ProductTypes) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.BaseUomId">@T["Base UOM"]</label><select asp-for="Input.BaseUomId" class="form-control" data-searchable-select>@foreach (var item in Model.Units) { <option value="@item.Id">@item.Code · @item.Name</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.TrackingType">@T["Tracking"]</label><select asp-for="Input.TrackingType" class="form-control"><option value="None">@T["None"]</option><option value="Lot">@T["Lot"]</option><option value="Serial">@T["Serial"]</option></select></div>
+                <div class="field-group"><label asp-for="Input.ValuationMethod">@T["Metode Valuasi"]</label><select asp-for="Input.ValuationMethod" class="form-control"><option>FIFO</option><option value="MovingAverage">@T["MovingAverage"]</option><option value="SpecificIdentification">@T["SpecificIdentification"]</option><option value="None">@T["None"]</option></select></div>
+                <div class="field-group"><label asp-for="Input.PickingStrategy">@T["Strategi Picking"]</label><select asp-for="Input.PickingStrategy" class="form-control"><option>FIFO</option><option>FEFO</option><option>LIFO</option><option value="Manual">@T["Manual"]</option><option value="None">@T["None"]</option></select></div>
+                <div class="field-group"><label asp-for="Input.UnitPrice">@T["Harga"]</label><input asp-for="Input.UnitPrice" class="form-control" type="number" min="0" step="0.01" /></div>
+                <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.IsSellable" /> @T["Sellable"]</label><label class="checkbox-row"><input asp-for="Input.IsPurchasable" /> @T["Purchasable"]</label><label class="checkbox-row"><input asp-for="Input.IsInventoryItem" /> @T["Inventory Item"]</label></div>
+                <div class="field-group form-span-2"><label asp-for="Input.Description">@T["Deskripsi"]</label><textarea asp-for="Input.Description" class="form-control" rows="3" maxlength="1000"></textarea></div>
+            }
+            else if (Model.Type == "payment-method")
+            {
+                <div class="field-group"><label asp-for="Input.ReferenceCode">@T["Reference Code"]</label><input asp-for="Input.ReferenceCode" class="form-control" maxlength="50" /></div>
+                <div class="field-group"><label asp-for="Input.Name">@T["Nama"]</label><input asp-for="Input.Name" class="form-control" required maxlength="200" /></div>
+                <div class="field-group"><label asp-for="Input.MethodType">@T["Tipe Method"]</label><select asp-for="Input.MethodType" class="form-control">@foreach (var item in Model.MethodTypes) { <option value="@item">@item</option> }</select></div>
+                <div class="field-group"><label asp-for="Input.ClearingDays">@T["Clearing Days"]</label><input asp-for="Input.ClearingDays" class="form-control" type="number" min="0" max="365" /></div>
+                <div class="field-group form-span-2"><label class="checkbox-row"><input asp-for="Input.SupportsInbound" /> @T["Dukung Inbound"]</label><label class="checkbox-row"><input asp-for="Input.SupportsOutbound" /> @T["Dukung Outbound"]</label><label class="checkbox-row"><input asp-for="Input.RequiresBankAccount" /> @T["Wajib Cash/Bank Account"]</label><label class="checkbox-row"><input asp-for="Input.RequiresInstrument" /> @T["Wajib Instrument"]</label><label class="checkbox-row"><input asp-for="Input.SupportsGateway" /> @T["Payment Gateway"]</label></div>
+                <div class="field-group form-span-2"><label asp-for="Input.InternalNote">@T["Catatan internal"]</label><textarea asp-for="Input.InternalNote" class="form-control" rows="3" maxlength="1000"></textarea></div>
+            }
+        </div>
+    </section>
+    @if (Model.Type == "product" && Model.ProductFields is { Fields.Count: > 0 })
+    {
+        <section class="content-card form-section" data-product-custom-fields>
+            <div class="section-heading"><h2>@T["Custom Field"]</h2></div>
+            <partial name="_RuntimeFields" model="Model.ProductFields" />
+        </section>
+    }
+@if (Model.Type == "branch")
+{
+    <form method="post" asp-page-handler="Coordinates" asp-route-id="@Model.Id" asp-route-type="branch" class="content-card form-section">
+        <h2>Koordinat cabang</h2>
+        <div asp-validation-summary="All" class="validation-summary"></div>
+        <input asp-for="ExpectedVersion" type="hidden" data-current-version />
+        <div class="form-grid">
+            <div class="field-group"><label asp-for="Input.Latitude">Latitude</label><input asp-for="Input.Latitude" class="form-control" inputmode="decimal" /></div>
+            <div class="field-group"><label asp-for="Input.Longitude">Longitude</label><input asp-for="Input.Longitude" class="form-control" inputmode="decimal" /></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan koordinat</button>
+    </form>
+}
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

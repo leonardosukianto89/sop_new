@@ -1,0 +1,157 @@
+@page
+@model SOP.Pages.Workflow.InboxModel
+@using SOPMODEL.Entities.Workflow
+@{
+    ViewData["Title"] = T["Approval Inbox"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">@T["Approval Inbox"]</span>
+    <h1>@T["Approval Inbox"]</h1>
+    <p>@T["Keputusan approval yang sedang menunggu tindakan Anda."]</p>
+</div>
+
+<div data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="pending">Pending (@Model.Items.Count)</button>
+        <button type="button" data-tab-target="history">History (@Model.History.Count)</button>
+    </nav>
+
+    <section data-tab-panel="pending">
+        <div class="approval-inbox" data-list-root data-page-size="@Model.PageSize">
+            <div class="table-filter-bar content-card">
+                <div class="search-input">
+                    <span>⌕</span>
+                    <input type="search" data-list-filter
+                           placeholder="@T["Filter dokumen, requester, workflow, step, atau resource"]" />
+                </div>
+                <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["Pending"]</span>
+            </div>
+            <div data-list-empty hidden class="content-card empty-state">
+                <strong>@T["Approval tidak ditemukan"]</strong>
+                <span>@T["Tidak ada approval pending yang sesuai dengan filter."]</span>
+            </div>
+            @foreach (var item in Model.Items)
+            {
+                <article class="content-card approval-card" data-list-row>
+                    <header>
+                        <div>
+                            <span class="eyebrow">@item.Resource · @item.EventCode</span>
+                            <h2>@(item.DocumentNumber ?? item.EntityId.ToString())</h2>
+                            <p>@item.WorkflowName · @item.StepName</p>
+                        </div>
+                        <div class="approval-card-status">
+                            <span class="status-pill status-active">@T["Pending"]</span>
+                            <small>@item.WorkflowCode v@(item.WorkflowVersion) · cycle @item.Cycle</small>
+                        </div>
+                    </header>
+                    <div class="approval-summary-grid">
+                        <div><span>@T["Requester"]</span><strong>@(item.Requester ?? "—")</strong></div>
+                        <div><span>@T["Nilai"]</span><strong>@(item.Amount ?? "—")</strong></div>
+                        <div><span>@T["Due"]</span><strong>@(item.DueAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? item.DueDateText ?? "—")</strong></div>
+                        <div><span>@T["Metode"]</span><strong>@item.DecisionMethod</strong></div>
+                        <div><span>@T["Approver"]</span><strong>@item.AssignedApprover</strong></div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.Summary))
+                    {
+                        <div class="approval-context"><strong>@T["Ringkasan"]</strong><p>@item.Summary</p></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Reason))
+                    {
+                        <div class="approval-context"><strong>@T["Alasan"]</strong><p>@item.Reason</p></div>
+                    }
+                    <form method="post" asp-page-handler="Action" class="approval-action-form">
+                        <input type="hidden" name="instanceId" value="@item.InstanceId" />
+                        <input type="hidden" name="expectedVersion" value="@item.Version" />
+                        <input type="hidden" name="idempotencyKey" value="@item.IdempotencyKey" />
+                        @if (item.AssignedPositionId.HasValue)
+                        {
+                            <input type="hidden" name="actingPositionId" value="@item.AssignedPositionId" />
+                            <div class="acting-position">
+                                <span>@T["Acting Position"]</span>
+                                <strong>@item.AssignedPositionLabel</strong>
+                            </div>
+                        }
+                        <div class="field-group">
+                            <label for="comment-@item.InstanceId">@T["Komentar"]</label>
+                            <textarea id="comment-@item.InstanceId" name="comment" class="form-control"
+                                      rows="2" maxlength="2000"
+                                      placeholder="@T["Wajib untuk Reject, Request Revision, dan Return"]"></textarea>
+                        </div>
+                        <div class="approval-buttons">
+                            @if (item.CanApprove)
+                            {
+                                <button type="submit" name="action" value="@WorkflowActions.Approved"
+                                        class="btn btn-primary">@T["Approve"]</button>
+                            }
+                            @if (item.CanReject)
+                            {
+                                <button type="submit" name="action" value="@WorkflowActions.Rejected"
+                                        class="btn btn-outline">@T["Reject"]</button>
+                            }
+                            @if (item.CanRequestRevision)
+                            {
+                                <button type="submit" name="action" value="@WorkflowActions.RevisionRequested"
+                                        class="btn btn-outline">@T["Request revision"]</button>
+                            }
+                            @if (item.CanReturn)
+                            {
+                                <button type="submit" name="action" value="@WorkflowActions.Returned"
+                                        class="btn btn-outline">@T["Return"]</button>
+                            }
+                            @if (item.CanCancel)
+                            {
+                                <button type="submit" name="action" value="@WorkflowActions.Cancelled"
+                                        class="btn btn-ghost" data-confirm="@T["Batalkan workflow ini?"]">@T["Cancel"]</button>
+                            }
+                        </div>
+                    </form>
+                </article>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <div class="content-card empty-state">
+                    <strong>@T["Tidak ada approval pending"]</strong>
+                    <span>@T["Approval baru akan muncul setelah workflow mengaktifkan step Anda."]</span>
+                </div>
+            }
+            <nav class="pagination-bar content-card">
+                <span data-list-range></span>
+                <div>
+                    <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                    <span data-list-pages></span>
+                    <button type="button" data-list-next>@T["Berikutnya"]</button>
+                </div>
+            </nav>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="history" hidden>
+        <div class="table-card-heading">
+            <div><h2>@T["Approval History"]</h2><p>@T["Histori append-only dari instance yang pernah ditugaskan kepada Anda."]</p></div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["record"]</th><th>@T["Step"]</th><th>@T["Cycle"]</th><th>@T["Action"]</th><th>@T["Actor"]</th><th>@T["Waktu"]</th><th>@T["Komentar"]</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.History)
+                {
+                    <tr>
+                        <td><code>@item.Resource · @item.EntityId</code></td>
+                        <td>@item.StepName<br /><small>@item.StepCode</small></td>
+                        <td>@item.Cycle</td>
+                        <td><span class="status-pill status-active">@item.Action</span></td>
+                        <td>@item.Actor</td>
+                        <td>@item.ActedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@(item.Comment ?? "—")</td>
+                    </tr>
+                }
+                @if (Model.History.Count == 0)
+                {
+                    <tr><td colspan="7"><div class="empty-state"><strong>@T["Belum ada history"]</strong></div></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,77 @@
+@page
+@model SOP.Pages.Notifications.IndexModel
+@{
+    ViewData["Title"] = T["Notifikasi"];
+}
+
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Notifikasi"]</span><h1>@T["Pusat Notifikasi"]</h1><p>@T["Notifikasi in-app per recipient, dengan read dan dismiss independen."]</p></div>
+    <form method="post" asp-page-handler="ReadAll"><button type="submit" class="btn btn-outline">@T["Tandai semua dibaca"]</button></form>
+</div>
+
+<section class="content-card notification-center">
+    @foreach (var item in Model.Items)
+    {
+        <article class="notification-item @(item.ReadAt is null ? "unread" : "")">
+            <span class="notification-severity">@item.Severity[..1]</span>
+            <div class="notification-copy">
+                <div><strong>@SOP.Localization.UiText.Message(item.Title)</strong><small>@item.EventCode · @item.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>
+                <p>@SOP.Localization.UiText.Message(item.Message)</p>
+                <div class="notification-actions">
+                    @if (item.DeepLink is not null)
+                    {
+                        <form method="post" asp-page-handler="Read" asp-route-id="@item.Id" asp-route-returnUrl="@item.DeepLink"><button type="submit" class="btn btn-small btn-primary">@T["Buka"]</button></form>
+                    }
+                    @if (item.ReadAt is null)
+                    {
+                        <form method="post" asp-page-handler="Read" asp-route-id="@item.Id"><button type="submit" class="btn btn-small btn-outline">@T["Tandai dibaca"]</button></form>
+                    }
+                    <form method="post" asp-page-handler="Dismiss" asp-route-id="@item.Id"><button type="submit" class="btn btn-small btn-ghost">@T["Dismiss"]</button></form>
+                </div>
+            </div>
+        </article>
+    }
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><strong>@T["Tidak ada notifikasi"]</strong><span>@T["Notifikasi baru akan muncul di sini."]</span></div>
+    }
+</section>
+
+<section class="content-card table-card" id="preference">
+    <div class="table-card-heading">
+        <div><h2>@T["Preferensi Notifikasi"]</h2><p>@T["Event kritis tetap aktif untuk menjaga kontrol dan keamanan."]</p></div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>@T["Event"]</th><th>@T["In-app"]</th><th>@T["Email"]</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Preferences)
+            {
+                <tr>
+                    <td><strong>@T[item.Label]</strong><br /><small>@item.Code @if (item.Mandatory) { <span>@T["· Wajib"]</span> }</small></td>
+                    <td colspan="3">
+                        <form method="post" asp-page-handler="Preference" class="preference-form">
+                            <input type="hidden" name="eventCode" value="@item.Code" />
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="inAppEnabled" value="true"
+                                       checked="@item.InAppEnabled" disabled="@item.Mandatory" />
+                                @T["In-app"]
+                            </label>
+                            @if (item.Mandatory)
+                            {
+                                <input type="hidden" name="inAppEnabled" value="true" />
+                            }
+                            <label class="checkbox-row">
+                                <input type="checkbox" name="emailEnabled" value="true"
+                                       checked="@item.EmailEnabled" />
+                                @T["Email"]
+                            </label>
+                            <button type="submit" class="btn btn-small btn-outline">@T["Perbarui"]</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

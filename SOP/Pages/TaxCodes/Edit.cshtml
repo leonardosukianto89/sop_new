@@ -1,0 +1,72 @@
+@page "{id:guid}"
+@model SOP.Pages.TaxCodes.EditModel
+@using SOPDB.Security
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = $"Edit {Model.TaxCode.Code}";
+}
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/MasterData/Index" asp-route-type="tax-code">@T["Tax Code"]</a> &gt; <a asp-page="/TaxCodes/Overview" asp-route-id="@Model.TaxCode.Id">@Model.TaxCode.Code</a> @T["> Edit"]</span>
+    <h1>@T["Edit Tax Code"]</h1>
+    <p>@T["Perubahan header dan Draft rate tersimpan otomatis melalui socket."]</p>
+</div>
+@if (TempData["Error"] is string error) { <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div> }
+<div class="master-form" data-autosave="true" data-resource="@PermissionResources.TaxCode"
+     data-entity-id="@Model.TaxCode.Id" data-version="@Model.TaxCode.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/TaxCodes/Overview" asp-route-id="@Model.TaxCode.Id" class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            @if (Model.CanDelete)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form">
+                    <input type="hidden" name="id" value="@Model.TaxCode.Id"/><input type="hidden" name="version" value="@Model.TaxCode.Version" data-current-version/>
+                    <button class="btn btn-outline" onclick="return confirm('Arsipkan Tax Code ini?')">@T["Arsipkan"]</button>
+                </form>
+            }
+        </div>
+        <span>@T["Version"] <span data-version-label>@Model.TaxCode.Version</span></span>
+    </div>
+    <section class="content-card form-section">
+        <h2>@T["Metadata Tax Code"]</h2>
+        <div class="form-grid">
+            <div class="field-group"><label>@T["Kode"]</label><input value="@Model.TaxCode.Code" disabled class="form-control"/></div>
+            <div class="field-group"><label>@T["Reference Code"]</label><input value="@Model.TaxCode.ReferenceCode" data-field="referenceCode" class="form-control"/></div>
+            <div class="field-group"><label>@T["Government Code"]</label><input value="@Model.TaxCode.GovernmentCode" data-field="governmentCode" class="form-control"/></div>
+            <div class="field-group"><label>@T["Nama"]</label><input value="@Model.TaxCode.Name" data-field="name" class="form-control"/></div>
+            <div class="field-group"><label>@T["Tax Type"]</label><select data-field="taxType" class="form-control">@foreach(var x in Model.TaxTypeOptions){<option value="@x" selected="@(x == Model.TaxCode.TaxType)">@x</option>}</select></div>
+            <div class="field-group"><label>@T["Applies To"]</label><select data-field="appliesTo" class="form-control">@foreach(var x in Model.AppliesToOptions){<option value="@x" selected="@(x == Model.TaxCode.AppliesTo)">@x</option>}</select></div>
+            <div class="field-group"><label>@T["Calculation"]</label><select class="form-control" disabled title="@T["Terkunci setelah rate pertama dibuat"]">@foreach(var x in Model.CalculationOptions){<option value="@x" selected="@(x == Model.TaxCode.CalculationMethod)">@x</option>}</select></div>
+            <div class="field-group"><label>@T["Rounding"]</label><select data-field="roundingLevel" class="form-control">@foreach(var x in Model.RoundingOptions){<option value="@x" selected="@(x == Model.TaxCode.RoundingLevel)">@x</option>}</select></div>
+            <div class="field-group"><label>@T["Sequence"]</label><input type="number" value="@Model.TaxCode.CalculationSequence" data-field="calculationSequence" class="form-control"/></div>
+            <div class="field-group choice-row"><label><input type="checkbox" checked="@Model.TaxCode.IsWithholding" data-field="isWithholding"/> @T["Withholding"]</label><label><input type="checkbox" checked="@Model.TaxCode.IsRecoverable" data-field="isRecoverable"/> @T["Recoverable"]</label><label><input type="checkbox" checked="@Model.TaxCode.IsActive" data-field="isActive"/> @T["Aktif"]</label></div>
+            @foreach (var mapping in new[] {
+                ("Input Tax Account", "inputTaxAccountId", Model.TaxCode.InputTaxAccountId),
+                ("Output Tax Account", "outputTaxAccountId", Model.TaxCode.OutputTaxAccountId),
+                ("Payable Account", "payableAccountId", Model.TaxCode.PayableAccountId),
+                ("Receivable Account", "receivableAccountId", Model.TaxCode.ReceivableAccountId) })
+            {
+                <div class="field-group"><label>@mapping.Item1</label><select data-field="@mapping.Item2" class="form-control"><option value="">-</option>@foreach(var account in Model.Accounts){<option value="@account.Id" selected="@(account.Id == mapping.Item3)">@account.Number · @account.Name</option>}</select></div>
+            }
+            <div class="field-group form-span-2"><label>@T["Catatan internal"]</label><textarea data-field="internalNote" class="form-control">@Model.TaxCode.InternalNote</textarea></div>
+        </div>
+    </section>
+</div>
+@if (Model.Rate is not null)
+{
+    <div class="master-form" data-autosave="@(Model.Rate.Status == TaxRateStatuses.Draft ? "true" : "false")"
+         data-resource="@PermissionResources.TaxCode" data-entity-id="@Model.Rate.Id" data-version="@Model.Rate.Version">
+        <section class="content-card form-section">
+            <div class="section-heading"><div><h2>Tax Rate v@Model.Rate.VersionNo</h2><p>Status @Model.Rate.Status. Selain Draft bersifat immutable.</p></div><span class="autosave-status" data-save-status>@T[Model.Rate.Status == TaxRateStatuses.Draft ? "Menghubungkan" : "Terkunci"]</span></div>
+            <div class="form-grid">
+                <div class="field-group"><label>@T["Rate %"]</label><input type="number" step="0.000001" value="@Model.Rate.RatePercentage" data-field="ratePercentage" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" class="form-control"/></div>
+                <div class="field-group"><label>@T["Fixed Amount"]</label><input type="number" step="0.000001" value="@Model.Rate.FixedAmount" data-field="fixedAmount" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" class="form-control"/></div>
+                <div class="field-group"><label>@T["DPP Numerator"]</label><input type="number" step="0.00000001" value="@Model.Rate.TaxableBaseNumerator" data-field="taxableBaseNumerator" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" /></div>
+                <div class="field-group"><label>@T["DPP Denominator"]</label><input type="number" step="0.00000001" value="@Model.Rate.TaxableBaseDenominator" data-field="taxableBaseDenominator" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" /></div>
+                <label><input type="checkbox" checked="@Model.Rate.CompoundOnPrevious" data-field="compoundOnPrevious" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" /> @T["Include previous additive taxes in the tax base"]</label>
+                <div class="field-group"><label>@T["Valid From"]</label><input type="date" value="@Model.Rate.ValidFrom.ToString("yyyy-MM-dd")" data-field="validFrom" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" class="form-control"/></div>
+                <div class="field-group"><label>@T["Valid To"]</label><input type="date" value="@Model.Rate.ValidTo.ToString("yyyy-MM-dd")" data-field="validTo" disabled="@(Model.Rate.Status != TaxRateStatuses.Draft)" class="form-control"/></div>
+            </div>
+        </section>
+    </div>
+}

@@ -1,0 +1,28 @@
+@page
+@model SOP.Pages.Payments.AdvancesModel
+@{ ViewData["Title"] = T["Partner Advances"]; }
+<div class="page-heading"><h1>@T["Partner Advances"]</h1><p>@T["Effective advances and unallocated cash receipts/disbursements. Apply a balance to an invoice or create a Refund payment to return the remaining cash."]</p></div>
+<div class="action-bar"><a asp-page="/Payments/Index" class="btn btn-outline">@T["Back"]</a><a asp-page="/Payments/Create" class="btn btn-primary">@T["Create Payment"]</a></div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+<section class="content-card table-card"><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Number"]</th><th>@T["Type"]</th><th>@T["Date"]</th><th>@T["Currency"]</th><th>@T["Original Amount"]</th><th>@T["Used"]</th><th>@T["Remaining"]</th></tr></thead><tbody>
+@foreach (var credit in Model.Credits) { <tr><td><a asp-route-creditId="@credit.Id">@credit.Number</a></td><td>@T[credit.Type]</td><td>@credit.Date</td><td>@credit.Currency</td><td>@credit.Original.ToString("N2")</td><td>@credit.Used.ToString("N2")</td><td>@credit.Remaining.ToString("N2")</td></tr> }
+</tbody></table></div></section>
+@if (Model.Credit is { } selected)
+{
+    <section class="content-card form-section"><h2>@selected.SourceNumber · @T[selected.ItemType]</h2><p>@T["Remaining"]: @selected.OutstandingAmount.ToString("N2")</p>
+    @if (Model.CanPost && selected.OutstandingAmount > 0)
+    {
+        <form method="post" asp-page-handler="Apply"><input type="hidden" asp-for="CreditId" /><input type="hidden" name="Version" value="@Model.Version" /><div class="form-grid">
+        <label>@T["Invoice"]<select asp-for="TargetId" required><option value="">—</option>@foreach (var target in Model.Targets) { <option value="@target.Id">@target.SourceNumber · @target.DueDate · @target.OutstandingAmount.ToString("N2")</option> }</select></label>
+        <label>@T["Date"]<input asp-for="Date" type="date" required /></label><label>@T["Amount"]<input asp-for="Amount" type="number" min="0.0001" step="0.0001" required /></label><label>@T["Note"]<input asp-for="Note" maxlength="500" /></label></div><button class="btn btn-primary">@T["Apply Advance"]</button></form>
+    }
+    </section>
+    <section class="content-card table-card"><h2>@T["Advance Applications"]</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>@T["Number"]</th><th>@T["Date"]</th><th>@T["Amount"]</th><th>@T["Status"]</th><th>@T["Note"]</th><th></th></tr></thead><tbody>
+    @foreach (var application in Model.Applications)
+    {
+        <tr><td>@application.Number</td><td>@application.ApplicationDate</td><td>@application.Amount.ToString("N2")</td><td>@T[application.Status]</td><td>@application.Note @application.CancellationReason</td><td>
+        @if (Model.CanCancel && application.Status == "Posted") { <form method="post" asp-page-handler="Cancel"><input type="hidden" asp-for="CreditId" /><input type="hidden" name="applicationId" value="@application.Id" /><input type="hidden" name="applicationVersion" value="@application.Version" /><input name="Note" maxlength="500" placeholder="@T["Reason"]" required /><button class="btn btn-outline">@T["Cancel Application"]</button></form> }
+        </td></tr>
+    }
+    </tbody></table></div></section>
+}

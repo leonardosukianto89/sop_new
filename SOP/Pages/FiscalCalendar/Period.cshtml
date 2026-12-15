@@ -1,0 +1,192 @@
+@page "{id:guid}"
+@model SOP.Pages.FiscalCalendar.PeriodModel
+@using SOPMODEL.Entities.Finance
+@{
+    ViewData["Title"] = Model.PeriodCode;
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb"><a asp-page="/FiscalCalendar/Index">@T["Fiscal Calendar"]</a> &gt; <a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id">@Model.FiscalYear.Code</a> &gt; <strong>@Model.PeriodCode</strong></span>
+        <h1>@Model.Period.Name</h1>
+        <p>@Model.Period.Status - @Model.Period.StartDate.ToString("dd/MM/yyyy") sampai @Model.Period.EndDate.ToString("dd/MM/yyyy")</p>
+    </div>
+    <div class="action-bar-left">
+        <a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id" class="btn btn-outline">@T["Kembali"]</a>
+        @if (Model.CanEdit && Model.FiscalYear.Status == FiscalYearStatuses.Draft)
+        {
+            <a asp-page="/FiscalCalendar/EditPeriod" asp-route-id="@Model.Period.Id" class="btn btn-primary">@T["Edit"]</a>
+        }
+    </div>
+</div>
+
+<div data-tab-root>
+    <div class="overview-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="module-lock">@T["Module Lock"]</button>
+        <button type="button" data-tab-target="reopen-history">@T["Reopen History"]</button>
+        <button type="button" data-tab-target="closing-task">@T["Closing Task"]</button>
+        <button type="button" data-tab-target="posting-exception">@T["Posting Exception"]</button>
+        <record-audit-tab resource="FISCAL_PERIOD" entity-id="@Model.Period.Id" />
+    </div>
+
+    <section class="content-card" data-tab-panel="overview">
+        <div class="overview-grid">
+            <div class="overview-field"><dt>@T["Kode"]</dt><dd>@Model.PeriodCode</dd></div>
+            <div class="overview-field"><dt>@T["Fiscal Year"]</dt><dd><a asp-page="/FiscalCalendar/Overview" asp-route-id="@Model.FiscalYear.Id" class="overview-relation-link">@Model.FiscalYear.Code - @Model.FiscalYear.Name</a></dd></div>
+            <div class="overview-field"><dt>@T["Period No"]</dt><dd>@Model.Period.PeriodNo</dd></div>
+            <div class="overview-field"><dt>@T["Status"]</dt><dd><span class="status-pill">@Model.Period.Status</span></dd></div>
+            <div class="overview-field"><dt>@T["Start Date"]</dt><dd>@Model.Period.StartDate.ToString("dd/MM/yyyy")</dd></div>
+            <div class="overview-field"><dt>@T["End Date"]</dt><dd>@Model.Period.EndDate.ToString("dd/MM/yyyy")</dd></div>
+            <div class="overview-field"><dt>@T["Soft Closed"]</dt><dd>@(Model.Period.SoftClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd></div>
+            <div class="overview-field"><dt>@T["Hard Closed"]</dt><dd>@(Model.Period.HardClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</dd></div>
+            <div class="overview-field"><dt>@T["Close Note"]</dt><dd>@(Model.Period.CloseNote ?? "-")</dd></div>
+            <div class="overview-field"><dt>@T["Version"]</dt><dd>@Model.Period.Version</dd></div>
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="module-lock" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div><h2>@T["Module Lock"]</h2><p>@T["SoftClosed memerlukan override posting; HardClosed menolak semua posting."]</p></div>
+            <span class="result-count"><span data-list-count>@Model.Locks.Count</span> @T["record"]</span>
+        </div>
+        <form class="table-filter-bar"><div class="search-input"><span>L</span><input data-list-filter placeholder="@T["Filter lock"]" /></div></form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Module"] <span></span></button></th><th>@T["Status"]</th><th>@T["Closed At"]</th><th>@T["Reason"]</th><th>@T["Aksi"]</th></tr></thead>
+                <tbody>
+                <tr data-list-empty hidden><td colspan="5"><div class="empty-state"><strong>@T["Module lock tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var item in Model.Locks)
+                {
+                    <tr data-list-row>
+                        <td>@item.Module</td>
+                        <td><span class="status-pill">@T[item.Status]</span></td>
+                        <td>@(item.ClosedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                        <td>@(item.Reason ?? "-")</td>
+                        <td class="action-cell">
+                            @if (Model.FiscalYear.Status == FiscalYearStatuses.Open && Model.CanClose && item.Status != FiscalPeriodStatuses.HardClosed)
+                            {
+                                <form method="post" asp-page-handler="CloseModule" class="inline-form">
+                                    <input type="hidden" name="id" value="@Model.Period.Id" />
+                                    <input type="hidden" name="lockId" value="@item.Id" />
+                                    <input type="hidden" name="version" value="@item.Version" />
+                                    <select name="targetStatus" class="form-control">
+                                        @if (item.Status == FiscalPeriodStatuses.Open)
+                                        {
+                                            <option value="@FiscalPeriodStatuses.SoftClosed">@T["SoftClosed"]</option>
+                                        }
+                                        <option value="@FiscalPeriodStatuses.HardClosed">@T["HardClosed"]</option>
+                                    </select>
+                                    <input name="reason" class="form-control" placeholder="@T["Alasan closing"]" required />
+                                    <button class="btn btn-primary">@T["Close"]</button>
+                                </form>
+                            }
+                            @if (item.Status != FiscalPeriodStatuses.Open && !item.HasPendingReopen && Model.CanRequestReopen)
+                            {
+                                <form method="post" asp-page-handler="RequestReopen" class="inline-form">
+                                    <input type="hidden" name="id" value="@Model.Period.Id" />
+                                    <input type="hidden" name="lockId" value="@item.Id" />
+                                    <input type="hidden" name="version" value="@item.Version" />
+                                    <input name="reason" class="form-control" placeholder="@T["Alasan reopen"]" required />
+                                    <button class="btn btn-outline">@T["Request Reopen"]</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar" aria-label="@T["Paging Module Lock"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="reopen-history" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div><h2>@T["Reopen History"]</h2><p>@T["Approval reopen satu tingkat oleh Administrator."]</p></div>
+            <span class="result-count"><span data-list-count>@Model.ReopenHistory.Count</span> @T["record"]</span>
+        </div>
+        <form class="table-filter-bar"><div class="search-input"><span>R</span><input data-list-filter placeholder="@T["Filter reopen"]" /></div></form>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Module"] <span></span></button></th><th>@T["Dari"]</th><th>@T["Ke"]</th><th>@T["Status"]</th><th>@T["Diminta"]</th><th>@T["Alasan"]</th><th>@T["Aksi"]</th></tr></thead>
+                <tbody>
+                <tr data-list-empty hidden><td colspan="7"><div class="empty-state"><strong>@T["Reopen history tidak ditemukan"]</strong></div></td></tr>
+                @foreach (var item in Model.ReopenHistory)
+                {
+                    <tr data-list-row>
+                        <td>@item.Module</td>
+                        <td>@item.FromStatus</td>
+                        <td>@item.TargetStatus</td>
+                        <td><span class="status-pill">@T[item.Status]</span></td>
+                        <td>@item.RequestedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.Reason</td>
+                        <td class="action-cell">
+                            @if (item.Status == FiscalReopenStatuses.PendingApproval && (Model.CanApprove || Model.CanReject))
+                            {
+                                @if (Model.CanApprove)
+                                {
+                                    <form method="post" asp-page-handler="DecideReopen" class="inline-form">
+                                        <input type="hidden" name="id" value="@Model.Period.Id" />
+                                        <input type="hidden" name="requestId" value="@item.Id" />
+                                        <input type="hidden" name="version" value="@item.Version" />
+                                        <input type="hidden" name="approve" value="true" />
+                                        <input name="note" class="form-control" placeholder="@T["Catatan"]" />
+                                        <button class="btn btn-primary">@T["Approve"]</button>
+                                    </form>
+                                }
+                                @if (Model.CanReject)
+                                {
+                                    <form method="post" asp-page-handler="DecideReopen" class="inline-form">
+                                        <input type="hidden" name="id" value="@Model.Period.Id" />
+                                        <input type="hidden" name="requestId" value="@item.Id" />
+                                        <input type="hidden" name="version" value="@item.Version" />
+                                        <input type="hidden" name="approve" value="false" />
+                                        <input name="note" class="form-control" placeholder="@T["Alasan reject"]" required />
+                                        <button class="btn btn-outline">@T["Reject"]</button>
+                                    </form>
+                                }
+                            }
+                            else
+                            {
+                                <span>@(item.DecidedAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar" aria-label="@T["Paging Reopen History"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="closing-task" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading"><div><h2>@T["Closing Task"]</h2><p>@T["Task yang dibuat dari issue checklist closing."]</p></div><span class="result-count"><span data-list-count>@Model.ClosingTasks.Count</span> @T["record"]</span></div>
+        <form class="table-filter-bar"><div class="search-input"><span>T</span><input data-list-filter placeholder="@T["Filter task"]" /></div></form>
+        <div class="table-responsive"><table class="data-table master-list-table"><thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Nomor"] <span></span></button></th><th>@T["Judul"]</th><th>@T["Status"]</th><th>@T["Due"]</th></tr></thead><tbody>
+        <tr data-list-empty hidden><td colspan="4"><div class="empty-state"><strong>@T["Closing task tidak ditemukan"]</strong></div></td></tr>
+        @foreach (var task in Model.ClosingTasks)
+        {
+            <tr data-list-row><td><a asp-page="/Tasks/Overview" asp-route-id="@task.Id"><code class="inline-code">@task.Number</code></a></td><td>@task.Title</td><td><span class="status-pill">@task.Status</span></td><td>@(task.DueAt?.ToString("dd/MM/yyyy HH:mm") ?? "-")</td></tr>
+        }
+        </tbody></table></div>
+        <nav class="pagination-bar" aria-label="@T["Paging Closing Task"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="posting-exception" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading"><div><h2>@T["Posting Exception"]</h2><p>@T["Audit exception ketika SoftClosed di-override."]</p></div><span class="result-count"><span data-list-count>@Model.PostingExceptions.Count</span> @T["record"]</span></div>
+        <form class="table-filter-bar"><div class="search-input"><span>E</span><input data-list-filter placeholder="@T["Filter exception"]" /></div></form>
+        <div class="table-responsive"><table class="data-table master-list-table"><thead><tr><th><button type="button" class="sort-link" data-list-sort="0">@T["Module"] <span></span></button></th><th>@T["Posting Date"]</th><th>@T["Resource"]</th><th>@T["Alasan"]</th><th>@T["Created"]</th></tr></thead><tbody>
+        <tr data-list-empty hidden><td colspan="5"><div class="empty-state"><strong>@T["Posting exception tidak ditemukan"]</strong></div></td></tr>
+        @foreach (var item in Model.PostingExceptions)
+        {
+            <tr data-list-row><td>@item.Module</td><td>@item.PostingDate.ToString("dd/MM/yyyy")</td><td>@(item.Resource ?? "-")</td><td>@item.Reason</td><td>@item.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td></tr>
+        }
+        </tbody></table></div>
+        <nav class="pagination-bar" aria-label="@T["Paging Posting Exception"]"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+    </section>
+    <record-audit-panel resource="FISCAL_PERIOD" entity-id="@Model.Period.Id" />
+</div>

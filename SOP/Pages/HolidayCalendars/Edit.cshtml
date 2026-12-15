@@ -1,0 +1,137 @@
+@page "{id:guid}"
+@model SOP.Pages.HolidayCalendars.EditModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = $"Edit {Model.Input.Code}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="holiday-calendar">@T["Holiday Calendar"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview" asp-route-type="holiday-calendar"
+               asp-route-id="@Model.Input.Id">@Model.Input.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Edit Holiday Calendar"]</h1>
+            <span class="record-code">@Model.Input.Code</span>
+        </div>
+        <p>@T["Perubahan field tersimpan otomatis melalui socket. Create/archive tetap memakai command eksplisit."]</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
+{
+    <div class="validation-summary">@SOP.Localization.UiText.Message(error)</div>
+}
+
+<div class="master-form" data-autosave
+     data-resource="@PermissionResources.HolidayCalendar"
+     data-entity-id="@Model.Input.Id"
+     data-version="@Model.Input.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview" asp-route-type="holiday-calendar"
+               asp-route-id="@Model.Input.Id"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+            @if (Model.CanDelete)
+            {
+                <form method="post" asp-page-handler="Delete" class="inline-form">
+                    <input type="hidden" asp-for="Input.Id" />
+                    <input type="hidden" asp-for="Input.Version"
+                           data-current-version />
+                    <button type="submit" class="btn btn-outline"
+                            onclick="return confirm('Arsipkan Holiday Calendar ini?');">
+                        @T["Arsipkan"]
+                    </button>
+                </form>
+            }
+        </div>
+        <div class="action-bar-meta">
+            <span data-presence>@T["Hanya Anda"]</span> @T["/ Version"] <span data-version-label>@Model.Input.Version</span>
+        </div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Scope dan tanggal"]</h2>
+                <p>@T["Branch kosong berarti holiday Company-level; Branch terisi berarti khusus branch tersebut."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="@Model.Input.Code" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control"
+                       data-field="referenceCode" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CompanyId">@T["Company"] <b>*</b></label>
+                <select asp-for="Input.CompanyId" class="form-control"
+                        data-field="companyId">
+                    @foreach (var item in Model.Companies)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BranchId">@T["Branch"]</label>
+                <select asp-for="Input.BranchId" class="form-control"
+                        data-field="branchId">
+                    <option value="">@T["Company-level"]</option>
+                    @foreach (var item in Model.Branches)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.HolidayDate">@T["Tanggal"] <b>*</b></label>
+                <input asp-for="Input.HolidayDate" type="date" class="form-control"
+                       data-field="holidayDate" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.HolidayType">@T["Tipe Holiday"] <b>*</b></label>
+                <select asp-for="Input.HolidayType" class="form-control"
+                        data-field="holidayType">
+                    @foreach (var item in Model.HolidayTypes)
+                    {
+                        <option value="@item">@item</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control"
+                       data-field="name" />
+            </div>
+            <div class="field-group choice-row">
+                <label>
+                    <input asp-for="Input.IsRecurringAnnual"
+                           data-field="isRecurringAnnual" />
+                    @T["Berulang setiap tahun"]
+                </label>
+            </div>
+            <div class="field-group choice-row">
+                <label>
+                    <input asp-for="Input.IsActive" data-field="isActive" />
+                    @T["Aktif untuk schedule baru"]
+                </label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <textarea asp-for="Input.Description" class="form-control"
+                          rows="3" data-field="description"></textarea>
+            </div>
+        </div>
+    </section>
+</div>

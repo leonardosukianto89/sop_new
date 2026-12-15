@@ -1,0 +1,39 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.WorkOrders.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Work Order"];
+}
+
+@if (Model.ParentCase is not null)
+{
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">@T["Service"] &gt; @T["Case"] &gt; @Model.ParentCase.Number &gt; @T["Work Order"] &gt; @T["Create"]</span>
+            <h1>@T["Tambah Work Order"]</h1>
+            <p>@Model.ParentCase.CustomerCode · @Model.ParentCase.CustomerName · @Model.ParentCase.Subject</p>
+        </div>
+        <a asp-page="/Cases/Overview" asp-route-id="@Model.ParentCase.Id" class="btn btn-secondary">@T["Kembali ke Case"]</a>
+    </div>
+
+    <section class="content-card">
+        <form method="post" class="form-grid">
+            <input type="hidden" asp-for="CaseId" />
+            <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+            <label>@T["Status Awal"]<input value="@WorkOrderStatuses.Draft" readonly /></label>
+            <label>@T["Branch"]<select asp-for="Input.BranchId" asp-items="Model.BranchOptions" required><option value="">@T["Pilih branch"]</option></select></label>
+            <label>@T["Owner / Coordinator"]<select asp-for="Input.OwnerUserId" asp-items="Model.OwnerOptions"></select></label>
+            <label class="form-span-2">@T["Subject"]<input asp-for="Input.Subject" maxlength="200" /></label>
+            <label class="form-span-2">@T["Description"]<textarea asp-for="Input.Description" maxlength="4000" rows="5"></textarea></label>
+            <label>@T["Work Type"]<select asp-for="Input.WorkType" asp-items="Model.WorkTypeOptions"></select></label>
+            <label>@T["Priority"]<select asp-for="Input.Priority" asp-items="Model.PriorityOptions"></select></label>
+            <label class="form-span-2">@T["Service Address"]<textarea asp-for="Input.ServiceAddress" maxlength="1000" rows="3"></textarea></label>
+            <label>@T["Scheduled Start"]<input asp-for="Input.ScheduledStart" type="datetime-local" /></label>
+            <label>@T["Scheduled End"]<input asp-for="Input.ScheduledEnd" type="datetime-local" /></label>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">@T["Simpan Work Order"]</button>
+                <a asp-page="/Cases/Overview" asp-route-id="@Model.ParentCase.Id" class="btn btn-secondary">@T["Batal"]</a>
+            </div>
+        </form>
+    </section>
+}

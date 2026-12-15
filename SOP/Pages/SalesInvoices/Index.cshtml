@@ -1,0 +1,144 @@
+@page
+@model SOP.Pages.SalesInvoices.IndexModel
+@{
+    ViewData["Title"] = T["Sales Invoice"];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Sales Invoice"]</span>
+        <h1>@T["Sales Invoice"]</h1>
+        <p>@T["Daftar invoice dari Sales Order; kode dapat diklik untuk membuka overview."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/SalesInvoices/Create" class="btn btn-primary">@T["＋ Tambah Sales Invoice"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Daftar Sales Invoice"]</h2>
+            <p>@T["Gunakan filter di bawah judul atau klik header kolom untuk sorting."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search" placeholder="@T["Filter nomor, customer, branch, currency, open item, atau status"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/SalesInvoices/Index" asp-route-sort="@Model.Sort"
+               asp-route-direction="@Model.Direction" class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+
+    <bulk-delete-toolbar kind="sales-invoice" form-id="bulk-delete-sales-invoice"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+            <tr>
+                <bulk-delete-header kind="sales-invoice" form-id="bulk-delete-sales-invoice" />
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="number" asp-route-direction="@Model.NextDirection("number")">@T["Nomor"] <span>@Model.SortIndicator("number")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="customer" asp-route-direction="@Model.NextDirection("customer")">@T["Customer"] <span>@Model.SortIndicator("customer")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="branch" asp-route-direction="@Model.NextDirection("branch")">@T["Branch"] <span>@Model.SortIndicator("branch")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="invoice-date" asp-route-direction="@Model.NextDirection("invoice-date")">@T["Tanggal"] <span>@Model.SortIndicator("invoice-date")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="due-date" asp-route-direction="@Model.NextDirection("due-date")">@T["Due"] <span>@Model.SortIndicator("due-date")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="total" asp-route-direction="@Model.NextDirection("total")">@T["Total"] <span>@Model.SortIndicator("total")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="status" asp-route-direction="@Model.NextDirection("status")">@T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                <th class="action-cell">@T["Aksi"]</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <strong>@T["Sales Invoice tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau tambah invoice dari Sales Order yang masih punya sisa qty."]</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="sales-invoice" record-id="@item.Id"
+                                        form-id="bulk-delete-sales-invoice"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/SalesInvoices/Overview" asp-route-id="@item.Id"
+                           class="master-code-link"><code class="inline-code">@item.Number</code></a>
+                        @if (item.OpenItemId.HasValue)
+                        {
+                            <br />
+                            <a asp-page="/Payments/Overview" asp-route-type="open-item" asp-route-id="@item.OpenItemId">
+                                <small>@item.OpenItemNumber</small>
+                            </a>
+                        }
+                    </td>
+                    <td>
+                        <a asp-page="/MasterData/Overview" asp-route-type="business-partner" asp-route-id="@item.CustomerId">
+                            @item.Customer
+                        </a>
+                    </td>
+                    <td>
+                        <a asp-page="/MasterData/Overview" asp-route-type="branch" asp-route-id="@item.BranchId">
+                            @item.Branch
+                        </a>
+                    </td>
+                    <td>@item.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                    <td>@item.DueDate.ToString("yyyy-MM-dd")</td>
+                    <td>@item.CurrencyCode @item.TotalAmount.ToString("N2")</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                    <td class="action-cell">
+                        <record-actions kind="sales-invoice" record-id="@item.Id" show-delete="false"
+                                        edit-page="/SalesInvoices/Overview"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="pagination-bar" aria-label="@T["Paging Sales Invoice"]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber"
+                   class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

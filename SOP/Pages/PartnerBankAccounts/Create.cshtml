@@ -1,0 +1,129 @@
+@page
+@model SOP.Pages.PartnerBankAccounts.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Rekening Bank"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner">
+                @T["Business Partner"]
+            </a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Rekening Bank Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Rekening Bank"]</h1>
+            <span class="record-code">@Model.GeneratedCode</span>
+        </div>
+        <p>@T["Nomor lengkap dienkripsi; list dan audit hanya menampilkan nilai masked."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form" autocomplete="off">
+    <input type="hidden" asp-for="ParentType" />
+    <input type="hidden" asp-for="ParentId" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">
+                @T["Tambah Rekening Bank"]
+            </button>
+            <a asp-page="/MasterData/Index"
+               asp-route-type="business-partner"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T["Sensitive master data"]</div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Rekening Business Partner"]</h2>
+                <p>@T["Bank, pemilik, currency, purpose, dan nomor rekening wajib."]</p>
+            </div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="@Model.GeneratedCode" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BusinessPartnerId">@T["Business Partner"] <b>*</b></label>
+                <select asp-for="Input.BusinessPartnerId" class="form-control">
+                    <option value="">@T["Pilih Business Partner"]</option>
+                    @foreach (var item in Model.Partners)
+                    {
+                        <option value="@item.Id">@item.Code / @item.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.BusinessPartnerId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BankId">@T["Bank"] <b>*</b></label>
+                <select asp-for="Input.BankId" class="form-control">
+                    <option value="">@T["Pilih Bank"]</option>
+                    @foreach (var item in Model.Banks)
+                    {
+                        <option value="@item.Id">@item.Code / @item.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.BankId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BankBranchName">@T["Cabang Bank"]</label>
+                <input asp-for="Input.BankBranchName" class="form-control" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CurrencyId">@T["Currency"] <b>*</b></label>
+                <select asp-for="Input.CurrencyId" class="form-control">
+                    <option value="">@T["Pilih Currency"]</option>
+                    @foreach (var item in Model.Currencies)
+                    {
+                        <option value="@item.Id">@item.Code / @item.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.CurrencyId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AccountNumber">@T["Nomor Rekening"] <b>*</b></label>
+                <input asp-for="Input.AccountNumber" class="form-control"
+                       autocomplete="new-password" spellcheck="false" />
+                <span asp-validation-for="Input.AccountNumber" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.AccountHolderName">@T["Nama Pemilik"] <b>*</b></label>
+                <input asp-for="Input.AccountHolderName" class="form-control" />
+                <span asp-validation-for="Input.AccountHolderName" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Purpose">@T["Purpose"] <b>*</b></label>
+                <select asp-for="Input.Purpose" class="form-control">
+                    @foreach (var purpose in Model.Purposes)
+                    {
+                        <option value="@purpose">@purpose</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.SwiftBic">@T["SWIFT/BIC Rekening"]</label>
+                <input asp-for="Input.SwiftBic" class="form-control" />
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control"
+                          rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+}

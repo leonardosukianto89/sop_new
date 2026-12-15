@@ -1,0 +1,8 @@
+@model SOPAPPLICATION.Reporting.DashboardWidgetRunResult
+<div class="table-responsive dashboard-widget-table"><table class="data-table"><thead><tr>
+    @foreach (var column in Model.Columns) { <th>@SOP.Localization.UiText.Field(column)</th> }
+    </tr></thead><tbody>
+    @foreach (var row in Model.Rows)
+    { <tr>@foreach (var column in Model.Columns) { <td>@SOPDB.Reporting.ReportFileWriter.Value(row.GetValueOrDefault(column))</td> }</tr> }
+    @if (Model.Rows.Count == 0) { <tr><td colspan="@Math.Max(1, Model.Columns.Count)">@T["Tidak ada data untuk filter ini."]</td></tr> }
+</tbody></table></div>

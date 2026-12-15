@@ -1,0 +1,27 @@
+@page
+@model SOP.Pages.SupplierReturns.IndexModel
+@{
+    ViewData["Title"] = T["Retur Barang ke Supplier"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Purchasing > Retur Barang ke Supplier"]</span>
+        <h1>@T["Retur Barang ke Supplier"]</h1>
+        <p>@T["Retur supplier ditelusuri dari penerimaan barang yang berkaitan."]</p>
+    </div>
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Supplier Return belum tersedia"]</h2>
+            <p>@T["Gunakan Goods Receipt untuk menelusuri transaksi supplier yang berkaitan."]</p>
+        </div>
+        <a asp-page="/Purchasing/Index" asp-route-type="receipt" class="btn btn-secondary">@T["Buka Goods Receipt"]</a>
+    </div>
+    <div class="empty-state">
+        <strong>@T["Belum ada data retur supplier"]</strong>
+        <span>@T["Data retur supplier akan tampil di halaman ini setelah fitur retur diaktifkan."]</span>
+    </div>
+</section>

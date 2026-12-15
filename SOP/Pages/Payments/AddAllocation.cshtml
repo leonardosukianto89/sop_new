@@ -1,0 +1,69 @@
+@page
+@model SOP.Pages.Payments.AddAllocationModel
+@{
+    ViewData["Title"] = T["Tambah Allocation"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/Payments/Overview" asp-route-type="payment" asp-route-id="@Model.PaymentId">@T["Payment"]</a>
+        <span class="breadcrumb-separator">&gt;</span>
+        <strong>@Model.PaymentNumber</strong>
+    </span>
+    <h1>@T["Tambah Allocation"]</h1>
+    <p>@Model.PaymentSummary</p>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="PaymentId" /><input type="hidden" asp-for="BaseVersion" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Open Item"]</h2>
+                <p>@T["Pilih open item yang cocok dengan partner, branch, currency, dan direction payment."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label>@T["Biaya"]<input asp-for="Input.FeeAmount" type="number" min="0" step="0.0001" /><small>@T["Biaya perusahaan, terpisah dari pelunasan tagihan."]</small></label><label>@T["No. Urut"]<input asp-for="Input.SequenceReference" maxlength="80" /></label><label>@T["Jenis / Referensi"]<input asp-for="Input.MethodReference" maxlength="80" /></label><label>@T["Nomor"]<input asp-for="Input.ReferenceNumber" maxlength="100" /></label>
+            <label class="form-grid-full">
+                <span>@T["Open Item"]</span>
+                <select asp-for="Input.OpenItemId">
+                    <option value="">@T["Pilih open item"]</option>
+                    @foreach (var item in Model.OpenItems)
+                    {
+                        <option value="@item.Id">@item.Number &middot; @item.SourceNumber &middot; @item.ItemType &middot; Sisa @item.Remaining.ToString("N2")</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Amount"]</span>
+                <input asp-for="Input.Amount" type="number" step="0.01" min="0.01" />
+            </label>
+            <label>
+                <span>@T["Discount Amount"]</span>
+                <input asp-for="Input.DiscountAmount" type="number" step="0.01" min="0" />
+            </label>
+            <label>
+                <span>@T["Write-off Amount"]</span>
+                <input asp-for="Input.WriteOffAmount" type="number" step="0.01" min="0" />
+            </label>
+            <label>
+                <span>@T["Realized FX Gain/Loss"]</span>
+                <input asp-for="Input.RealizedFxGainLoss" type="number" step="0.01" readonly /><small>@T["Realized FX is calculated from verified carrying value when the payment is posted."]</small>
+            </label>
+            <label>
+                <span>@T["Exchange Rate Snapshot"]</span>
+                <input asp-for="Input.ExchangeRateSnapshot" type="number" step="0.000000000001" min="0.000000000001" />
+            </label>
+            <label class="form-grid-full">
+                <span>@T["Catatan"]</span>
+                <textarea asp-for="Input.Note" rows="4"></textarea>
+            </label>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Payments/Overview" asp-route-type="payment" asp-route-id="@Model.PaymentId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+    </div>
+</form>

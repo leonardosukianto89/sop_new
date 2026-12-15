@@ -1,0 +1,50 @@
+@page
+@model SOP.Pages.RecordActions.DeleteModel
+@{
+    ViewData["Title"] = $"Hapus {Model.DefinitionLabel}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">@T["Aksi record"] <span class="breadcrumb-separator">&gt;</span> @T["Hapus"]</span>
+        <h1>Hapus @Model.DefinitionLabel</h1>
+        <p>@(Model.UsesCancellation ? T["Record akan dibatalkan dan histori tetap tersedia."] : T["Periksa record dan aturan bisnis sebelum mengarsipkan data."])</p>
+    </div>
+</div>
+
+<section class="content-card form-section">
+    <div class="section-heading">
+        <div>
+            <h2>@Model.RecordLabel</h2>
+            <p>@T["Status saat ini:"] <strong>@Model.RecordStatus</strong></p>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.BlockReason))
+    {
+        <div class="validation-summary">@Model.BlockReason</div>
+    }
+
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a href="@Model.SafeReturnUrl" class="btn btn-outline">@T["Kembali"]</a>
+            @if (Model.CanDelete)
+            {
+                <form method="post" class="inline-form"
+                      data-confirm="Hapus @Model.DefinitionLabel @Model.RecordLabel? Histori tetap dipertahankan.">
+                    <input type="hidden" asp-for="Kind" />
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="ExpectedVersion" />
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <button type="submit" class="btn btn-danger bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                </form>
+            }
+            else
+            {
+                <button type="button" class="btn btn-danger" disabled
+                        title="@Model.BlockReason">@T["Hapus tidak tersedia"]</button>
+            }
+        </div>
+        <div class="action-bar-meta">@T["Permission dan status record diverifikasi server"]</div>
+    </div>
+</section>

@@ -1,0 +1,92 @@
+@page "{id:guid}"
+@model SOP.Pages.FinanceAccounts.EditSubtypeModel
+@using SOPDB.Security
+@{
+    ViewData["Title"] = $"Edit {Model.Subtype.Code}";
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="finance-account-subtype">@T["Account Subtype"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="finance-account-subtype"
+               asp-route-id="@Model.Subtype.Id">@Model.Subtype.Code</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Edit"]</strong>
+        </span>
+        <h1>@T["Edit Account Subtype"]</h1>
+        <p>@T["Perubahan tersimpan otomatis melalui socket. Struktur subtype terkunci setelah dipakai account."]</p>
+    </div>
+</div>
+
+<div class="master-form" data-autosave="true"
+     data-resource="@PermissionResources.FinanceAccount"
+     data-entity-id="@Model.Subtype.Id"
+     data-version="@Model.Subtype.Version">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="finance-account-subtype"
+               asp-route-id="@Model.Subtype.Id"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <span class="autosave-status"
+                  data-save-status>@T["Menghubungkan"]</span>
+        </div>
+        <div class="action-bar-meta">
+            <span data-presence>@T["Hanya Anda"]</span> @T["/ Version"] <span data-version-label>@Model.Subtype.Version</span>
+        </div>
+    </div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Metadata Subtype"]</h2>
+                <p>@T[Model.StructureLocked ? "Type dan behavior terkunci karena system subtype atau sudah digunakan." : "Subtype custom belum digunakan; mapping masih dapat diubah."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label>@T["Kode"]</label>
+                <input value="@Model.Subtype.Code"
+                       class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label>@T["Account Type"]</label>
+                <select class="form-control"
+                        data-field="subtype.accountTypeId"
+                        disabled="@Model.StructureLocked">
+                    @foreach (var option in Model.AccountTypes)
+                    {
+                        <option value="@option.Id"
+                                selected="@(option.Id == Model.Subtype.AccountTypeId)">
+                            @option.SystemType / @option.Name / @option.NormalBalance
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label>@T["Nama"]</label>
+                <input value="@Model.Subtype.Name"
+                       class="form-control"
+                       data-field="subtype.name" />
+            </div>
+            <div class="field-group form-span-2">
+                <label>@T["System Behavior Key"]</label>
+                <input value="@Model.Subtype.SystemBehaviorKey"
+                       class="form-control"
+                       data-field="subtype.systemBehaviorKey"
+                       disabled="@Model.StructureLocked" />
+            </div>
+            <div class="field-group form-span-2 choice-row">
+                <label>
+                    <input type="checkbox"
+                           checked="@Model.Subtype.IsActive"
+                           data-field="subtype.isActive" />
+                    @T["Aktif untuk account baru/revision"]
+                </label>
+            </div>
+        </div>
+    </section>
+</div>

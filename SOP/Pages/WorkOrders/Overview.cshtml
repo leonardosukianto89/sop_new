@@ -1,0 +1,213 @@
+@page
+@using SOPMODEL.Entities.Service
+@model SOP.Pages.WorkOrders.OverviewModel
+@{
+    ViewData["Title"] = Model.Item?.Number ?? "Work Order";
+}
+
+@if (Model.Item is not null)
+{
+    var canActions = Model.CanEdit && !WorkOrderStatuses.IsTerminal(Model.Item.Status);
+
+    <p class="muted-text">@T["Timezone"]: @Model.CompanyTimezone</p>
+
+<div class="page-heading page-heading-row">
+        <div>
+            <span class="breadcrumb">Service &gt; Case &gt; @Model.Item.CaseNumber &gt; Work Order &gt; @Model.Item.Number</span>
+            <h1><code class="inline-code">@Model.Item.Number</code> @Model.Item.Subject</h1>
+    <transaction-organization entity="WorkOrder" entity-id="@Model.Id" />
+            <p>@Model.Item.CustomerCode · @Model.Item.WorkType · @Model.Item.Status</p>
+        </div>
+        <div class="button-row">
+            <document-print kind="work-order" record-id="@Model.Item.Id" />
+            <a asp-page="/Cases/Overview" asp-route-id="@Model.Item.ServiceCaseId" class="btn btn-secondary">@T["Kembali ke Case"]</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Flash))
+    {
+        <div class="alert-info">@SOP.Localization.UiText.Message(Model.Flash)</div>
+    }
+
+    <div class="master-form" data-tab-root>
+        <div class="action-bar">
+            <div class="action-bar-left"><span class="status-pill status-active">@Model.Item.Status</span><span>@Model.Item.Priority priority</span></div>
+            <div class="action-bar-meta">SERVICE - Version @Model.Item.Version</div>
+        </div>
+        <nav class="record-tabs" data-tabs>
+            <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+            @if (Model.CanViewAssignment)
+            {
+                <button type="button" data-tab-target="assignments">@T["Service Assignment"] <span>@Model.Assignments.Count</span></button>
+            }
+            @if (Model.CanViewLineItem)
+            {
+                <button type="button" data-tab-target="line-items">@T["Line Item"] <span>@Model.LineItems.Count</span></button>
+            }
+            <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+            <record-audit-tab resource="WORK_ORDER" entity-id="@Model.Item.Id" />
+        </nav>
+
+        @if (canActions)
+        {
+            <dialog id="work-order-edit-dialog" class="modal-dialog" aria-labelledby="work-order-edit-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="work-order-edit-title">@T["Edit work order"]</h2><p>@T["Perbarui scope, coordinator, lokasi, dan jadwal pekerjaan."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Edit" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Branch"]<select asp-for="EditBranchId" asp-items="Model.BranchOptions"></select></label>
+                        <label>@T["Owner / Coordinator"]<select asp-for="EditOwnerUserId" asp-items="Model.OwnerOptions"></select></label>
+                        <label>@T["Subject"]<input asp-for="EditSubject" maxlength="200" /></label>
+                        <label>@T["Description"]<textarea asp-for="EditDescription" maxlength="4000" rows="4"></textarea></label>
+                        <label>@T["Work Type"]<select asp-for="EditWorkType" asp-items="Model.WorkTypeOptions"></select></label>
+                        <label>@T["Priority"]<select asp-for="EditPriority" asp-items="Model.PriorityOptions"></select></label>
+                        <label>@T["Service Address"]<textarea asp-for="EditServiceAddress" maxlength="1000" rows="3"></textarea></label>
+                        <label>@T["Scheduled Start"]<input asp-for="EditScheduledStart" type="datetime-local" /></label>
+                        <label>@T["Scheduled End"]<input asp-for="EditScheduledEnd" type="datetime-local" /></label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Simpan Perubahan"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+
+            <dialog id="work-order-status-dialog" class="modal-dialog" aria-labelledby="work-order-status-title">
+                <div class="modal-card">
+                    <header class="modal-header">
+                        <div><h2 id="work-order-status-title">@T["Ubah Status Work Order"]</h2><p>@T["Jadwal wajib lengkap sebelum Scheduled; note wajib untuk Completed/Cancelled."]</p></div>
+                        <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+                    </header>
+                    <form method="post" asp-page-handler="Status" asp-route-id="@Model.Item.Id" asp-route-version="@Model.Item.Version" class="compact-form modal-body">
+                        <label>@T["Status Berikutnya"]<select asp-for="NewStatus" asp-items="Model.StatusOptions"></select></label>
+                        <label>@T["Completion Note / Cancellation Reason"]<textarea asp-for="StatusNote" maxlength="2000" rows="4"></textarea></label>
+                        <div class="modal-actions">
+                            <button type="button" class="btn btn-secondary" data-dialog-close>@T["Batal"]</button>
+                            <button type="submit" class="btn btn-primary">@T["Ubah Status"]</button>
+                        </div>
+                    </form>
+                </div>
+            </dialog>
+        }
+
+        <section id="overview" class="content-card" data-tab-panel="overview">
+            <div class="table-card-heading">
+                <div><h2>@T["Detail Work Order"]</h2><p>@Model.Item.Description</p></div>
+                @if (canActions)
+                {
+                    <div class="table-heading-actions">
+                        <button type="button" class="btn btn-primary" data-dialog-target="work-order-edit-dialog">@T["Edit"]</button>
+                        <button type="button" class="btn btn-outline" data-dialog-target="work-order-status-dialog">@T["Ubah Status"]</button>
+                    </div>
+                }
+            </div>
+            <dl class="overview-grid">
+                @foreach (var field in Model.Fields)
+                {
+                    <div>
+                        <dt>@T[field.Label]</dt>
+                        <dd>
+                            @if (field.Page is not null && field.Id.HasValue)
+                            {
+                                <a asp-page="@field.Page" asp-route-type="@field.Type" asp-route-id="@field.Id">@field.Value</a>
+                            }
+                            else
+                            {
+                                @field.Value
+                            }
+                        </dd>
+                    </div>
+                }
+            </dl>
+        </section>
+        @if (Model.CanViewAssignment)
+        {
+            <section id="assignments" class="content-card table-card relation-list-section"
+                     data-tab-panel="assignments" data-list-root data-page-size="@Model.PageSize" hidden>
+                <div class="section-heading">
+                    <div><h2>@T["Service Assignment"]</h2><p>@T["Technician dan jadwal pelaksanaan yang ditugaskan ke Work Order ini."]</p></div>
+                    <div class="table-heading-actions">
+                        <span class="result-count"><span data-list-count>@Model.Assignments.Count</span> @T["record"]</span>
+                        @if (Model.CanCreateAssignment && !WorkOrderStatuses.IsTerminal(Model.Item.Status))
+                        {
+                            <a asp-page="/ServiceAssignments/Create" asp-route-workOrderId="@Model.Item.Id" class="btn btn-primary">@T["＋ Tambah Assignment"]</a>
+                        }
+                    </div>
+                </div>
+                <div class="table-filter-bar"><div class="search-input"><span>@T["Filter"]</span><input type="search" data-list-filter placeholder="@T["Filter assignment"]" /></div></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th><button type="button" class="sort-button" data-list-sort="0">@T["Seq"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="1">@T["Technician"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="2">@T["Role"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="3">@T["Status"]</button></th>
+                            <th>@T["Schedule"]</th><th>@T["Actual"]</th>
+                        </tr></thead>
+                        <tbody>
+                        <tr data-list-empty hidden><td colspan="6"><div class="empty-state"><strong>@T["Belum ada Service Assignment"]</strong><span>@T["Tambahkan technician sebelum Work Order dijadwalkan."]</span></div></td></tr>
+                        @foreach (var row in Model.Assignments)
+                        {
+                            <tr data-list-row>
+                                <td><a asp-page="/ServiceAssignments/Overview" asp-route-id="@row.Id"><code class="inline-code">#@row.SequenceNumber</code></a></td>
+                                <td><strong>@row.Technician</strong></td><td>@row.Role</td><td>@row.Status</td>
+                                <td>@Model.FormatTime(row.ScheduledStart) – @Model.FormatTime(row.ScheduledEnd)</td>
+                                <td>@(Model.FormatTime(row.ActualStart)) – @(Model.FormatTime(row.ActualEnd))</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <nav class="pagination-bar compact"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+            </section>
+        }
+        @if (Model.CanViewLineItem)
+        {
+            <section id="line-items" class="content-card table-card relation-list-section"
+                     data-tab-panel="line-items" data-list-root data-page-size="@Model.PageSize" hidden>
+                <div class="section-heading">
+                    <div><h2>@T["Work Order Line Item"]</h2><p>@T["Material, labor, service, expense, dan item lain yang direncanakan serta direalisasikan."]</p></div>
+                    <div class="table-heading-actions">
+                        <span class="result-count"><span data-list-count>@Model.LineItems.Count</span> record · Planned @Model.PlannedCostTotal.ToString("N2") · Actual @Model.ActualCostTotal.ToString("N2")</span>
+                        @if (Model.CanCreateLineItem && Model.Item.Status is WorkOrderStatuses.Draft or WorkOrderStatuses.Scheduled)
+                        {
+                            <a asp-page="/WorkOrderLineItems/Create" asp-route-workOrderId="@Model.Item.Id" class="btn btn-primary">@T["＋ Tambah Line Item"]</a>
+                        }
+                    </div>
+                </div>
+                <div class="table-filter-bar"><div class="search-input"><span>@T["Filter"]</span><input type="search" data-list-filter placeholder="@T["Filter line item"]" /></div></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr>
+                            <th><button type="button" class="sort-button" data-list-sort="0">@T["Line"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="1">@T["Type"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="2">@T["Product / Description"]</button></th>
+                            <th><button type="button" class="sort-button" data-list-sort="3">@T["Status"]</button></th>
+                            <th>@T["Planned Qty"]</th><th>@T["Actual Qty"]</th><th>@T["Unit Cost"]</th><th>@T["Planned Cost"]</th><th>@T["Actual Cost"]</th>
+                        </tr></thead>
+                        <tbody>
+                        <tr data-list-empty hidden><td colspan="9"><div class="empty-state"><strong>@T["Belum ada Line Item"]</strong><span>@T["Tambahkan scope material/service sebelum Work Order dijadwalkan."]</span></div></td></tr>
+                        @foreach (var row in Model.LineItems)
+                        {
+                            <tr data-list-row>
+                                <td><a asp-page="/WorkOrderLineItems/Overview" asp-route-id="@row.Id"><code class="inline-code">#@row.LineNumber</code></a></td>
+                                <td>@row.ItemType</td>
+                                <td><strong>@(row.Product ?? row.Description)</strong>@if (row.Product is not null) { <br /><small>@row.Description</small> }</td>
+                                <td>@row.Status</td>
+                                <td>@row.PlannedQuantity.ToString("N6") @row.Uom</td>
+                                <td>@row.ActualQuantity.ToString("N6") @row.Uom</td>
+                                <td>@row.UnitCost.ToString("N2")</td><td>@row.PlannedCost.ToString("N2")</td><td>@row.ActualCost.ToString("N2")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+                <nav class="pagination-bar compact"><span data-list-range></span><div><button type="button" data-list-previous>@T["Sebelumnya"]</button><span data-list-pages></span><button type="button" data-list-next>@T["Berikutnya"]</button></div></nav>
+            </section>
+        }
+        @await Component.InvokeAsync("TransactionAttachments", new { kind = "work-order", recordId = Model.Item.Id })
+        <record-audit-panel resource="WORK_ORDER" entity-id="@Model.Item.Id" />
+    </div>
+}

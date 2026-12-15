@@ -1,0 +1,75 @@
+@page
+@using SOPMODEL.Entities.Finance
+@model SOP.Pages.GeneralJournals.CreateModel
+@{
+    ViewData["Title"] = T["Tambah General Journal"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["General Journal > Baru"]</span>
+        <h1>@T["Tambah General Journal"]</h1>
+        <p>@T["Buat header Draft terlebih dahulu, lalu tambahkan line debit/credit dari Overview."]</p>
+    </div>
+    <a asp-page="/GeneralJournals/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        <label>@T["Status Awal"]<input value="@JournalEntryStatuses.Draft" readonly /></label>
+
+        <label>
+            @T["Branch"]
+            <select asp-for="Input.BranchId" required>
+                <option value="">@T["Pilih branch"]</option>
+                @foreach (var branch in Model.Branches)
+                {
+                    <option value="@branch.Id">@branch.Code · @branch.Name</option>
+                }
+            </select>
+            <span asp-validation-for="Input.BranchId"></span>
+        </label>
+
+        <label>
+            @T["Currency"]
+            <select asp-for="Input.CurrencyId">
+                <option value="">@T["Base/local currency"]</option>
+                @foreach (var currency in Model.Currencies)
+                {
+                    <option value="@currency.Id">@currency.Code · @currency.Name</option>
+                }
+            </select>
+        </label>
+
+        <label>
+            @T["Document Date"]
+            <input asp-for="Input.DocumentDate" type="date" required />
+            <span asp-validation-for="Input.DocumentDate"></span>
+        </label>
+
+        <label>
+            @T["Posting Date"]
+            <input asp-for="Input.PostingDate" type="date" required />
+            <span asp-validation-for="Input.PostingDate"></span>
+        </label>
+
+        <label>
+            @T["Reference Number"]
+            <input asp-for="Input.ReferenceNumber" maxlength="70" />
+            <span asp-validation-for="Input.ReferenceNumber"></span>
+        </label>
+
+        <label class="span-2">
+            @T["Description"]
+            <textarea asp-for="Input.Description" maxlength="500" required rows="4"></textarea>
+            <span asp-validation-for="Input.Description"></span>
+        </label>
+
+        <div class="form-actions span-2">
+            <button type="submit" class="btn btn-primary">@T["Tambah"]</button>
+            <a asp-page="/GeneralJournals/Index" class="btn btn-secondary">@T["Batal"]</a>
+        </div>
+    </form>
+</section>

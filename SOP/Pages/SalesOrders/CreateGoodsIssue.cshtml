@@ -1,0 +1,105 @@
+@page
+@using SOPMODEL.Entities.Sales
+@model SOP.Pages.SalesOrders.CreateGoodsIssueModel
+@{
+    ViewData["Title"] = T["Buat Sales Goods Issue"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">
+        <a asp-page="/SalesOrders/Overview" asp-route-id="@Model.SalesOrderId">@Model.SalesOrderNumber</a>
+        <span class="breadcrumb-separator">&gt;</span>
+        <strong>@T["Goods Issue"]</strong>
+    </span>
+    <div class="title-line"><h1>@T["Buat Sales Goods Issue"]</h1></div>
+    <p>@T["Posting ini mengurangi on-hand, mengonsumsi reservasi, dan mencatat shelf asal."]</p>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.SalesOrderId" />
+    <input type="hidden" asp-for="DeliveryId" />
+    <input type="hidden" asp-for="Input.BaseVersion" />
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="form-grid">
+            <label>@T["Status Awal"]<input value="@SalesGoodsIssueStatuses.Posted" readonly /></label>
+            <label>@T["Sales Order"]<input value="@Model.SalesOrderNumber" readonly /></label>
+            <label>@T["Customer"]<input value="@Model.CustomerLabel" readonly /></label>
+            <label>@T["Issue Date"]<input asp-for="Input.IssueDate" type="date" required /></label>
+            <label class="form-grid-wide">@T["Catatan"]<textarea asp-for="Input.Note" maxlength="1000"></textarea></label>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div><h2>@T["Barang yang dikeluarkan"]</h2><p>@T["Quantity dibatasi oleh reserved quantity Sales Order."]</p></div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                <tr><th>@T["Pilih"]</th><th>@T["Number"]</th><th>@T["Product"]</th><th>@T["Warehouse"]</th><th>@T["Shelf"]</th><th>@T["Reserved"]</th><th>@T["Sisa"]</th><th>@T["Issue Qty"]</th><th>@T["Serial / IMEI"]</th></tr>
+                </thead>
+                <tbody>
+                @if (Model.Input.Lines.Count == 0)
+                {
+                    <tr><td colspan="8"><div class="empty-state"><strong>@T["Tidak ada stok reserved"]</strong><span>@T["Konfirmasi/reservasi Sales Order sebelum membuat Goods Issue."]</span></div></td></tr>
+                }
+                @for (var i = 0; i < Model.Input.Lines.Count; i++)
+                {
+                    <tr>
+                        <td><input asp-for="Input.Lines[i].IsSelected" /></td>
+                        <td>
+                            #@Model.Input.Lines[i].LineNumber
+                            <input type="hidden" asp-for="Input.Lines[i].SalesOrderLineId" />
+                            <input type="hidden" asp-for="Input.Lines[i].LineNumber" />
+                            <input type="hidden" asp-for="Input.Lines[i].ProductLabel" />
+                            <input type="hidden" asp-for="Input.Lines[i].WarehouseLabel" />
+                            <input type="hidden" asp-for="Input.Lines[i].Shelf" />
+                            <input type="hidden" asp-for="Input.Lines[i].ReservedQuantity" />
+                            <input type="hidden" asp-for="Input.Lines[i].RemainingQuantity" />
+                        </td>
+                        <td><strong>@Model.Input.Lines[i].ProductLabel</strong></td>
+                        <td>@Model.Input.Lines[i].WarehouseLabel</td>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(Model.Input.Lines[i].Shelf))
+                            {
+                                <span class="text-danger">@T["Belum dikonfigurasi"]</span>
+                                @if (Model.CanConfigureLocations && Model.LocationTargets.TryGetValue(Model.Input.Lines[i].SalesOrderLineId, out var target))
+                                {
+                                    <a asp-page="/MasterData/AssignWarehouseProduct" asp-route-parentType="warehouse" asp-route-parentId="@target.WarehouseId" asp-route-productId="@target.ProductId">@T["Configure product shelf"]</a>
+                                }
+                                else
+                                {
+                                    <small>@T["Ask an administrator to configure the product issue shelf for this warehouse."]</small>
+                                }
+                            }
+                            else
+                            {
+                                <strong>@Model.Input.Lines[i].Shelf</strong>
+                            }
+                        </td>
+                        <td>@Model.Input.Lines[i].ReservedQuantity.ToString("N4")</td>
+                        <td>@Model.Input.Lines[i].RemainingQuantity.ToString("N4")</td>
+                        <td><input asp-for="Input.Lines[i].Quantity" type="number" min="0.000001" step="0.000001" /></td>
+                    <td>
+                            @{ var serialChoices = await Model.SerialChoicesAsync(Model.Input.Lines[i].SalesOrderLineId); }
+                            @if (serialChoices.Required)
+                            {
+                                <select asp-for="Input.Lines[i].SerialUnitIds" asp-items="serialChoices.Items" multiple size="4"></select>
+                                @if (serialChoices.Items.Count == 0) { <small>@T["No units available"]</small> }
+                            }
+                        </td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="action-bar">
+        <a asp-page="/SalesOrders/Overview" asp-route-id="@Model.SalesOrderId" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary"
+                disabled="@(Model.Input.Lines.Count == 0 ? "disabled" : null)">@T["Post Goods Issue"]</button>
+    </div>
+</form>

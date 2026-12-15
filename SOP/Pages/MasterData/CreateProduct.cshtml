@@ -1,0 +1,147 @@
+@page
+@model SOP.Pages.MasterData.CreateProductModel
+@{
+    ViewData["Title"] = T["Tambah Product"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="product">@T["Product"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Product Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Product"]</h1>
+            <span class="record-code">@Model.Input.Code</span>
+        </div>
+        <p>@T["Tambahkan stock item, non-stock item, atau service."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.Code" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Product"]</button>
+            <a asp-page="/MasterData/Index" asp-route-type="product"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+        <div class="action-bar-meta">@T["Product · Master data"]</div>
+    </div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi Product"]</h2>
+                <p>@T["Isi identitas, tipe, satuan, tracking, dan harga awal."]</p>
+            </div>
+        </div>
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Code">@T["Kode"]</label>
+                <input asp-for="Input.Code" class="form-control" disabled />
+                <small>@T["Dibuat otomatis dari prefix Product di Setting."]</small>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama Product"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group"><label asp-for="Input.IsActive">@T["Status"]</label><select asp-for="Input.IsActive" class="form-control"><option value="true">@T["Aktif"]</option><option value="false">@T["Tidak Aktif"]</option></select></div>
+            <div class="field-group">
+                <label asp-for="Input.ProductType">@T["Item Kind"] <b>*</b></label>
+                <select asp-for="Input.ProductType" class="form-control">
+                    <option value="Stock">@T["Stock"]</option>
+                    <option value="NonStock">@T["NonStock"]</option>
+                    <option value="Service">@T["Service"]</option>
+                </select>
+                <span asp-validation-for="Input.ProductType" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.CategoryId">@T["Product Category"] <b>*</b></label>
+                <select asp-for="Input.CategoryId" class="form-control" data-searchable-select><option value="">@T["Pilih category"]</option>@foreach (var item in Model.Categories) { <option value="@item.Id">@item.Code · @item.Name</option> }</select>
+                <span asp-validation-for="Input.CategoryId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BrandId">@T["Brand"] <b>*</b></label>
+                <select asp-for="Input.BrandId" class="form-control" data-searchable-select><option value="">@T["Pilih brand"]</option>@foreach (var item in Model.Brands) { <option value="@item.Id">@item.Code · @item.Name</option> }</select>
+                <span asp-validation-for="Input.BrandId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ProductTypeMasterId">@T["Product Type"] <b>*</b></label>
+                <select asp-for="Input.ProductTypeMasterId" class="form-control" data-searchable-select><option value="">@T["Pilih product type"]</option>@foreach (var item in Model.ProductTypes) { <option value="@item.Id">@item.Code · @item.Name</option> }</select>
+                <span asp-validation-for="Input.ProductTypeMasterId" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.BaseUomId">@T["Base UOM"] <b>*</b></label>
+                <select asp-for="Input.BaseUomId" class="form-control" data-searchable-select><option value="">@T["Pilih UOM"]</option>@foreach (var item in Model.Units) { <option value="@item.Id">@item.Code · @item.Name (@item.Symbol)</option> }</select>
+                <span asp-validation-for="Input.BaseUomId" class="field-error"></span>
+            </div>
+            @if (Model.Policy.IsFormVisible("colorId"))
+            {
+                <div class="field-group">
+                    <label asp-for="Input.ColorId">@T["Warna"]</label>
+                    <select asp-for="Input.ColorId" class="form-control" data-searchable-select disabled="@(!Model.Policy.CanEdit("colorId"))">
+                        <option value="">—</option>
+                        @foreach (var item in Model.Colors) { <option value="@item.Id">@item.Code · @item.Name</option> }
+                    </select>
+                    <span asp-validation-for="Input.ColorId" class="field-error"></span>
+                </div>
+            }
+            @if (Model.Policy.IsFormVisible("distributionGroupId"))
+            {
+                <div class="field-group">
+                    <label asp-for="Input.DistributionGroupId">@T["Kelompok Barang"]</label>
+                    <select asp-for="Input.DistributionGroupId" class="form-control" data-searchable-select disabled="@(!Model.Policy.CanEdit("distributionGroupId"))">
+                        <option value="">—</option>
+                        @foreach (var item in Model.DistributionGroups) { <option value="@item.Id">@item.Code · @item.Name</option> }
+                    </select>
+                    <span asp-validation-for="Input.DistributionGroupId" class="field-error"></span>
+                </div>
+            }
+            <div class="field-group">
+                <label asp-for="Input.TrackingType">@T["Tracking"] <b>*</b></label>
+                <select asp-for="Input.TrackingType" class="form-control">
+                    <option value="None">@T["None"]</option>
+                    <option value="Lot">@T["Lot"]</option>
+                    <option value="Serial">@T["Serial / IMEI"]</option>
+                </select>
+                <span asp-validation-for="Input.TrackingType" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ValuationMethod">@T["Metode Valuasi"]</label>
+                <select asp-for="Input.ValuationMethod" class="form-control"><option>FIFO</option><option value="MovingAverage">@T["MovingAverage"]</option><option value="SpecificIdentification">@T["SpecificIdentification"]</option></select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.PickingStrategy">@T["Strategi Picking"]</label>
+                <select asp-for="Input.PickingStrategy" class="form-control"><option>FIFO</option><option>FEFO</option><option>LIFO</option><option value="Manual">@T["Manual"]</option></select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.UnitPrice">@T["Harga Awal"]</label>
+                <input asp-for="Input.UnitPrice" class="form-control"
+                       type="number" min="0" step="0.01" />
+                <span asp-validation-for="Input.UnitPrice" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label class="checkbox-row"><input asp-for="Input.IsSellable" /> @T["Sellable"]</label>
+                <label class="checkbox-row"><input asp-for="Input.IsPurchasable" /> @T["Purchasable"]</label>
+                <label class="checkbox-row"><input asp-for="Input.IsInventoryItem" /> @T["Inventory Item"]</label>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <textarea asp-for="Input.Description" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+    </section>
+    @if (Model.ProductFields.Fields.Count > 0)
+    {
+        <section class="content-card form-section" data-product-custom-fields>
+            <div class="section-heading"><h2>@T["Custom Field"]</h2></div>
+            <partial name="_RuntimeFields" model="Model.ProductFields" />
+        </section>
+    }
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

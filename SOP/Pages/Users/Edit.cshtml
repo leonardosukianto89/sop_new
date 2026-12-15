@@ -1,0 +1,267 @@
+@page "{id:guid}"
+@model SOP.Pages.Users.EditModel
+@using SOPDB.Security
+@using SOPMODEL.Entities
+@{
+    ViewData["Title"] = T["User overview"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb"><a asp-page="/Users/Index">@T["User"]</a><span class="breadcrumb-separator">&gt;</span><strong>@Model.Input.Username</strong></span>
+        <div class="title-line">
+            <h1>@Model.Input.FullName</h1>
+            <span class="record-code">@Model.Input.Username</span>
+            <span class="status-pill status-@Model.Input.Status.ToLowerInvariant()"><i></i>@Model.Input.Status</span>
+        </div>
+        <p>@T["Profil, identity, role dan scope, session security, serta audit user."]</p>
+    </div>
+</div>
+
+@if (TempData["ResetLink"] is string resetLink)
+{
+    <div class="invitation-panel">
+        <div><strong>@T["Reset link berhasil dibuat"]</strong><span>@T["Berlaku 2 jam dan hanya dapat digunakan satu kali."]</span></div>
+        <div class="copy-field"><input value="@resetLink" readonly id="reset-link" /><button type="button" data-copy-target="#reset-link">@T["Salin"]</button></div>
+    </div>
+}
+@if (TempData["UserAccessError"] is string accessError)
+{
+    <div class="validation-summary" role="alert">@accessError</div>
+}
+
+<div class="master-form" data-tab-root data-autosave
+     data-resource="@PermissionResources.User"
+     data-entity-id="@Model.Input.Id"
+     data-version="@Model.Version">
+    <input type="hidden" asp-for="BaseVersion" data-current-version />
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/Users/Index" class="btn btn-outline">@T["Kembali ke daftar"]</a>
+            <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+        </div>
+        <div class="action-bar-meta"><span data-presence>@T["Hanya Anda"]</span> @T["· Perubahan akses memperbarui security stamp"]</div>
+    </div>
+
+    <nav class="record-tabs" data-tabs aria-label="@T["Bagian user"]">
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="identity">@T["Identity"]</button>
+        <button type="button" data-tab-target="role-scope">@T["Role & scope"] <span>@Model.ScopeAssignments.Count</span></button>
+        @foreach (var list in Model.AccessLists)
+        {
+            <button type="button" data-tab-target="@("access-" + list.Key)">@T[list.Title] <span>@list.Entries.Count</span></button>
+        }
+        <button type="button" data-tab-target="session">@T["Session"]</button>
+        <record-audit-tab resource="USER" entity-id="@Model.Input.Id" />
+    </nav>
+
+    <div data-tab-panel="overview">
+        <partial name="_UserForm" model="Model.Form" />
+    </div>
+
+    <section class="content-card form-section" data-tab-panel="identity" hidden>
+        <div class="section-heading">
+            <div><h2>@T["Identity & credential"]</h2><p>@T["Credential tidak pernah ditampilkan; hanya metadata verifikasi dan lifecycle."]</p></div>
+            <span class="section-hint">@T["Secret protected"]</span>
+        </div>
+        <div class="detail-grid">
+            <div><span>@T["Local identity"]</span><strong>@T[Model.Identity.HasLocalPassword ? "Tersedia" : "Belum dibuat"]</strong></div>
+            <div><span>@T["Email verified"]</span><strong>@T[Model.Identity.EmailConfirmed ? "Terverifikasi" : "Belum terverifikasi"]</strong></div>
+            <div><span>@T["Password terakhir diubah"]</span><strong>@(Model.Identity.PasswordChangedAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? "Belum tercatat")</strong></div>
+            <div><span>@T["Login terakhir"]</span><strong>@(Model.Identity.LastLoginAt?.ToLocalTime().ToString("dd MMM yyyy, HH:mm") ?? T["Never"].Value)</strong></div>
+        </div>
+        <div class="command-row">
+            <div><strong>@T["Reset password"]</strong><p>@T["Buat one-time link baru; link aktif sebelumnya otomatis dicabut."]</p></div>
+            <form method="post" asp-page-handler="ResetLink">
+                <input type="hidden" name="id" value="@Model.Input.Id" />
+                <button type="submit" class="btn btn-outline">@T["Buat reset link"]</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="content-card form-section" data-tab-panel="role-scope" hidden>
+        <div class="section-heading">
+            <div><h2>@T["Role assignment & data scope"]</h2><p>@T["Action access memakai allow-wins; field layout mengikuti primary role."]</p></div>
+            <span class="section-hint">@T["Autosave realtime"]</span>
+        </div>
+        @foreach (var assignment in Model.ScopeAssignments)
+        {
+            <article class="scope-role-card">
+                <header>
+                    <div><strong>@assignment.RoleName</strong><small>@assignment.RoleCode</small></div>
+                    @if (assignment.IsPrimary) { <span class="status-pill status-active">@T["Primary"]</span> }
+                </header>
+                <div class="scope-grid">
+                @foreach (var dimension in assignment.Dimensions)
+                {
+                    <div class="scope-dimension">
+                        <label>@dimension.Dimension</label>
+                        <select data-field="@($"scope.{assignment.RoleId}.{dimension.Dimension}.mode")">
+                            @foreach (var mode in ScopeModes.Values)
+                            {
+                                if (dimension.Dimension == ScopeDimensions.Ownership || mode is ScopeModes.None or ScopeModes.All or ScopeModes.Selected)
+                                {
+                                    <option value="@mode" selected="@(dimension.Mode == mode)">@mode</option>
+                                }
+                            }
+                        </select>
+                        @if (dimension.Dimension == ScopeDimensions.Ownership)
+                        {
+                            <small>@T["NONE memblokir record dengan pemilik. Pilih OWN untuk mengizinkan pengguna melihat record miliknya dalam cakupan role ini."]</small>
+                        }
+                        @if (dimension.Dimension != ScopeDimensions.Ownership)
+                        {
+                            var options = Model.ScopeOptions(dimension.Dimension);
+                            <div class="scope-values" hidden="@(dimension.Mode != ScopeModes.Selected)">
+                            @foreach (var option in options)
+                            {
+                                <label>
+                                    <input type="checkbox"
+                                           checked="@dimension.SelectedIds.Contains(option.Id)"
+                                           data-field="@($"scope.{assignment.RoleId}.{dimension.Dimension}.value.{option.Id}")" />
+                                    <span>@option.Label</span>
+                                </label>
+                            }
+                            </div>
+                        }
+                    </div>
+                }
+                </div>
+            </article>
+        }
+    </section>
+
+    @foreach (var list in Model.AccessLists)
+    {
+        <section class="content-card form-section" data-tab-panel="@("access-" + list.Key)" hidden>
+            <div class="section-heading"><h2>@T[list.Title]</h2></div>
+            @if (list.Key is "company" or "branch")
+            {
+                <button type="button" class="btn btn-primary" data-dialog-target="@("access-search-" + list.Key)">@T["Add"]</button>
+                <dialog id="@("access-search-" + list.Key)" class="modal-dialog access-search-dialog"
+                        aria-labelledby="@("access-search-title-" + list.Key)" data-access-search
+                        data-search-url="@Url.Page("/Users/Edit", "AccessSearch", new { id = Model.Input.Id, kind = list.Key })"
+                        data-select-label="@T["Select"]" data-empty-label="@T["No records found"]"
+                        data-error-label="@T["Search failed. Please try again."]">
+                    <div class="modal-card">
+                        <header class="modal-header">
+                            <h2 id="@("access-search-title-" + list.Key)">@T[list.Title]</h2>
+                            <button type="button" class="modal-close" data-dialog-close aria-label="@T["Close"]">&times;</button>
+                        </header>
+                        <div class="modal-body">
+                            <form data-access-search-form class="command-row">
+                                <label>@T["Search"]
+                                    <input type="search" name="term" maxlength="100" data-access-search-input
+                                           placeholder="@T["Code, name or address"]" />
+                                </label>
+                                <button type="submit" class="btn btn-primary">@T["Search"]</button>
+                            </form>
+                            <p role="status" data-access-search-status></p>
+                            <form method="post" asp-page-handler="Access" asp-route-id="@Model.Input.Id">
+                                <input type="hidden" name="BaseVersion" value="@Model.Version" data-current-version />
+                                <input type="hidden" name="kind" value="@list.Key" />
+                                <div class="table-responsive access-search-results">
+                                    <table class="data-table">
+                                        <thead><tr><th>@T["Select"]</th><th>@T["Code"]</th><th>@T["Name"]</th><th>@T["Address"]</th></tr></thead>
+                                        <tbody data-access-search-rows></tbody>
+                                    </table>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </dialog>
+            }
+            else
+            {
+            <form method="post" asp-page-handler="Access" asp-route-id="@Model.Input.Id" class="command-row">
+                <input type="hidden" name="BaseVersion" value="@Model.Version" />
+                <input type="hidden" name="kind" value="@list.Key" />
+                <label>
+                    @T[list.Title]
+                    <select name="entryId" class="form-control" required
+                            data-sales-lookup="@(list.Key == "business-partner" ? Url.Page("/Users/Edit", "AccessPartners", new { id = Model.Input.Id }) : null)"
+                            data-searchable-select="@(list.Key == "business-partner" ? "false" : "true")">
+                        <option value="">@T["Select"]</option>
+                        @foreach (var option in list.Options)
+                        {
+                            <option value="@option.Id">@option.Text</option>
+                        }
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-primary">@T["Add"]</button>
+            </form>
+            }
+            @if (list.Entries.Count == 0)
+            {
+                <p>@T["Empty list allows all records permitted by Role & Scope."]</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>@T[list.Title]</th><th>@T["Actions"]</th></tr></thead>
+                        <tbody>
+                        @foreach (var item in list.Entries)
+                        {
+                            <tr>
+                                <td>@item.Text</td>
+                                <td>
+                                    <form method="post" asp-page-handler="Access" asp-route-id="@Model.Input.Id">
+                                        <input type="hidden" name="BaseVersion" value="@Model.Version" />
+                                        <input type="hidden" name="kind" value="@list.Key" />
+                                        <input type="hidden" name="entryId" value="@item.Id" />
+                                        <input type="hidden" name="remove" value="true" />
+                                        <button type="submit" class="btn btn-outline">@T["Remove"]</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+
+    <section class="content-card form-section" data-tab-panel="session" hidden>
+        <div class="section-heading"><div><h2>@T["Session security"]</h2><p>@T["Status lockout dan kontrol pencabutan sesi aktif."]</p></div></div>
+        <div class="detail-grid">
+            <div><span>@T["Login gagal"]</span><strong>@Model.Identity.FailedLoginCount</strong></div>
+            <div><span>@T["Lockout sampai"]</span><strong>@(Model.Identity.LockoutEnd?.LocalDateTime.ToString("dd MMM yyyy, HH:mm") ?? "Tidak terkunci")</strong></div>
+            <div><span>@T["Status"]</span><strong>@Model.Input.Status</strong></div>
+            <div><span>@T["Wajib ganti password"]</span><strong>@T[Model.Input.MustChangePassword ? "Ya" : "Tidak"]</strong></div>
+        </div>
+        <div class="command-row command-danger">
+            <div><strong>@T["Cabut seluruh sesi"]</strong><p>@T["User harus login kembali pada seluruh perangkat."]</p></div>
+            <form method="post" asp-page-handler="RevokeSessions" data-confirm="Cabut seluruh sesi user @Model.Input.FullName?">
+                <input type="hidden" name="id" value="@Model.Input.Id" />
+                <button type="submit" class="btn btn-danger">@T["Cabut sesi"]</button>
+            </form>
+        </div>
+    </section>
+
+    <record-audit-panel resource="USER" entity-id="@Model.Input.Id" />
+    <section class="content-card form-section" data-tab-panel="audit-legacy" hidden>
+        <div class="section-heading"><div><h2>@T["Audit user"]</h2><p>@T["Aktivasi, profil, role, scope, status, reset, dan session security."]</p></div></div>
+        <div class="audit-list">
+        @if (Model.AuditItems.Count == 0)
+        {
+            <div class="empty-state"><strong>@T["Belum ada audit"]</strong><span>@T["Perubahan berikutnya akan tercatat otomatis."]</span></div>
+        }
+        @foreach (var item in Model.AuditItems)
+        {
+            <article>
+                <span class="audit-icon">@item.Action[..1]</span>
+                <div><strong>@item.ActorName · @item.Action</strong><p>@item.Summary</p></div>
+                <time>@item.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</time>
+            </article>
+        }
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/user-access-search.js" asp-append-version="true"></script>
+}

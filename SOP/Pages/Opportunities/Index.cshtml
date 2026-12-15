@@ -1,0 +1,130 @@
+@page
+@model SOP.Pages.Opportunities.IndexModel
+@{
+    ViewData["Title"] = T["Opportunity"];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["CRM > Opportunity"]</span>
+        <h1>@T["Opportunity"]</h1>
+        <p>@T["Kelola pipeline, owner, activity, dan status won/lost."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/Opportunities/Create" class="btn btn-primary">@T["＋ Tambah Opportunity"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Daftar Opportunity"]</h2>
+            <p>@T["Urutkan kolom atau gunakan filter untuk mencari pipeline."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search" placeholder="@T["Filter nomor, judul, partner, owner, stage, status, atau source"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/Opportunities/Index" asp-route-sort="@Model.Sort"
+               asp-route-direction="@Model.Direction" class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+    <bulk-delete-toolbar kind="opportunity" form-id="bulk-delete-opportunity"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+            <tr>
+                <bulk-delete-header kind="opportunity" form-id="bulk-delete-opportunity" />
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="number" asp-route-direction="@Model.NextDirection("number")">@T["Nomor"] <span>@Model.SortIndicator("number")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="title" asp-route-direction="@Model.NextDirection("title")">@T["Judul"] <span>@Model.SortIndicator("title")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="partner" asp-route-direction="@Model.NextDirection("partner")">@T["Business Partner"] <span>@Model.SortIndicator("partner")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="owner" asp-route-direction="@Model.NextDirection("owner")">@T["Owner"] <span>@Model.SortIndicator("owner")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="stage" asp-route-direction="@Model.NextDirection("stage")">@T["Stage"] <span>@Model.SortIndicator("stage")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="value" asp-route-direction="@Model.NextDirection("value")">@T["Nilai"] <span>@Model.SortIndicator("value")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="close" asp-route-direction="@Model.NextDirection("close")">@T["Close Date"] <span>@Model.SortIndicator("close")</span></a></th>
+                <th>@T["Status"]</th>
+                <th class="action-cell">@T["Aksi"]</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="9">
+                        <div class="empty-state">
+                            <strong>@T["Opportunity tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau tambahkan Opportunity baru."]</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="opportunity" record-id="@item.Id"
+                                        form-id="bulk-delete-opportunity"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/Opportunities/Overview" asp-route-id="@item.Id"
+                           class="master-code-link"><code class="inline-code">@item.Number</code></a>
+                    </td>
+                    <td><strong>@item.Title</strong><br /><small>@item.Source</small></td>
+                    <td>@item.BusinessPartner</td>
+                    <td>@item.Owner</td>
+                    <td>@item.Stage · @item.Probability%</td>
+                    <td>@item.CurrencyCode @item.EstimatedValue.ToString("N2")</td>
+                    <td>@item.ExpectedCloseDate.ToString("yyyy-MM-dd")</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                    <td class="action-cell">
+                        <record-actions kind="opportunity" record-id="@item.Id" show-delete="false"
+                                        edit-page="/Opportunities/Overview"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="pagination-bar" aria-label="@T["Paging Opportunity"]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber"
+                   class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

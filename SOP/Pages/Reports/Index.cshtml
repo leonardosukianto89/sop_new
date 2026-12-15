@@ -1,0 +1,157 @@
+@page
+@model SOP.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = T[Model.Title];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+    var actionKind = Model.Type switch
+    {
+        "definition" => "report-definition",
+        "saved-view" => "report-saved-view",
+        "dashboard" => "report-dashboard",
+        "schedule" => "report-schedule",
+        _ => string.Empty
+    };
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Reporting"]</span>
+        <h1>@T[Model.Title]</h1>
+        <p>@T[Model.Description]</p>
+    </div>
+    @if (Model.CanCreateDefinition && Model.Type == "definition")
+    {
+        <a asp-page="/Reports/Create" class="btn btn-primary">@T["＋ Tambah Report"]</a>
+    }
+</div>
+
+<div class="tab-nav">
+    <a asp-page="/Reports/Operational">@T["Operational Reports"]</a>
+    <a asp-page="/Reports/Financial">@T["Financial Statements"]</a>
+    @foreach (var type in Model.Types)
+    {
+        <a asp-page="/Reports/Index" asp-route-type="@type.Key"
+           class="@(Model.Type == type.Key ? "active" : "")">@T[type.Label]</a>
+    }
+</div>
+
+@if (Model.ScheduleMessage is not null) { <div class="alert alert-info">@Model.ScheduleMessage</div> }
+@if (Model.CanPrepareDemoSchedules)
+{
+    <details class="content-card form-section"><summary>@T["Advanced"] · @T["Demo schedule setup"]</summary>
+        <p>@T["Align untouched default schedule recipients with the administrator's private saved views. Existing modified schedules and run history are preserved."]</p>
+        <form method="post" asp-page-handler="PrepareDemoSchedules"><button class="btn btn-outline" type="submit">@T["Prepare demo schedules"]</button></form>
+    </details>
+}
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["{0} list", T[Model.Title]]</h2>
+            <p>@T["Kode bisa diklik untuk membuka overview dan relasi terkait."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="type" value="@Model.Type" />
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>⌕</span>
+            <input asp-for="Search" placeholder="@T["Filter kode, nama, kategori, status, atau ringkasan"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/Reports/Index" asp-route-type="@Model.Type"
+               asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+               class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+
+    <bulk-delete-toolbar kind="@actionKind" form-id="bulk-delete-reporting"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+            <tr>
+                <bulk-delete-header kind="@actionKind" form-id="bulk-delete-reporting" />
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="code" asp-route-direction="@Model.NextDirection("code")">@T["Kode"] <span>@Model.SortIndicator("code")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="name" asp-route-direction="@Model.NextDirection("name")">@T["Nama"] <span>@Model.SortIndicator("name")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="category" asp-route-direction="@Model.NextDirection("category")">@T["Kategori"] <span>@Model.SortIndicator("category")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="summary" asp-route-direction="@Model.NextDirection("summary")">@T["Ringkasan"] <span>@Model.SortIndicator("summary")</span></a></th>
+                <th><a class="sort-link" asp-route-type="@Model.Type" asp-route-search="@Model.Search"
+                       asp-route-sort="status" asp-route-direction="@Model.NextDirection("status")">@T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <strong>@T["Report tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau pilih tipe reporting lain."]</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="@actionKind" record-id="@item.Id"
+                                        form-id="bulk-delete-reporting"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/Reports/Overview" asp-route-type="@Model.Type" asp-route-id="@item.Id"
+                           class="master-code-link"><code class="inline-code">@item.Code</code></a>
+                    </td>
+                    <td><strong>@item.Name</strong></td>
+                    <td>@item.Category</td>
+                    <td>@item.Summary</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                    <td class="action-cell">
+                        <a asp-page="/Reports/Overview" asp-route-type="@Model.Type" asp-route-id="@item.Id">@T["Lihat overview"]</a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="pagination-bar" aria-label="@T["Paging {0}", T[Model.Title]]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber"
+                   class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-type="@Model.Type" asp-route-search="@Model.Search" asp-route-sort="@Model.Sort"
+                   asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

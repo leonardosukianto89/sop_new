@@ -1,0 +1,41 @@
+@page
+@model SOP.Pages.Purchasing.DirectOrderModel
+@{ ViewData["Title"] = T["Create Purchase Order"]; }
+
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["Purchasing"] &gt; @T["Create Purchase Order"]</span>
+        <h1>@T["Create Purchase Order"]</h1>
+        <p>@T["Create the draft order first, then add products from its Line tab."]</p></div>
+    <a asp-page="/Purchasing/Index" asp-route-type="order" class="btn btn-outline">@T["Back"]</a>
+</div>
+<div class="action-bar">
+    <span class="status-pill status-active">@T["Direct purchase"]</span>
+    <a asp-page="/Purchasing/CreateSource" asp-route-type="order" class="btn btn-outline">@T["From Purchase Request"]</a>
+</div>
+<form method="post" asp-page="/Purchasing/DirectOrder" asp-page-handler="" class="master-form">
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Order details"]</h2>
+            <p>@T["A new purchase order requires an active, unblocked supplier with valid qualification."]</p></div>
+            <span class="status-pill">@T["Draft"]</span></div>
+        <div class="form-grid">
+            <label>@T["Supplier"]<select asp-for="Input.SupplierId" asp-items="Model.Suppliers" data-sales-lookup="@Url.Page("/Lookups/PurchaseOrder", new { kind = "suppliers" })"><option value="">@T["Select supplier"]</option></select></label>
+            <label>@T["Branch"]<select asp-for="Input.BranchId" asp-items="Model.Branches" required><option value="">@T["Select branch"]</option></select></label>
+            <label>@T["Department"]<select asp-for="Input.DepartmentId" asp-items="Model.Departments" required><option value="">@T["Select department"]</option></select></label>
+            <label>@T["Warehouse"]<select asp-for="Input.WarehouseId" asp-items="Model.Warehouses"><option value="">@T["Tanpa Warehouse"]</option></select></label>
+            <label>@T["Currency"]<select asp-for="Input.CurrencyId" asp-items="Model.Currencies" required></select></label>
+            <label>@T["Payment Term"]<select asp-for="Input.PaymentTermId" asp-items="Model.PaymentTerms" data-sales-lookup="@Url.Page("/Lookups/PurchaseOrder", new { kind = "payment-terms" })"><option value="">@T["Tanpa Payment Term"]</option></select></label>
+            <label>@T["Order Date"]<input asp-for="Input.OrderDate" type="date" required /></label>
+            <label>@T["Required Date"]<input asp-for="Input.RequiredDate" type="date" required /></label>
+        </div>
+    </section>
+    <details class="content-card form-section"><summary>@T["Advanced"]</summary>
+        <div class="form-grid">
+            <label>@T["Exchange Rate"]<input asp-for="Input.ExchangeRate" type="number" min="0.000000000001" step="0.000000000001" required /></label>
+            <label>@T["Freight"]<input asp-for="Input.FreightAmount" type="number" min="0" step="0.01" /></label>
+            <label class="form-grid-wide">@T["Note"]<textarea asp-for="Input.Note" maxlength="1000"></textarea></label>
+        </div>
+    </details>
+    <div class="action-bar"><button type="submit" class="btn btn-primary">@T["Create Purchase Order"]</button></div>
+</form>

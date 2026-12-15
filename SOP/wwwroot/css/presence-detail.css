@@ -1,0 +1,34 @@
+.presence-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1rem, 3vw, 2rem);
+    margin-top: 1rem;
+}
+
+.presence-detail-fields {
+    display: grid;
+    grid-template-columns: minmax(6rem, 8rem) minmax(0, 1fr);
+    margin: .5rem 0 0;
+}
+
+.presence-detail-fields > * {
+    margin: 0;
+    padding: .55rem .35rem;
+    border-bottom: 1px solid var(--slate-200);
+    overflow-wrap: anywhere;
+}
+
+.presence-detail-photo {
+    display: block;
+    max-width: 100%;
+    width: 160px;
+    height: auto;
+    max-height: 180px;
+    object-fit: contain;
+    object-position: left top;
+    border-radius: .35rem;
+}
+
+@media (max-width: 640px) {
+    .presence-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}

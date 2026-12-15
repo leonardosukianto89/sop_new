@@ -1,0 +1,126 @@
+@page
+@using SOPMODEL.Entities.Finance
+@model SOP.Pages.Payments.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Payment"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">@T["Payment > Baru"]</span>
+    <h1>@T["Tambah Payment"]</h1>
+    <p>@T["Buat header Payment. Allocation Open Item ditambahkan dari overview setelah header tersimpan."]</p>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi Payment"]</h2>
+                <p>@T["Nomor Payment dibuat otomatis dari prefix transaksi."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label><span>@T["Status Awal"]</span><input value="@PaymentStatuses.Draft" readonly /></label>
+            <label>
+                <span>@T["Direction"]</span>
+                <select asp-for="Input.Direction">
+                    @foreach (var direction in Model.Directions)
+                    {
+                        <option value="@direction">@T[direction]</option>
+                    }
+                </select>
+            </label>
+            <label><span>@T["Advance / Refund Party"]</span><select asp-for="Input.BalanceSide"><option value="">—</option><option value="Customer">@T["Customer"]</option><option value="Supplier">@T["Supplier"]</option></select><small>@T["Required for advances and refunds. Customer advances are receipts; supplier advances are disbursements. Refunds reverse the cash direction."]</small></label>
+            <label>
+                <span>@T["Branch"]</span>
+                <select asp-for="Input.BranchId">
+                    <option value="">@T["Pilih branch"]</option>
+                    @foreach (var item in Model.Branches)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Business Partner"]</span>
+                <select asp-for="Input.BusinessPartnerId">
+                    <option value="">@T["Tanpa partner"]</option>
+                    @foreach (var item in Model.Partners)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Currency"]</span>
+                <select asp-for="Input.CurrencyId">
+                    <option value="">@T["Pilih Currency"]</option>
+                    @foreach (var item in Model.Currencies)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Payment Method"]</span>
+                <select asp-for="Input.PaymentMethodId">
+                    <option value="">@T["Pilih method"]</option>
+                    @foreach (var item in Model.Methods)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Cash/Bank Account"]</span>
+                <select asp-for="Input.CashBankAccountId">
+                    <option value="">@T["Tidak diisi"]</option>
+                    @foreach (var item in Model.CashBankAccounts)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Partner Bank Account"]</span>
+                <select asp-for="Input.PartnerBankAccountId">
+                    <option value="">@T["Tidak diisi"]</option>
+                    @foreach (var item in Model.PartnerBankAccounts)
+                    {
+                        <option value="@item.Id">@item.Code &middot; @item.Name</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Transaction Date"]</span>
+                <input asp-for="Input.TransactionDate" type="date" />
+            </label>
+            <label>
+                <span>@T["Value Date"]</span>
+                <input asp-for="Input.ValueDate" type="date" />
+            </label>
+            <label>
+                <span>@T["Amount"]</span>
+                <input asp-for="Input.Amount" type="number" step="0.01" min="0.01" />
+            </label>
+            <label>
+                <span>@T["Exchange Rate Snapshot"]</span>
+                <input asp-for="Input.ExchangeRateSnapshot" type="number" step="0.000000000001" min="0.000000000001" />
+            </label>
+            <label>
+                <span>@T["Reference Number"]</span>
+                <input asp-for="Input.ReferenceNumber" />
+            </label>
+            <label class="form-grid-full">
+                <span>@T["Catatan"]</span>
+                <textarea asp-for="Input.Note" rows="4"></textarea>
+            </label>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/Payments/Index" asp-route-type="payment" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+    </div>
+</form>

@@ -1,0 +1,61 @@
+@page
+@model SOP.Pages.Sales.DirectModel
+@{ ViewData["Title"] = T[Model.Title]; }
+<div class="page-heading page-heading-row">
+    <div><span class="breadcrumb">@T["CRM & Sales"] &gt; @T[Model.Title]</span><h1>@T[Model.Title]</h1>
+        <p>@T["Choose a customer and products for a direct sale."]</p></div>
+    <a asp-page="@(Model.IsInvoice ? "/SalesInvoices/Index" : "/SalesOrders/Index")" class="btn btn-outline">@T["Back"]</a>
+</div>
+<div class="action-bar"><span class="status-pill status-active">@T["Direct sale"]</span>
+    @if (Model.IsInvoice) { <a asp-page="/SalesInvoices/Create" asp-route-source="order" class="btn btn-outline">@T["From Sales Order"]</a> }
+    else { <a asp-page="/SalesOrders/Create" asp-route-source="quotation" class="btn btn-outline">@T["From Quotation"]</a> }
+</div>
+<form method="post" asp-page="/Sales/Direct" asp-page-handler="" asp-route-kind="@Model.Kind" class="master-form" data-direct-sales>
+    <input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="Input.IdempotencyKey" />
+    <div asp-validation-summary="All" class="validation-summary"></div>
+    @if (Model.IsInvoice) { <p class="alert alert-info">@T["Stock, cost of goods sold and receivables are posted when the invoice is approved."]</p> }
+    <section class="content-card form-section"><div class="section-heading"><h2>@T["Order details"]</h2><span class="status-pill">@T["Draft"]</span></div>
+        <div class="form-grid">
+            <label>@T["Customer"]<select asp-for="Input.CustomerId" asp-items="Model.Customers" data-sales-lookup="@Url.Page("/Lookups/DirectSale", new { resource = Model.Resource, kind = "customers" })"><option value="">@T["Select customer"]</option></select></label>
+            <label>@T["Branch"]<select asp-for="Input.BranchId" asp-items="Model.Branches" required><option value="">@T["Pilih Branch"]</option></select></label>
+            <label>@T["Warehouse"]<select asp-for="Input.WarehouseId" asp-items="Model.Warehouses"><option value="">@T["Tanpa Warehouse"]</option></select></label>
+            <label>@T["Currency"]<select asp-for="Input.CurrencyId" asp-items="Model.Currencies" required></select></label>
+            <label>@T["Sales Price List"]<select asp-for="Input.SalesPriceListId" asp-items="Model.PriceLists" data-sales-lookup="@Url.Page("/Lookups/DirectSale", new { resource = Model.Resource, kind = "price-lists" })"><option value="">@T["Default product price"]</option></select></label>
+            <label>@T["Payment Term"]<select asp-for="Input.PaymentTermId" asp-items="Model.PaymentTerms" data-sales-lookup="@Url.Page("/Lookups/DirectSale", new { resource = Model.Resource, kind = "payment-terms" })"><option value="">@T["Tanpa Payment Term"]</option></select></label>
+            <label>@T[Model.IsInvoice ? "Invoice Date" : "Order Date"]<input asp-for="Input.Date" type="date" required /></label>
+            @if (Model.IsInvoice) { <label>@T["Due Date"]<input asp-for="Input.DueDate" type="date" required /></label> }
+        </div>
+    </section>
+    <section class="content-card form-section"><div class="section-heading"><div><h2>@T["Products"]</h2><p>@T["Prices are calculated from the selected price list or the default product price."]</p></div>
+        <button type="submit" asp-page-handler="AddLine" formnovalidate class="btn btn-outline">@T["Add Line"]</button></div>
+        @for (var i = 0; i < Model.Input.Lines.Count; i++)
+        {
+            <fieldset class="form-section" style="border:1px solid var(--border,#dbe3ea);border-radius:10px;margin-bottom:10px">
+                <legend>@T["Line"] @(i+1)</legend><div class="form-grid">
+                    <label class="form-grid-wide">@T["Product"]<select asp-for="Input.Lines[i].ProductId" data-sales-lookup="@Url.Page("/Lookups/DirectSale", new { resource = Model.Resource, kind = "products" })">
+                        <option value="">@T["Select product"]</option>
+                        @if (Model.Products.TryGetValue(Model.Input.Lines[i].ProductId, out var label)) { <option value="@Model.Input.Lines[i].ProductId">@label</option> }
+                    </select></label>
+                    <label>@T["Quantity"]<input asp-for="Input.Lines[i].Quantity" type="number" min="0.0001" step="0.0001" required /></label>
+                    <label>@T["UOM"]<select asp-for="Input.Lines[i].UnitOfMeasureId" asp-items="@(Model.Units.GetValueOrDefault(Model.Input.Lines[i].ProductId))"><option value="">@T["Default product price"]</option></select></label>
+                    <label>@T["Discount (%)"]<input asp-for="Input.Lines[i].DiscountPercent" type="number" min="0" max="100" step="0.0001" /></label>
+                    <label>@T["Tax (%)"]<input asp-for="Input.Lines[i].TaxPercent" type="number" min="0" max="100" step="0.0001" /></label>
+                </div>
+                @if (Model.IsInvoice) {
+                    <details><summary>@T["Serial / lot tracking"]</summary><div class="form-grid">
+                        <label>@T["Serial numbers / IMEI (one per line)"]<textarea asp-for="Input.Lines[i].SerialNumbers" maxlength="100000"></textarea></label>
+                        <label>@T["Lot number"]<input asp-for="Input.Lines[i].LotNumber" maxlength="100" /></label>
+                    </div></details>
+                }
+                @if (Model.Input.Lines.Count > 1) { <button type="submit" asp-page-handler="RemoveLine" asp-route-index="@i" formnovalidate class="btn btn-outline">@T["Remove line"]</button> }
+            </fieldset>
+        }
+        <button type="submit" asp-page-handler="Review" formnovalidate class="btn btn-outline">@T["Refresh product units"]</button>
+    </section>
+    <details class="content-card form-section"><summary>@T["Advanced"]</summary><div class="form-grid">
+        <label>@T["Exchange Rate"]<input asp-for="Input.ExchangeRate" type="number" min="0.000001" step="0.000001" required /></label>
+        @if (Model.IsInvoice) { <label>@T["Freight"]<input asp-for="Input.FreightAmount" type="number" min="0" step="0.01" /></label> }
+        <label class="form-grid-wide">@T["Note"]<textarea asp-for="Input.Note" maxlength="1000"></textarea></label>
+    </div></details>
+    <div class="action-bar"><button type="submit" class="btn btn-primary">@T[Model.Title]</button></div>
+</form>

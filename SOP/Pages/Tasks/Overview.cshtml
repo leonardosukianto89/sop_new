@@ -1,0 +1,254 @@
+@page
+@inject SOPDB.Attachments.AttachmentService AttachmentLimits
+@model SOP.Pages.Tasks.OverviewModel
+@using SOPMODEL.Entities.Workflow
+@{
+    ViewData["Title"] = Model.TaskItem.Number;
+    var terminal = Model.TaskItem.Status is TaskStatuses.Done or TaskStatuses.Cancelled;
+}
+
+<div data-autosave="@(Model.CanEdit ? "true" : "false")"
+     data-resource="TASK" data-entity-id="@Model.TaskItem.Id"
+     data-version="@Model.TaskItem.Version">
+
+<p class="muted-text">@T["Timezone"]: @Model.CompanyTimezone</p>
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb"><a asp-page="/Tasks/Index">@T["Task"]</a> <span class="breadcrumb-separator">&gt;</span> <strong>@Model.TaskItem.Number</strong></span>
+        <div class="title-line"><h1>@Model.TaskItem.Title</h1><span class="record-code">@Model.TaskItem.Number</span></div>
+        <p>@(Model.TaskItem.Description ?? T["No description."].Value)</p>
+    </div>
+    <a asp-page="/Tasks/Index" class="btn btn-outline">@T["Kembali"]</a>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@SOP.Localization.UiText.Message(error)</div>
+}
+
+@if (Model.CanEdit)
+{
+    <dialog id="task-edit-dialog" class="modal-dialog" aria-labelledby="task-edit-title">
+        <div class="modal-card">
+            <header class="modal-header">
+                <div><h2 id="task-edit-title">@T["Edit Task"]</h2><p>@T["Ubah informasi utama task yang belum selesai."]</p></div>
+                <button type="button" class="modal-close" data-dialog-close aria-label="@T["Tutup"]">&times;</button>
+            </header>
+            <div class="compact-form modal-body">
+                <label>@T["Judul"]<input asp-for="EditTitle" maxlength="250" required data-field="title" /></label>
+                <label>@T["Deskripsi"]<textarea asp-for="EditDescription" maxlength="4000" rows="4" data-field="description"></textarea></label>
+                <label>@T["Prioritas"]<select asp-for="EditPriority" data-field="priority">@foreach (var priority in TaskPriorities.All) { <option value="@priority">@priority</option> }</select></label>
+                <label>@T["Mulai"]<input asp-for="EditStartAt" type="datetime-local" data-field="startAt" /></label>
+                <label>@T["Due date"]<input asp-for="EditDueAt" type="datetime-local" data-field="dueAt" /></label>
+                <div class="modal-actions">
+                    <span class="autosave-status" data-save-status>@T["Menghubungkan"]</span>
+                    <button type="button" class="btn btn-primary" data-dialog-close>@T["Selesai"]</button>
+                </div>
+            </div>
+        </div>
+    </dialog>
+}
+
+<div class="action-bar">
+    <div class="action-bar-left">
+        @if (Model.CanEdit)
+        {
+            <button type="button" class="btn btn-primary" data-dialog-target="task-edit-dialog">@T["Edit"]</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-outline" disabled
+                    title="@T["Task terminal tidak dapat diedit."]">@T["Edit"]</button>
+        }
+        @if (Model.CanAct && !terminal)
+        {
+            @if (Model.TaskItem.Status is TaskStatuses.ToDo or TaskStatuses.Overdue)
+            {
+                <form method="post" asp-page-handler="Start" asp-route-id="@Model.TaskItem.Id" asp-route-version="@Model.TaskItem.Version">
+                    <button type="submit" class="btn btn-outline">@T["Mulai"]</button>
+                </form>
+            }
+            <form method="post" asp-page-handler="Complete" asp-route-id="@Model.TaskItem.Id" asp-route-version="@Model.TaskItem.Version">
+                <button type="submit" class="btn btn-primary">@T["Complete"]</button>
+            </form>
+        }
+        @if (Model.CanCancel && !terminal)
+        {
+            <form method="post" asp-page-handler="Cancel" asp-route-id="@Model.TaskItem.Id" asp-route-version="@Model.TaskItem.Version"
+                  data-confirm="@T["Batalkan task ini?"]">
+                <button type="submit" class="btn btn-outline">@T["Batalkan"]</button>
+            </form>
+        }
+    </div>
+    <div class="action-bar-meta"><span class="status-pill status-active">@Model.TaskItem.Status</span> @T["· Version"] <span data-version-label>@Model.TaskItem.Version</span></div>
+</div>
+
+<div data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="checklist">Checklist (@Model.Checklist.Count)</button>
+        <button type="button" data-tab-target="assignee">Assignee (@Model.Assignees.Count)</button>
+        <button type="button" data-tab-target="comment">Komentar (@Model.Comments.Count)</button>
+        <button type="button" data-tab-target="attachment">Attachment (@Model.Attachments.Count)</button>
+        <record-audit-tab resource="TASK" entity-id="@Model.TaskItem.Id" />
+    </nav>
+
+    <section class="content-card form-section" data-tab-panel="overview">
+        <div class="overview-grid">
+            <div><span>@T["Status"]</span><strong>@Model.TaskItem.Status</strong></div>
+            <div><span>@T["Prioritas"]</span><strong>@Model.TaskItem.Priority</strong></div>
+            <div><span>@T["Source"]</span><strong>@Model.TaskItem.SourceType</strong></div>
+            <div><span>@T["Mulai"]</span><strong>@(Model.FormatTime(Model.TaskItem.StartAt, "—"))</strong></div>
+            <div><span>@T["Due date"]</span><strong>@(Model.FormatTime(Model.TaskItem.DueAt, "—"))</strong></div>
+            <div><span>@T["Selesai"]</span><strong>@(Model.FormatTime(Model.TaskItem.CompletedAt, "—"))</strong></div>
+            @if (Model.Reference is not null && Model.TaskItem.EntityId.HasValue)
+            {
+                <div>
+                    <span>@T["Referensi"]</span>
+                    <strong>
+                        <a asp-page="@Model.Reference.Page"
+                           asp-route-type="@Model.Reference.Type"
+                           asp-route-id="@Model.TaskItem.EntityId"
+                           class="master-code-link">
+                            @Model.Reference.Number - @Model.Reference.Name
+                        </a>
+                    </strong>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="checklist" hidden>
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>@T["Status"]</th><th>@T["Checklist"]</th><th>@T["Assignee"]</th><th>@T["Due date"]</th></tr></thead>
+            <tbody>
+            @foreach (var item in Model.Checklist)
+            {
+                <tr>
+                    <td>
+                        @if (Model.CanAct && !terminal &&
+                             (!item.AssignedUserId.HasValue ||
+                              item.AssignedUserId == Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)))
+                        {
+                            <form method="post" asp-page-handler="Checklist"
+                                  asp-route-id="@Model.TaskItem.Id"
+                                  asp-route-checklistId="@item.Id"
+                                  asp-route-completed="@(item.CompletedAt is null)"
+                                  asp-route-version="@Model.TaskItem.Version">
+                                <button type="submit" class="btn btn-small @(item.CompletedAt is null ? "btn-outline" : "btn-primary")">@T[item.CompletedAt is null ? "Tandai selesai" : "Buka lagi"]</button>
+                            </form>
+                        }
+                        else { <span>@T[item.CompletedAt is null ? "Belum" : "Selesai"]</span> }
+                    </td>
+                    <td><strong>@item.Title</strong>@if (item.Required) { <span class="required-chip">@T["Required"]</span> }</td>
+                    <td>@(item.AssignedUserName ?? T["All assignees"].Value)</td>
+                    <td>@(Model.FormatTime(item.DueAt, "—"))</td>
+                </tr>
+            }
+            @if (Model.Checklist.Count == 0) { <tr><td colspan="4"><div class="empty-state"><strong>@T["Tanpa checklist"]</strong></div></td></tr> }
+            </tbody>
+        </table></div>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="assignee" hidden>
+        <div class="table-responsive"><table class="data-table">
+            <thead><tr><th>@T["User"]</th><th>@T["Dibaca"]</th><th>@T["Dimulai"]</th></tr></thead>
+            <tbody>@foreach (var item in Model.Assignees) { <tr><td><strong>@item.Name</strong><br /><small>@@@item.UserName</small></td><td>@(Model.FormatTime(item.ReadAt, "Belum"))</td><td>@(Model.FormatTime(item.StartedAt, "Belum"))</td></tr> }</tbody>
+        </table></div>
+    </section>
+
+    <section class="content-card form-section" data-tab-panel="comment" hidden>
+        @if (Model.CanAct && !terminal)
+        {
+            <form method="post" asp-page-handler="Comment" asp-route-id="@Model.TaskItem.Id" asp-route-version="@Model.TaskItem.Version" class="comment-form">
+                <div class="field-group"><label asp-for="Comment.Body">@T["Komentar baru"]</label><textarea asp-for="Comment.Body" class="form-control" rows="3" placeholder="Gunakan @@username untuk mention"></textarea><span asp-validation-for="Comment.Body" class="field-error"></span></div>
+                <button type="submit" class="btn btn-primary">@T["Tambah Komentar"]</button>
+            </form>
+        }
+        <div class="comment-list">
+            @foreach (var comment in Model.Comments)
+            {
+                <article><div><strong>@comment.UserName</strong><small>@@@comment.LoginName · @Model.FormatTime(comment.CreatedAt)</small></div><p>@comment.Body</p></article>
+            }
+            @if (Model.Comments.Count == 0) { <div class="empty-state"><strong>@T["Belum ada komentar"]</strong></div> }
+        </div>
+    </section>
+
+    <section class="content-card form-section" data-tab-panel="attachment" hidden>
+        @if ((Model.CanAct || Model.CanCancel) && !terminal)
+        {
+            <form method="post" enctype="multipart/form-data" asp-page-handler="Upload"
+                  asp-route-id="@Model.TaskItem.Id" class="attachment-upload">
+                <div class="field-group">
+                    <label asp-for="Upload">@T["Tambah attachment"]</label>
+                    <input asp-for="Upload" class="form-control" type="file"
+                           accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.csv,.txt" />
+                    <small>Ukuran maksimum @await AttachmentLimits.MaximumFileMbAsync() MB per file. File diperiksa sebelum tersedia untuk diunduh.</small>
+                </div>
+                <button type="submit" class="btn btn-primary">@T["Unggah"]</button>
+            </form>
+        }
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["File"]</th><th>@T["Ukuran"]</th><th>@T["Scan"]</th><th>@T["Uploader"]</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Attachments)
+                {
+                    <tr>
+                        <td>
+                            @if (item.ScanStatus == SOPMODEL.Entities.Attachments.MalwareScanStatuses.Clean)
+                            {
+                                <a asp-page="/Tasks/Overview" asp-page-handler="Download"
+                                   asp-route-id="@Model.TaskItem.Id" asp-route-attachmentId="@item.Id"
+                                   class="master-code-link">@item.FileName</a>
+                            }
+                            else
+                            {
+                                <strong>@item.FileName</strong>
+                            }
+                            <br /><small>@item.ContentType</small>
+                        </td>
+                        <td>@((item.SizeBytes / 1024d).ToString("0.0")) KB</td>
+                        <td><span class="status-pill status-active">@item.ScanStatus</span>
+                            @if (item.ScanStatus is SOPMODEL.Entities.Attachments.MalwareScanStatuses.Failed or SOPMODEL.Entities.Attachments.MalwareScanStatuses.Pending)
+                            {
+                                <p class="muted-text">@T["Pemindaian belum berhasil. File tetap dikarantina; administrator dapat memeriksa layanan antivirus dan mencoba lagi."]</p>
+                                @if (Model.CanRescanAttachments)
+                                {
+                                    <form method="post" asp-page-handler="RescanAttachment" asp-route-id="@Model.TaskItem.Id"
+                                          asp-route-attachmentId="@item.Id" asp-route-attachmentVersion="@item.Version">
+                                        <button type="submit" class="btn btn-small btn-outline">@T["Coba pindai lagi"]</button>
+                                    </form>
+                                }
+                            }
+                        </td>
+                        <td>@item.UploadedBy<br /><small>@Model.FormatTime(item.UploadedAt)</small></td>
+                        <td>
+                            @if (Model.CanCancel)
+                            {
+                                <form method="post" asp-page-handler="DeleteAttachment"
+                                      asp-route-id="@Model.TaskItem.Id"
+                                      asp-route-attachmentId="@item.Id"
+                                      asp-route-attachmentVersion="@item.Version"
+                                      data-confirm="@T["Hapus attachment ini?"]">
+                                    <button type="submit" class="btn btn-small btn-ghost bulk-row-delete" aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Attachments.Count == 0) { <tr><td colspan="5"><div class="empty-state"><strong>@T["Belum ada attachment"]</strong></div></td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <record-audit-panel resource="TASK" entity-id="@Model.TaskItem.Id" />
+</div>
+</div>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

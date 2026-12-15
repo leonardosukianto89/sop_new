@@ -1,0 +1,27 @@
+@page
+@model SOP.Pages.CustomerReturns.IndexModel
+@{
+    ViewData["Title"] = T["Retur Barang dari Customer"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["CRM & Sales > Retur Barang dari Customer"]</span>
+        <h1>@T["Retur Barang dari Customer"]</h1>
+        <p>@T["Retur customer ditelusuri dari dokumen penjualan yang berkaitan."]</p>
+    </div>
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Customer Return belum tersedia"]</h2>
+            <p>@T["Gunakan Sales Invoice untuk menelusuri transaksi customer yang berkaitan."]</p>
+        </div>
+        <a asp-page="/SalesInvoices/Index" class="btn btn-secondary">@T["Buka Sales Invoice"]</a>
+    </div>
+    <div class="empty-state">
+        <strong>@T["Belum ada data retur customer"]</strong>
+        <span>@T["Data retur customer akan tampil di halaman ini setelah fitur retur diaktifkan."]</span>
+    </div>
+</section>

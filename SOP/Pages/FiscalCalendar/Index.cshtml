@@ -1,0 +1,128 @@
+@page
+@model SOP.Pages.FiscalCalendar.IndexModel
+@{
+    ViewData["Title"] = T["Fiscal Calendar"];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Fiscal Calendar"]</span>
+        <h1>@T["Fiscal Calendar"]</h1>
+        <p>@T["Fiscal Year list-first dengan period, module lock, reopen, dan posting exception."]</p>
+    </div>
+    @if (Model.CanCreate)
+    {
+        <a asp-page="/FiscalCalendar/Create" class="btn btn-primary">@T["+ Tambah Fiscal Year"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div>
+            <h2>@T["Daftar Fiscal Year"]</h2>
+            <p>@T["Klik kode untuk masuk ke overview Fiscal Year."]</p>
+        </div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input">
+            <span>F</span>
+            <input asp-for="Search" placeholder="@T["Filter kode, nama, reference, atau status"]" />
+        </div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/FiscalCalendar/Index"
+               asp-route-sort="@Model.Sort"
+               asp-route-direction="@Model.Direction"
+               class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+    <bulk-delete-toolbar kind="fiscal-calendar" form-id="bulk-delete-fiscal-calendar"
+                         return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead>
+                <tr>
+                    <bulk-delete-header kind="fiscal-calendar" form-id="bulk-delete-fiscal-calendar" />
+                    <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="code" asp-route-direction="@Model.NextDirection("code")">@T["Kode"] <span>@Model.SortIndicator("code")</span></a></th>
+                    <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="name" asp-route-direction="@Model.NextDirection("name")">@T["Nama"] <span>@Model.SortIndicator("name")</span></a></th>
+                    <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="start" asp-route-direction="@Model.NextDirection("start")">@T["Periode"] <span>@Model.SortIndicator("start")</span></a></th>
+                    <th>@T["Calendar"]</th>
+                    <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="period" asp-route-direction="@Model.NextDirection("period")">@T["Period"] <span>@Model.SortIndicator("period")</span></a></th>
+                    <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="status" asp-route-direction="@Model.NextDirection("status")">@T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td colspan="7">
+                        <div class="empty-state">
+                            <strong>@T["Fiscal Year tidak ditemukan"]</strong>
+                            <span>@T["Ubah filter atau tambahkan Fiscal Year baru."]</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="fiscal-calendar" record-id="@item.Id"
+                                        form-id="bulk-delete-fiscal-calendar"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td>
+                        <a asp-page="/FiscalCalendar/Overview" asp-route-id="@item.Id" class="master-code-link">
+                            <code class="inline-code">@item.Code</code>
+                        </a>
+                        <br />
+                        <small>@(item.ReferenceCode ?? "-")</small>
+                    </td>
+                    <td>@item.Name</td>
+                    <td>@item.StartDate.ToString("dd/MM/yyyy") - @item.EndDate.ToString("dd/MM/yyyy")</td>
+                    <td>@item.CalendarType</td>
+                    <td>@item.PeriodCount period<br /><small>@item.HardClosedLockCount hard lock</small></td>
+                    <td><span class="status-pill">@T[item.Status]</span></td>
+                    <td class="action-cell">
+                        <a asp-page="/FiscalCalendar/Overview" asp-route-id="@item.Id">@T["Lihat overview"]</a>
+                        <record-actions kind="fiscal-calendar" record-id="@item.Id" show-delete="false"
+                                        edit-page="/FiscalCalendar/Overview"
+                                        return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar" aria-label="@T["Paging Fiscal Year"]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Sebelumnya"]</span>
+            }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction"
+                   asp-route-currentPage="@pageNumber" class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a>
+            }
+            @if (Model.CurrentPage < Model.TotalPages)
+            {
+                <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a>
+            }
+            else
+            {
+                <span class="disabled">@T["Berikutnya"]</span>
+            }
+        </div>
+    </nav>
+</section>

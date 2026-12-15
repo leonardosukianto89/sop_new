@@ -1,0 +1,40 @@
+@page
+@model SOP.Pages.Standalone.OverviewModel
+@{ ViewData["Title"] = Model.Title + " " + Model.Number; }
+<div class="page-heading"><h1>@ViewData["Title"]</h1><p>@Model.Partner · @Model.DocumentDate · @Model.Status</p></div>
+<div asp-validation-summary="All"></div>
+<div class="master-form" data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+    </nav>
+    <div data-tab-panel="overview">
+@if (Model.Deliveries.Count > 0)
+{
+    <section class="content-card form-section">
+        <h2>Delivery Order</h2>
+        <ul>
+        @foreach (var delivery in Model.Deliveries)
+        {
+            <li><a asp-page="/SalesLogistics/Delivery" asp-route-id="@delivery.Id">@delivery.Number</a></li>
+        }
+        </ul>
+    </section>
+}
+<section class="content-card form-section" style="padding:10px;">
+    <h2>Line Item</h2><div class="table-responsive"><table class="data-table"><thead><tr><th>Produk</th><th>Referensi / Satuan</th><th>Kuantitas</th><th>Selisih harga</th><th>Nilai</th><th>Serial</th></tr></thead><tbody>
+    @foreach (var row in Model.Rows) { <tr><td>@row.Product</td><td>@row.Reference</td><td>@row.Quantity</td><td>@row.Price.ToString("N2")</td><td>@row.Amount.ToString("N2")</td><td>@row.Serials</td></tr> }
+    </tbody></table></div>
+    @if (Model.Kind == "refund") { <p>Total klaim: @Model.Total.ToString("N2") · Sisa: @Model.Remaining.ToString("N2")</p> }
+</section>
+@if (Model.CanApply) {
+<form method="post" asp-page-handler="Apply" class="content-card form-section" style="padding:10px; margin-top:10px;">
+    <h2>Potong Invoice Supplier</h2><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Kind" /><input type="hidden" asp-for="RequestId" />
+    <label>Invoice tujuan<select asp-for="TargetId" asp-items="Model.Targets"><option value="">Pilih invoice</option></select></label>
+    <label>Tanggal<input asp-for="Date" type="date" /></label><label>Jumlah<input asp-for="Amount" type="number" step="0.0001" min="0.0001" /></label>
+    <button class="btn btn-primary">Terapkan Potongan</button>
+</form>
+}
+    </div>
+    @await Component.InvokeAsync("TransactionAttachments", new { kind = Model.Kind == "refund" ? "supplier-refund" : "goods-issue", recordId = Model.Id })
+</div>

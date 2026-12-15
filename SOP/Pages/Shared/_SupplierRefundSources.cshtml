@@ -1,0 +1,31 @@
+@model IReadOnlyList<SOPAPPLICATION.Purchasing.SupplierRefundSource>
+
+@if (Model.Count == 0)
+{
+    <div class="empty-state">@T["Belum ada stok dari penerimaan supplier yang dapat diklaim."]</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>@T["Supplier"]</th><th>@T["Product"]</th><th>@T["Receipt"]</th>
+                    <th>@T["Sisa Stok"]</th><th>@T["Qty Dapat Diklaim"]</th><th>@T["Harga Lama"]</th><th>@T["Aksi"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var source in Model)
+                {
+                    <tr>
+                        <td>@source.Supplier</td><td>@source.Product</td><td>@source.ReceiptNumber</td>
+                        <td>@source.StockQuantity.ToString("0.######") @source.Uom</td>
+                        <td>@source.EligibleQuantity.ToString("0.######") @source.Uom</td>
+                        <td>@source.Currency @source.OriginalUnitPrice.ToString("#,##0.####")</td>
+                        <td><a asp-page="/SupplierRefunds/Create" asp-route-receiptLineId="@source.ReceiptLineId" class="btn btn-outline">@T["Buat Refund"]</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,22 @@
+@page
+@model SOP.Pages.Purchasing.Rfqs.IndexModel
+@{ ViewData["Title"] = T["RFQ and supplier comparison"]; }
+<div class="page-heading"><h1>@T["RFQ and supplier comparison"]</h1><p>@T["Approved PR → RFQ → Supplier responses → Comparison and approval → Purchase Order"]</p></div>
+@if (Model.Message is not null) { <p class="alert" role="status">@SOP.Localization.UiText.Message(Model.Message)</p> }
+@if (Model.CanPrepare) { <details class="content-card form-section"><summary>@T["Administrator demo preparation"]</summary><p>@T["Prepare source PRs through normal approval, then prepare again to add supplier responses. Existing documents and workflow assignments are preserved."]</p><form method="post" asp-page-handler="Prepare"><button type="submit" class="btn btn-outline">@T["Prepare sourcing examples"]</button></form></details> }
+@if (Model.DemoRequests.Count > 0) { <section class="content-card form-section"><h2>@T["Demo source requests"]</h2>@foreach (var request in Model.DemoRequests) { <p><a asp-page="/Purchasing/Overview" asp-route-id="@request.Id" asp-route-type="request">@request.Number</a> · @T[request.Status] @if (Model.SourceApprovers.TryGetValue(request.Id, out var approvers)) { <span>· @T["Assigned approvers"]: @approvers</span> }</p> }<a asp-page="/Workflow/Inbox">@T["Approval Inbox"]</a></section> }
+<div class="list-toolbar">
+    <form method="get"><label>@T["Search"] <input asp-for="Search" /></label><button class="btn btn-outline" type="submit">@T["Search"]</button></form>
+    @if (Model.CanCreate) { <a asp-page="Create" class="btn btn-primary">@T["Create RFQ from approved PRs"]</a> }
+</div>
+<section class="content-card"><div class="table-responsive"><table class="data-table">
+    <thead><tr><th>@T["Number"]</th><th>@T["Status"]</th><th>@T["Request Date"]</th><th>@T["Response deadline"]</th></tr></thead>
+    <tbody>@foreach (var item in Model.Items) { <tr><td><a asp-page="Overview" asp-route-id="@item.Id">@item.Number</a></td><td>@T[item.Status]</td><td>@item.Date.ToString("yyyy-MM-dd")</td><td>@item.Deadline.ToString("yyyy-MM-dd")</td></tr> }</tbody>
+</table></div>
+@if (Model.Total == 0) { <p>@T["No RFQs yet. Open an approved PR with remaining quantities to start supplier sourcing."]</p><a asp-page="/Purchasing/Index" asp-route-type="request">@T["Purchase Requests"]</a> }
+</section>
+<nav class="pagination" aria-label="@T["Pagination"]">
+    @if (Model.PageNumber > 1) { <a asp-route-PageNumber="@(Model.PageNumber - 1)" asp-route-Search="@Model.Search">@T["Previous"]</a> }
+    <span>@Model.PageNumber · @Model.Total @T["records"]</span>
+    @if (Model.PageNumber * 20 < Model.Total) { <a asp-route-PageNumber="@(Model.PageNumber + 1)" asp-route-Search="@Model.Search">@T["Next"]</a> }
+</nav>

@@ -1,0 +1,10 @@
+.presence-preview {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-bottom: 0.75rem;
+}
+
+.presence-preview[hidden] {
+    display: none;
+}

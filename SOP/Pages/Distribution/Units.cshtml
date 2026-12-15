@@ -1,0 +1,25 @@
+@page
+@model SOP.Pages.Distribution.UnitsModel
+@{ ViewData["Title"] = T["Unit History & Operations"]; }
+<div class="page-heading"><h1>@T["Unit History & Operations"]</h1><a asp-page="SwapGuide">@T["Serial exchange guide"]</a></div>
+<form method="get" class="action-bar"><input name="Search" value="@Model.Search" placeholder="@T["Serial / IMEI"]" maxlength="100" /><button class="btn btn-outline">@T["Search"]</button></form>
+<div asp-validation-summary="All" class="validation-summary"></div>
+@if (Model.Unit is { } unit)
+{
+<section class="content-card form-section"><h2>@unit.Number · @unit.Condition · @unit.Status</h2>
+@if (Model.CanCount) { <a asp-page="/Inventory/Create" asp-route-type="stock-count" asp-route-UnitId="@unit.Id" class="btn btn-outline">@T["Start fresh count"]</a> }
+@if (Model.CanPost && unit.Status is "Available" or "Blocked" or "Sold") { <a asp-page="Swap" asp-route-id="@unit.Id" class="btn btn-outline">@T["Swap Serial Unit"]</a> }
+@if (Model.CanPost && unit.Quantity == 1)
+{
+<form method="post"><input type="hidden" asp-for="Id" /><input type="hidden" asp-for="Version" /><div class="form-grid">
+<label>@T["Operation"]<select asp-for="Operation">@if (unit.Status == "Service") { <option value="ReceiveService">@T["Receive from Service"]</option> } else { <option value="Condition">@T["Change Condition"]</option><option value="Transfer">@T["Move Unit"]</option><option value="SendService">@T["Send to Service"]</option> }</select></label>
+<label>@T["Date"]<input asp-for="Date" type="date" required /></label><label>@T["Warehouse"]<select asp-for="WarehouseId" asp-items="Model.Warehouses"><option value="">—</option></select></label><label>@T["Item Condition"]<select asp-for="ConditionId" asp-items="Model.Conditions"><option value="">—</option></select></label><label>@T["Service Partner"]<select asp-for="ServicePartnerId" asp-items="Model.Partners"><option value="">—</option></select></label><label>@T["Reference"]<input asp-for="Reference" maxlength="100" /></label><label>@T["Reason"]<textarea asp-for="Reason" required maxlength="500"></textarea></label>
+</div><button class="btn btn-primary">@T["Post"]</button></form>
+}
+<table class="data-table"><thead><tr><th>@T["Date"]</th><th>@T["Operation"]</th><th>@T["Reference"]</th><th>@T["Item Condition"]</th><th>@T["Note"]</th></tr></thead><tbody>
+@foreach (var e in Model.Events) { <tr><td>@e.EffectiveAt.ToString("yyyy-MM-dd")</td><td>@T[e.EventType]</td><td>@e.SourceNumber</td><td>@e.PreviousCondition → @e.Condition</td><td>@e.Note</td></tr> }
+</tbody></table><record-audit-panel resource="INVENTORY" entity-id="@unit.Id" tab-panel="false" /></section>
+}
+<section class="content-card table-card"><p>@T["Showing up to 200 units. Narrow the search for more results."]</p><table class="data-table"><thead><tr><th>@T["Serial / IMEI"]</th><th>@T["Item Condition"]</th><th>@T["Status"]</th></tr></thead><tbody>
+@foreach (var u in Model.Units) { <tr><td><a asp-route-id="@u.Id" asp-route-search="@Model.Search">@u.Number</a></td><td>@u.Condition</td><td>@T[u.Status]</td></tr> }
+</tbody></table></section>

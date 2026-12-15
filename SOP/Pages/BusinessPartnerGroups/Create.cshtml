@@ -1,0 +1,124 @@
+@page
+@model SOP.Pages.BusinessPartnerGroups.CreateModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = T["Tambah Business Partner Group"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner-group">@T["Business Partner Group"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Group Baru"]</strong>
+        </span>
+        <h1>@T["Tambah Business Partner Group"]</h1>
+        <p>@T["Group menentukan default Sales/Purchase Price List dan Payment Term untuk Business Partner."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Index" asp-route-type="business-partner-group"
+               class="btn btn-outline">@T["Kembali"]</a>
+            <button type="submit" class="btn btn-primary">@T["Tambah Group"]</button>
+        </div>
+        <div class="action-bar-meta">@T["Business Partner Group · Master data"]</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Default Komersial"]</h2>
+                <p>@T["Customer Group wajib Sales Price List; Supplier Group wajib Purchase Price List."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.GroupKind">@T["Jenis Group"] <b>*</b></label>
+                <select asp-for="Input.GroupKind" class="form-control">
+                    @foreach (var kind in Model.GroupKinds)
+                    {
+                        <option value="@kind">@kind</option>
+                    }
+                </select>
+                <span asp-validation-for="Input.GroupKind" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label>@T["Kode Internal"]</label>
+                <input value="Otomatis dari Setting prefix CG/SG" class="form-control" disabled />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.ReferenceCode">@T["Kode Referensi"]</label>
+                <input asp-for="Input.ReferenceCode" class="form-control" />
+                <span asp-validation-for="Input.ReferenceCode" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Name">@T["Nama"] <b>*</b></label>
+                <input asp-for="Input.Name" class="form-control" />
+                <span asp-validation-for="Input.Name" class="field-error"></span>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.SalesPriceListId">@T["Sales Price List"]</label>
+                <select asp-for="Input.SalesPriceListId" class="form-control">
+                    <option value="">@T["Tidak dipakai"]</option>
+                    @foreach (var item in Model.SalesPriceLists)
+                    {
+                        <option value="@item.Id">@item.Code · @item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.PurchasePriceListId">@T["Purchase Price List"]</label>
+                <select asp-for="Input.PurchasePriceListId" class="form-control">
+                    <option value="">@T["Tidak dipakai"]</option>
+                    @foreach (var item in Model.PurchasePriceLists)
+                    {
+                        <option value="@item.Id">@item.Code · @item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.PaymentTermId">@T["Payment Term"]</label>
+                <select asp-for="Input.PaymentTermId" class="form-control">
+                    <option value="">@T["Opsional"]</option>
+                    @foreach (var item in Model.PaymentTerms)
+                    {
+                        <option value="@item.Id">@item.Code · @item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.InternalNote">@T["Catatan internal"]</label>
+                <textarea asp-for="Input.InternalNote" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.InternalNote" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+</form>
+
+@section Scripts
+{
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const kind = document.getElementById("Input_GroupKind");
+            const salesPriceList = document.getElementById("Input_SalesPriceListId");
+            const purchasePriceList = document.getElementById("Input_PurchasePriceListId");
+            if (!kind || !salesPriceList || !purchasePriceList) return;
+
+            const syncCommercialDefaults = () => {
+                const isCustomer = kind.value === "@BusinessPartnerGroupKinds.Customer";
+                if (isCustomer) purchasePriceList.value = "";
+                else salesPriceList.value = "";
+                salesPriceList.disabled = !isCustomer;
+                purchasePriceList.disabled = isCustomer;
+            };
+
+            kind.addEventListener("change", syncCommercialDefaults);
+            syncCommercialDefaults();
+        })();
+    </script>
+}

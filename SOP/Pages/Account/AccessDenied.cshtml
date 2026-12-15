@@ -1,0 +1,12 @@
+@page
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = T["Akses ditolak"];
+}
+
+<div class="auth-heading">
+    <span class="eyebrow">@T["403 · Akses ditolak"]</span>
+    <h1>@T["Anda tidak memiliki izin"]</h1>
+    <p>@T["Role aktif Anda tidak memberikan akses ke halaman atau tindakan ini."]</p>
+</div>
+<a asp-page="/Index" class="btn btn-primary btn-block">@T["Kembali ke dashboard"]</a>

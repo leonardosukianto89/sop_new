@@ -1,0 +1,67 @@
+@page
+@using SOPMODEL.Entities.Crm
+@model SOP.Pages.Opportunities.CreateModel
+@{
+    ViewData["Title"] = T["Tambah Opportunity"];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Opportunity > Tambah"]</span>
+        <h1>@T["Tambah Opportunity"]</h1>
+        <p>@T["Opportunity dibuat dari Business Partner aktif dan memiliki satu owner sales."]</p>
+    </div>
+    <a asp-page="/Opportunities/Index" class="btn btn-secondary">@T["Kembali"]</a>
+</div>
+
+<section class="content-card">
+    <form method="post" class="form-grid">
+        <div asp-validation-summary="All" class="validation-summary form-span-2"></div>
+        <label>@T["Status Awal"]<input value="@OpportunityStatuses.Open" readonly /></label>
+        <label>
+            @T["Business Partner"]
+            <select asp-for="Input.BusinessPartnerId" asp-items="Model.BusinessPartnerOptions"></select>
+        </label>
+        <label>
+            @T["Owner Sales"]
+            <select asp-for="Input.OwnerUserId" asp-items="Model.OwnerOptions"></select>
+        </label>
+        <label>
+            @T["Currency"]
+            <select asp-for="Input.CurrencyId" asp-items="Model.CurrencyOptions"></select>
+        </label>
+        <label>
+            @T["Stage"]
+            <select asp-for="Input.Stage" asp-items="Model.StageOptions"></select>
+        </label>
+        <label class="form-span-2">
+            @T["Judul"]
+            <input asp-for="Input.Title" placeholder="@T["Contoh: Pengadaan perangkat gudang"]" />
+        </label>
+        <label>
+            @T["Probability (%)"]
+            <input asp-for="Input.Probability" type="number" min="0" max="100" />
+        </label>
+        <label>
+            @T["Estimated Value"]
+            <input asp-for="Input.EstimatedValue" type="number" min="0" step="0.01" />
+        </label>
+        <label>
+            @T["Expected Close Date"]
+            <input asp-for="Input.ExpectedCloseDate" type="date" />
+        </label>
+        <label>
+            @T["Source"]
+            <input asp-for="Input.Source" placeholder="Manual, Campaign, Referral, Website" />
+        </label>
+        <label>
+            @T["Lead Score"]
+            <input asp-for="Input.LeadScore" type="number" min="0" max="100" />
+        </label>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+            <a asp-page="/Opportunities/Index" class="btn btn-secondary">@T["Kembali"]</a>
+        </div>
+    </form>
+</section>

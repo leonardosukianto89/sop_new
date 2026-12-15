@@ -1,0 +1,24 @@
+@model (SOP.Pages.Reports.OperationalModel Report, SOP.Pages.Reports.OperationalModel.Criterion Criterion, int Index)
+@{
+    var prefix = $"Filters[{Model.Index}]";
+    var operators = new Dictionary<string, string> { ["eq"] = "sama dengan", ["ne"] = "tidak sama dengan", ["gte"] = "minimal", ["lte"] = "maksimal", ["contains"] = "mengandung" };
+}
+<details class="operational-filter" data-filter-card>
+    <summary><span data-filter-label>@(Model.Criterion.Field is { } field ? T[field].Value : "Filter baru")</span>
+        <strong data-filter-summary>@(operators.GetValueOrDefault(Model.Criterion.Operation ?? "") + " " + Model.Criterion.Value)</strong></summary>
+    <label>@T["Field"]<select name="@(prefix).Field" data-filter-key="Field" required>
+        <option value="">Pilih field</option>
+        @foreach (var column in Model.Report.Columns)
+        {
+            <option value="@column" data-numeric="@Model.Report.Metrics.Contains(column).ToString().ToLowerInvariant()" selected="@(Model.Criterion.Field == column)">@T[column]</option>
+        }
+    </select></label>
+    <label>Kondisi<select name="@(prefix).Operation" data-filter-key="Operation">
+        @foreach (var op in operators)
+        {
+            <option value="@op.Key" selected="@(Model.Criterion.Operation == op.Key)">@op.Value</option>
+        }
+    </select></label>
+    <label>Nilai<input name="@(prefix).Value" value="@Model.Criterion.Value" data-filter-key="Value" maxlength="200" required /></label>
+    <button type="button" class="btn btn-outline" data-remove-filter>Hapus filter</button>
+</details>

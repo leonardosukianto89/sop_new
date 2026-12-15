@@ -1,0 +1,24 @@
+@page
+@model SOP.Pages.Roles.CreateModel
+@{
+    ViewData["Title"] = T["Buat role"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb"><a asp-page="/Roles/Index">@T["Role & Permission"]</a> @T["/ Buat"]</span>
+        <div class="title-line"><h1>@T["Buat role baru"]</h1><span class="record-code">@Model.Input.Code</span></div>
+        <p>@T["Tentukan informasi role dan action access yang dibutuhkan."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left"><button type="submit" class="btn btn-primary">@T["Buat role"]</button><a asp-page="/Roles/Index" class="btn btn-outline">@T["Batal"]</a></div>
+        <div class="action-bar-meta">@T["Role custom · Tanpa inheritance"]</div>
+    </div>
+    <nav class="record-tabs"><button type="button" class="active">@T["Overview & action access"]</button><button type="button" disabled>@T["Field Access"]</button><button type="button" disabled>@T["User Assignment"]</button><button type="button" disabled>@T["Audit"]</button></nav>
+    <partial name="_RoleForm" for="Input" />
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

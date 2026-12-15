@@ -1,0 +1,85 @@
+@page
+@model SOP.Pages.PaymentTerms.CreateLineModel
+@{
+    ViewData["Title"] = T["Tambah Installment"];
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Index"
+               asp-route-type="payment-term">@T["Payment Term"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="payment-term"
+               asp-route-id="@Model.Input.PaymentTermId">@Model.TermCode</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Installment Baru"]</strong>
+        </span>
+        <div class="title-line">
+            <h1>@T["Tambah Installment"]</h1>
+            <span class="record-code">@Model.TermCode</span>
+        </div>
+        <p>@T["Total setelah penambahan tidak boleh melebihi 100%. Aktifkan kembali term setelah total tepat 100%."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.PaymentTermId" />
+    <input type="hidden" asp-for="Input.ExpectedPaymentTermVersion" />
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">
+                @T["Tambah Installment"]
+            </button>
+            <a asp-page="/MasterData/Overview"
+               asp-route-type="payment-term"
+               asp-route-id="@Model.Input.PaymentTermId"
+               class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+    </div>
+    <div asp-validation-summary="ModelOnly"
+         class="validation-summary"></div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Aturan Installment"]</h2>
+                <p>@T["Percentage mendukung 4 decimal. Day of month hanya untuk NextMonthDay."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group">
+                <label asp-for="Input.Percentage">@T["Percentage"]</label>
+                <input asp-for="Input.Percentage"
+                       class="form-control" type="number"
+                       min="0.0001" max="100" step="0.0001" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DueBasis">@T["Due Basis"]</label>
+                <select asp-for="Input.DueBasis" class="form-control">
+                    @foreach (var value in Model.DueBases)
+                    {
+                        <option value="@value">@value</option>
+                    }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DueDays">@T["Tambahan Hari"]</label>
+                <input asp-for="Input.DueDays"
+                       class="form-control" type="number"
+                       min="0" max="3650" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DayOfMonth">@T["Tanggal Bulan Berikutnya"]</label>
+                <input asp-for="Input.DayOfMonth"
+                       class="form-control" type="number"
+                       min="1" max="31" />
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <input asp-for="Input.Description"
+                       class="form-control" />
+            </div>
+        </div>
+    </section>
+</form>

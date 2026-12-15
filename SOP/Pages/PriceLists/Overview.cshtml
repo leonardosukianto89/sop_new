@@ -1,0 +1,198 @@
+@page "{id:guid}"
+@model SOP.Pages.PriceLists.OverviewModel
+@using SOPMODEL.Entities.MasterData
+@{
+    ViewData["Title"] = $"{Model.Title} {Model.Code}";
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind">@T[Model.Title]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@Model.Code</strong>
+        </span>
+        <div class="title-line">
+            <h1>@Model.Name</h1>
+            <span class="record-code">@Model.Code</span>
+            <span class="status-pill @(Model.IsActive ? "status-active" : "status-inactive")">
+                @T[Model.IsActive ? "Aktif" : "Nonaktif"]
+            </span>
+        </div>
+    </div>
+    <div class="heading-actions">
+        @if (Model.CanEdit)
+        {
+            <a asp-page="/PriceLists/Edit" asp-route-kind="@Model.Kind"
+               asp-route-id="@Model.Id" class="btn btn-primary">@T["Edit"]</a>
+        }
+        <a asp-page="/PriceLists/Index" asp-route-kind="@Model.Kind"
+           class="btn btn-outline">@T["Kembali"]</a>
+    </div>
+</div>
+
+<div class="overview-shell" data-tab-root>
+    <div class="overview-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="versions">@T["Version"]</button>
+        <record-audit-tab resource="@Model.Resource" entity-id="@Model.Id" />
+    </div>
+
+    <section class="content-card overview-panel" data-tab-panel="overview">
+        <dl class="overview-grid">
+            @foreach (var field in Model.Fields)
+            {
+                <div class="overview-field">
+                    <dt>@T[field.Label]</dt>
+                    <dd>
+                        @if (field.TargetPage is not null && field.TargetId.HasValue)
+                        {
+                            <a asp-page="@field.TargetPage"
+                               asp-route-type="@field.TargetType"
+                               asp-route-id="@field.TargetId"
+                               class="overview-relation-link">@field.Value</a>
+                        }
+                        else
+                        {
+                            @field.Value
+                        }
+                    </dd>
+                </div>
+            }
+        </dl>
+    </section>
+
+    <section class="content-card table-card" data-tab-panel="versions" hidden
+             data-list-root data-page-size="@Model.PageSize">
+        <div class="table-card-heading">
+            <div>
+                <h2>@T["{0} versions", T[Model.Title]]</h2>
+                <p>@T["Published immutable; koreksi dibuat sebagai Draft version baru."]</p>
+            </div>
+            @if (Model.CanAddVersion && Model.IsActive)
+            {
+                <a asp-page="/PriceLists/CreateVersion"
+                   asp-route-kind="@Model.Kind"
+                   asp-route-priceListId="@Model.Id"
+                   class="btn btn-primary">@T["＋ Tambah Version"]</a>
+            }
+        </div>
+        <div class="table-filter-bar">
+            <div class="search-input">
+                <span>⌕</span>
+                <input data-list-filter
+                       placeholder="@T["Filter version, periode, atau status"]" />
+            </div>
+            <span class="result-count"><span data-list-count></span> @T["record"]</span>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table master-list-table">
+                <thead>
+                    <tr>
+                        <th><button type="button" class="sort-link"
+                                    data-list-sort="0">@T["Version"] <span></span></button></th>
+                        <th><button type="button" class="sort-link"
+                                    data-list-sort="1">@T["Valid From"] <span></span></button></th>
+                        <th><button type="button" class="sort-link"
+                                    data-list-sort="2">@T["Valid To"] <span></span></button></th>
+                        <th>@T["Status"]</th>
+                        <th>@T["Source"]</th>
+                        <th>@T["Item"]</th>
+                        <th>@T["Published At"]</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var version in Model.Versions)
+                {
+                    <tr data-list-row>
+                        <td>
+                            <a asp-page="/PriceLists/Version"
+                               asp-route-kind="@Model.Kind"
+                               asp-route-id="@version.Id"
+                               class="master-code-link">
+                                <code class="inline-code">V@(version.VersionNo)</code>
+                            </a>
+                        </td>
+                        <td>@version.ValidFrom.ToString("dd/MM/yyyy")</td>
+                        <td>@(version.ValidTo == DateOnly.MaxValue
+                            ? T["No limit"].Value
+                            : version.ValidTo.ToString("dd/MM/yyyy"))</td>
+                        <td>
+                            <span class="status-pill @(version.Status == PriceListVersionStatuses.Published
+                                ? "status-active"
+                                : version.Status == PriceListVersionStatuses.Draft
+                                    ? "status-warning"
+                                    : "status-inactive")">@version.Status</span>
+                        </td>
+                        <td>
+                            @if (version.SupersedesVersionId.HasValue)
+                            {
+                                <a asp-page="/PriceLists/Version"
+                                   asp-route-kind="@Model.Kind"
+                                   asp-route-id="@version.SupersedesVersionId"
+                                   class="overview-relation-link">
+                                    V@(version.SupersedesVersionNo)
+                                </a>
+                            }
+                            else
+                            {
+                                <span>-</span>
+                            }
+                        </td>
+                        <td>@version.ItemCount</td>
+                        <td>@(version.PublishedAt?.ToLocalTime()
+                            .ToString("dd/MM/yyyy HH:mm") ?? "-")</td>
+                        <td class="action-cell">
+                            <a asp-page="/PriceLists/Version"
+                               asp-route-kind="@Model.Kind"
+                               asp-route-id="@version.Id">@T["Lihat overview"]</a>
+                        </td>
+                    </tr>
+                }
+                <tr data-list-empty hidden>
+                    <td colspan="8"><div class="empty-state">
+                        <strong>@T["Version tidak ditemukan"]</strong>
+                        <span>@T["Ubah filter atau tambahkan Draft version."]</span>
+                    </div></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav class="pagination-bar">
+            <span data-list-range></span>
+            <div>
+                <button type="button" data-list-previous>@T["Sebelumnya"]</button>
+                <span data-list-pages></span>
+                <button type="button" data-list-next>@T["Berikutnya"]</button>
+            </div>
+        </nav>
+    </section>
+
+    <record-audit-panel resource="@Model.Resource" entity-id="@Model.Id" />
+    <section class="content-card table-card" data-tab-panel="audit-legacy" hidden>
+        <div class="table-card-heading">
+            <div><h2>@T["Audit"]</h2><p>@T["Aktivitas header, version, item, dan import."]</p></div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["Waktu"]</th><th>@T["Action"]</th><th>@T["Ringkasan"]</th><th>@T["Pelaku"]</th></tr></thead>
+                <tbody>
+                @if (Model.Audits.Count == 0)
+                {
+                    <tr><td colspan="4">@T["Belum ada audit."]</td></tr>
+                }
+                @foreach (var audit in Model.Audits)
+                {
+                    <tr>
+                        <td>@audit.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td>@audit.Action</td>
+                        <td>@audit.Summary</td>
+                        <td>@audit.Actor</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>

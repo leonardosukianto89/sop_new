@@ -1,0 +1,62 @@
+@page
+@model SOP.Pages.Reports.OperationalModel
+@{ ViewData["Title"] = T["Operational Reports"]; }
+<div class="page-heading"><h1>@T["Operational Reports"]</h1><p>@T[Model.Description]</p></div>
+<div asp-validation-summary="All" class="validation-summary"></div>
+<div class="operational-layout">
+<form method="get" class="master-form" data-operational-filters>
+    <details open class="content-card operational-panel">
+        <summary><strong>@T["Filters"]</strong></summary>
+        <section class="operational-filter">
+            <label>Tampilkan laporan<select asp-for="Dataset" data-operational-dataset>@foreach (var d in Model.Datasets) { <option value="@d.Code">@T[d.Label]</option> }</select></label>
+        </section>
+        <details class="operational-filter">
+            <summary><span>Periode</span><strong data-period-summary>@Model.From.ToString("dd MMM yyyy") – @Model.To.ToString("dd MMM yyyy")</strong></summary>
+            <label>@T["From"]<input asp-for="From" type="date" required /></label>
+            <label>@T["To"]<input asp-for="To" type="date" required /></label>
+            <label>@T["As Of"]<input asp-for="AsOf" type="date" required /></label>
+        </details>
+        <h2>Filter tambahan</h2>
+        <p>Semua kondisi harus terpenuhi.</p>
+        <div data-operational-rows>
+            @for (var i = 0; i < Model.Filters.Count; i++)
+            {
+                var criterion = Model.Filters[i];
+                if (string.IsNullOrWhiteSpace(criterion.Field)) continue;
+                <partial name="_OperationalFilter" model="(Model, criterion, i)" />
+            }
+        </div>
+        @if (Model.Columns.Count > 0)
+        {
+            <button type="button" class="btn btn-outline" data-add-filter>Tambah filter</button>
+            <template data-filter-template><partial name="_OperationalFilter" model="(Model, new SOP.Pages.Reports.OperationalModel.Criterion(), 0)" /></template>
+        }
+        <details class="operational-filter">
+            <summary><span>Pengelompokan</span><strong data-group-summary>@(string.IsNullOrEmpty(Model.Group) ? "Detail per baris" : T[Model.Group].Value)</strong></summary>
+            <label>@T["Group By"]<select asp-for="Group"><option value="">Detail per baris</option>@foreach (var c in Model.Columns) { <option value="@c">@T[c]</option> }</select></label>
+            <div data-operational-metrics>
+                <label>@T["Metric"]<select asp-for="Metric">@foreach (var c in Model.Metrics) { <option value="@c">@T[c]</option> }</select></label>
+                <label><input asp-for="Descending" /> @T["Rank Descending"]</label>
+            </div>
+        </details>
+        <button class="btn btn-primary">@T["Run Report"]</button>
+        <a asp-page="Operational" asp-route-dataset="@Model.Dataset" class="btn btn-outline">Reset</a>
+    </details>
+</form>
+<div class="operational-results">
+@if (Model.CanExport && Model.Table is not null)
+{
+<form method="post" asp-page-handler="Export" class="action-bar"><input type="hidden" asp-for="Dataset" /><input type="hidden" asp-for="From" /><input type="hidden" asp-for="To" /><input type="hidden" asp-for="AsOf" /><input type="hidden" asp-for="Group" /><input type="hidden" asp-for="Metric" /><input type="hidden" asp-for="Descending" />
+@for (var i = 0; i < Model.Filters.Count; i++) { <input type="hidden" name="Filters[@i].Field" value="@Model.Filters[i].Field" /><input type="hidden" name="Filters[@i].Operation" value="@Model.Filters[i].Operation" /><input type="hidden" name="Filters[@i].Value" value="@Model.Filters[i].Value" /> }
+<button class="btn btn-outline">@T["Export CSV"]</button></form>
+}
+@if (Model.Table is { } table)
+{
+<section class="content-card table-card"><p>@T["Rows"]: @table.Rows.Count · @T["Preview shows up to 1,000 rows. Export includes all filtered rows."]</p>
+<div class="table-responsive"><table class="data-table"><thead><tr>@foreach (var c in table.Columns) { <th>@T[c]</th> }</tr></thead><tbody>
+@foreach (var row in table.Rows.Take(1000)) { <tr>@foreach (var c in table.Columns) { <td>@(row.GetValueOrDefault(c) is decimal number ? number.ToString("N2") : row.GetValueOrDefault(c))</td> }</tr> }
+</tbody></table></div></section>
+}
+</div>
+</div>
+<script src="~/js/operational-filters.js" asp-append-version="true" defer></script>

@@ -1,0 +1,12 @@
+body { background: white; margin: 16px; color: #182332; font: 11px Arial, sans-serif; }
+.page-heading h1 { font-size: 22px; }
+.content-card { box-shadow: none; margin: 12px 0; break-inside: auto; }
+.form-section { padding: 14px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #ccd6de; padding: 5px; vertical-align: top; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+a { color: inherit; text-decoration: none; }
+.rfq-screen-only { display: none; }
+@page { size: A4 landscape; margin: 12mm; }
+@media print { .table-responsive { overflow: visible; } details > * { display: block; } }

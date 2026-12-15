@@ -1,0 +1,147 @@
+@page
+@model SOP.Pages.Tasks.CreateModel
+@using SOPMODEL.Entities.Workflow
+@{
+    ViewData["Title"] = T["Tambah Task"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb"><a asp-page="/Tasks/Index">@T["Task"]</a> <span class="breadcrumb-separator">&gt;</span> @T["Task Baru"]</span>
+    <h1>@T["Tambah Task"]</h1>
+    <p>@T["Assignment group akan diekspansi menjadi assignee individual saat task dibuat."]</p>
+</div>
+
+<form method="post" class="master-form">
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <button type="submit" class="btn btn-primary">@T["Tambah Task"]</button>
+            <a asp-page="/Tasks/Index" class="btn btn-outline">@T["Kembali"]</a>
+        </div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Informasi Task"]</h2><p>@T["Judul, prioritas, dan target penyelesaian."]</p></div></div>
+        <div class="form-grid">
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Title">@T["Judul"] <b>*</b></label>
+                <input asp-for="Input.Title" class="form-control" />
+                <span asp-validation-for="Input.Title" class="field-error"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Description">@T["Deskripsi"]</label>
+                <textarea asp-for="Input.Description" class="form-control" rows="4"></textarea>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.Priority">@T["Prioritas"]</label>
+                <select asp-for="Input.Priority" class="form-control">
+                    @foreach (var priority in TaskPriorities.All) { <option value="@priority">@priority</option> }
+                </select>
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.StartAt">@T["Mulai"]</label>
+                <input asp-for="Input.StartAt" class="form-control" type="datetime-local" />
+            </div>
+            <div class="field-group">
+                <label asp-for="Input.DueAt">@T["Due date"]</label>
+                <input asp-for="Input.DueAt" class="form-control" type="datetime-local" />
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading"><div><h2>@T["Assignee"]</h2><p>@T["Pilih user, group, atau keduanya. Duplikat otomatis dihapus."]</p></div></div>
+        <div class="selection-grid">
+            <div>
+                <h3>@T["User"]</h3>
+                @foreach (var user in Model.Users)
+                {
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="Input.AssigneeUserIds" value="@user.Id"
+                               checked="@Model.Input.AssigneeUserIds.Contains(user.Id)" />
+                        <span><strong>@user.Name</strong><small>@@@user.UserName</small></span>
+                    </label>
+                }
+            </div>
+            <div>
+                <h3>@T["Assignment Group"]</h3>
+                @if (Model.Groups.Count == 0)
+                {
+                    <p class="muted-text">@T["Belum ada assignment group."]</p>
+                }
+                @foreach (var group in Model.Groups)
+                {
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="Input.AssignmentGroupIds" value="@group.Id"
+                               checked="@Model.Input.AssignmentGroupIds.Contains(group.Id)" />
+                        <span><strong>@group.Code · @group.Name</strong><small>@group.Members member aktif</small></span>
+                    </label>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div><h2>@T["Checklist"]</h2><p>@T["Baris kosong akan diabaikan. Checklist Required harus selesai sebelum Complete."]</p></div>
+            <button type="button" class="btn btn-small btn-outline" data-add-checklist>@T["＋ Tambah Baris"]</button>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>@T["Checklist"]</th><th>@T["Required"]</th><th>@T["Assignee"]</th><th>@T["Due date"]</th><th></th></tr></thead>
+                <tbody data-checklist-rows>
+                @for (var index = 0; index < Model.Input.Checklist.Count; index++)
+                {
+                    <tr>
+                        <td><input asp-for="Input.Checklist[index].Title" class="form-control" placeholder="@T["Nama checklist"]" /></td>
+                        <td><input asp-for="Input.Checklist[index].IsRequired" /></td>
+                        <td><select asp-for="Input.Checklist[index].AssignedUserId" class="form-control"><option value="">@T["Semua assignee"]</option>@foreach (var user in Model.Users) { <option value="@user.Id">@user.Name</option> }</select></td>
+                        <td><input asp-for="Input.Checklist[index].DueAt" class="form-control" type="datetime-local" /></td>
+                        <td><button type="button" class="btn btn-small btn-ghost bulk-row-delete" data-remove-checklist aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <template data-checklist-template>
+            <tr>
+                <td><input class="form-control" data-checklist-field="Title" placeholder="@T["Nama checklist"]" maxlength="500" /></td>
+                <td><input type="checkbox" value="true" data-checklist-field="IsRequired" /></td>
+                <td><select class="form-control" data-checklist-field="AssignedUserId"><option value="">@T["Semua assignee"]</option>@foreach (var user in Model.Users) { <option value="@user.Id">@user.Name</option> }</select></td>
+                <td><input class="form-control" type="datetime-local" step="1" data-checklist-field="DueAt" /></td>
+                <td><button type="button" class="btn btn-small btn-ghost bulk-row-delete" data-remove-checklist aria-label="@T["Hapus"]" title="@T["Hapus"]"><delete-icon /></button></td>
+            </tr>
+        </template>
+    </section>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const rows = document.querySelector("[data-checklist-rows]");
+            const template = document.querySelector("[data-checklist-template]");
+            const reindex = () => {
+                [...rows.querySelectorAll("tr")].forEach((row, index) => {
+                    row.querySelectorAll("[data-checklist-field], input[id^='Input_Checklist_'], select[id^='Input_Checklist_']").forEach((field) => {
+                        const explicit = field.dataset.checklistField;
+                        const match = field.name?.match(/\.([A-Za-z]+)$/);
+                        const property = explicit || match?.[1];
+                        if (!property) return;
+                        field.name = `Input.Checklist[${index}].${property}`;
+                        field.id = `Input_Checklist_${index}__${property}`;
+                    });
+                });
+            };
+            document.querySelector("[data-add-checklist]")?.addEventListener("click", () => {
+                rows.append(template.content.cloneNode(true));
+                reindex();
+            });
+            rows.addEventListener("click", (event) => {
+                if (!event.target.closest("[data-remove-checklist]")) return;
+                event.target.closest("tr")?.remove();
+                reindex();
+            });
+        })();
+    </script>
+}

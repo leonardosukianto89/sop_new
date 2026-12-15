@@ -1,0 +1,60 @@
+@page
+@model SOP.Pages.Purchasing.CreateSourceModel
+@{
+    ViewData["Title"] = T[Model.Title];
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">Purchasing &gt; @T[Model.Title]</span>
+        <h1>@T[Model.Title]</h1>
+        <p>@T[Model.Description]</p>
+    </div>
+    <div class="action-bar">
+        @if (Model.Type == "order") { <a asp-page="/Purchasing/DirectOrder" class="btn btn-primary">@T["Direct purchase"]</a> }
+        <a asp-page="/Purchasing/Index" asp-route-type="@Model.Type" class="btn btn-outline">@T["Kembali"]</a>
+    </div>
+</div>
+
+<section class="content-card table-card" data-list-root data-page-size="20">
+    <div class="table-card-heading">
+        <div><h2>@T["Pilih Dokumen Sumber"]</h2><p>@T["Hanya dokumen yang memenuhi aturan lifecycle ditampilkan."]</p></div>
+        <span class="result-count"><span data-list-count>@Model.Items.Count</span> @T["record"]</span>
+    </div>
+    <div class="table-filter-bar">
+        <div class="search-input"><span>⌕</span><input type="search" data-list-filter placeholder="@T["Filter dokumen sumber"]" /></div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead><tr><th>@T["Kode"]</th><th>@T["Partner/Unit"]</th><th>@T["Branch"]</th><th>@T["Status"]</th><th>@T["Ringkasan"]</th><th class="action-cell">@T["Aksi"]</th></tr></thead>
+            <tbody>
+                <tr data-list-empty hidden><td colspan="6"><div class="empty-state"><strong>@T["Belum ada dokumen sumber yang memenuhi syarat"]</strong></div></td></tr>
+                @foreach (var item in Model.Items)
+                {
+                    <tr data-list-row>
+                        <td><code class="inline-code">@item.Code</code></td>
+                        <td>@item.Name</td>
+                        <td>@item.Reference</td>
+                        <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                        <td>@item.Summary</td>
+                        <td class="action-cell">
+                            @if (Model.Type == "order")
+                            {
+                                <a asp-page="/Purchasing/CreateOrder" asp-route-purchaseRequestId="@item.Id" class="btn btn-primary btn-small">@T["Pilih dan Buat PO"]</a>
+                            }
+                            else if (Model.Type == "receipt")
+                            {
+                                <a asp-page="/Purchasing/CreateReceipt" asp-route-purchaseOrderId="@item.Id" class="btn btn-primary btn-small">@T["Pilih dan Buat Receipt"]</a>
+                            }
+                            else
+                            {
+                                <a asp-page="/Purchasing/CreateInvoice" asp-route-purchaseOrderId="@item.Id" class="btn btn-primary btn-small">@T["Pilih dan Buat Invoice"]</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="pagination-bar" data-list-pagination></div>
+</section>

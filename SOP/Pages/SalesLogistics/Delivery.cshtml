@@ -1,0 +1,59 @@
+@page
+@model SOP.Pages.SalesLogistics.DeliveryModel
+@{ ViewData["Title"] = Model.Document.Number; }
+<div class="page-heading"><span class="breadcrumb">CRM &amp; Sales → Delivery Order</span><h1>@Model.Document.Number</h1></div>
+<div class="action-bar"><a asp-page="Index" asp-route-kind="delivery" class="btn btn-outline">Kembali</a><document-print kind="delivery-order" record-id="@Model.Id" /></div>
+@if (Model.CanCreateGoodsIssue)
+{
+    @foreach (var order in Model.Orders)
+    {
+        <a asp-page="/SalesOrders/CreateGoodsIssue" asp-route-salesOrderId="@order.Id" asp-route-deliveryId="@Model.Id" class="btn btn-outline">Buat Goods Issue · @order.Number</a>
+    }
+    @if (Model.Orders.Count == 0)
+    {
+        <a asp-page="/Standalone/Create" asp-route-kind="issue" asp-route-deliveryId="@Model.Id" class="btn btn-outline">Buat Goods Issue</a>
+    }
+}
+<div class="master-form" data-tab-root>
+    <nav class="record-tabs" data-tabs>
+        <button type="button" class="active" data-tab-target="overview">@T["Overview"]</button>
+        <button type="button" data-tab-target="attachment">@T["Attachment"]</button>
+        <record-audit-tab resource="SALES_ORDER" entity-id="@Model.Id" />
+    </nav>
+    <div data-tab-panel="overview">
+<section class="content-card form-section">
+    <dl class="overview-grid">
+        <div><dt>Customer</dt><dd>@Model.Customer</dd></div>
+        <div><dt>Delivery Date</dt><dd>@Model.Document.DeliveryDate.ToString("yyyy-MM-dd")</dd></div>
+        <div><dt>Status</dt><dd>@Model.Document.Status</dd></div>
+        <div><dt>Catatan</dt><dd>@Model.Document.Note</dd></div>
+        <div><dt>Sales Order</dt><dd>
+        @if (Model.Orders.Count == 0) { <span>Langsung</span> }
+        @foreach (var order in Model.Orders) { <a asp-page="/SalesOrders/Overview" asp-route-id="@order.Id">@order.Number</a> }
+        </dd></div>
+        <div><dt>Goods Issue</dt><dd>
+        @foreach (var issue in Model.GoodsIssues)
+        {
+            if (issue.SalesOrderId is { } orderId)
+            {
+                <a asp-page="/SalesOrders/Overview" asp-route-id="@orderId" asp-fragment="sales-goods-issue">@issue.Number</a>
+            }
+            else
+            {
+                <a asp-page="/Standalone/Overview" asp-route-kind="issue" asp-route-id="@issue.Id">@issue.Number</a>
+            }
+        }
+        </dd></div>
+    </dl>
+</section>
+<section class="content-card form-section">
+    <h2>Line Item</h2>
+    <div class="table-responsive"><table class="data-table">
+        <thead><tr><th>Line</th><th>Product</th><th>UOM</th><th>Quantity</th><th>Issued Quantity</th></tr></thead>
+        <tbody>@foreach (var line in Model.Lines) { <tr><td>@line.Number</td><td>@line.Product</td><td>@line.Uom</td><td>@line.Quantity</td><td>@line.Issued</td></tr> }</tbody>
+    </table></div>
+</section>
+    </div>
+    @await Component.InvokeAsync("TransactionAttachments", new { kind = "delivery", recordId = Model.Id })
+    <record-audit-panel resource="SALES_ORDER" entity-id="@Model.Id" />
+</div>

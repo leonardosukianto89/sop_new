@@ -1,0 +1,94 @@
+@page
+@model SOP.Pages.MasterData.AssignWarehouseProductModel
+@{
+    ViewData["Title"] = Model.Heading;
+}
+
+<div class="page-heading">
+    <div>
+        <span class="breadcrumb">
+            <a asp-page="/MasterData/Overview" asp-route-type="@Model.Input.ReturnType"
+               asp-route-id="@Model.Input.ReturnId">@T["Kembali ke master"]</a>
+            <span class="breadcrumb-separator">&gt;</span>
+            <strong>@T["Product & Shelf"]</strong>
+        </span>
+        <h1>@Model.Heading</h1>
+        <p>@T["Lokasi ini menjadi acuan penerimaan dan pengeluaran stok."]</p>
+    </div>
+</div>
+
+<form method="post" class="master-form">
+    <input type="hidden" asp-for="Input.ReturnType" />
+    <input type="hidden" asp-for="Input.ReturnId" />
+    @if (Model.FixedWarehouseLabel is not null)
+    {
+        <input type="hidden" asp-for="Input.WarehouseId" />
+    }
+    @if (Model.FixedProductLabel is not null)
+    {
+        <input type="hidden" asp-for="Input.ProductId" />
+    }
+
+    <div class="action-bar">
+        <div class="action-bar-left">
+            <a asp-page="/MasterData/Overview" asp-route-type="@Model.Input.ReturnType"
+               asp-route-id="@Model.Input.ReturnId" class="btn btn-outline">@T["Kembali"]</a>
+            <button type="submit" class="btn btn-primary">@T["Simpan Assignment"]</button>
+        </div>
+        <div class="action-bar-meta">@T["Warehouse · Product · Shelf"]</div>
+    </div>
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div><h2>@T["Lokasi penyimpanan"]</h2><p>@T["Satu product memiliki satu shelf aktif per warehouse."]</p></div>
+        </div>
+        <div class="form-grid">
+            <div class="field-group form-span-2">
+                <label asp-for="Input.WarehouseId">@T["Warehouse"] <b>*</b></label>
+                @if (Model.FixedWarehouseLabel is not null)
+                {
+                    <input value="@Model.FixedWarehouseLabel" class="form-control" disabled />
+                }
+                else
+                {
+                    <select asp-for="Input.WarehouseId" class="form-control" required>
+                        <option value="">@T["Pilih warehouse"]</option>
+                        @foreach (var item in Model.Warehouses)
+                        {
+                            <option value="@item.Id">@item.Code · @item.Name</option>
+                        }
+                    </select>
+                }
+                <span asp-validation-for="Input.WarehouseId" class="text-danger"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.ProductId">@T["Product inventory"] <b>*</b></label>
+                @if (Model.FixedProductLabel is not null)
+                {
+                    <input value="@Model.FixedProductLabel" class="form-control" disabled />
+                }
+                else
+                {
+                    <select asp-for="Input.ProductId" class="form-control" required>
+                        <option value="">@T["Pilih product"]</option>
+                        @foreach (var item in Model.Products)
+                        {
+                            <option value="@item.Id">@item.Code · @item.Name</option>
+                        }
+                    </select>
+                }
+                <span asp-validation-for="Input.ProductId" class="text-danger"></span>
+            </div>
+            <div class="field-group form-span-2">
+                <label asp-for="Input.Shelf">@T["Shelf"] <b>*</b></label>
+                <input asp-for="Input.Shelf" class="form-control" maxlength="100"
+                       placeholder="@T["Contoh: A-01-03"]" required />
+                <span asp-validation-for="Input.Shelf" class="text-danger"></span>
+            </div>
+            <label class="checkbox-field"><input asp-for="Input.IsDefaultReceipt" /> @T["Default Goods Receipt"]</label>
+            <label class="checkbox-field"><input asp-for="Input.IsDefaultIssue" /> @T["Default Goods Issue"]</label>
+            <label class="checkbox-field"><input asp-for="Input.IsActive" /> @T["Aktif"]</label>
+        </div>
+    </section>
+</form>

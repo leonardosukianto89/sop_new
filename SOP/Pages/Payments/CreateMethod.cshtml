@@ -1,0 +1,74 @@
+@page
+@model SOP.Pages.Payments.CreateMethodModel
+@{
+    ViewData["Title"] = T["Tambah Payment Method"];
+}
+
+<div class="page-heading">
+    <span class="breadcrumb">@T["Payment Method > Baru"]</span>
+    <h1>@T["Tambah Payment Method"]</h1>
+    <p>@T["Master metode pembayaran untuk kas, bank, kartu, virtual account, giro, gateway, refund, dan write-off."]</p>
+</div>
+
+<form method="post" class="master-form">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <section class="content-card form-section">
+        <div class="section-heading">
+            <div>
+                <h2>@T["Informasi utama"]</h2>
+                <p>@T["Kode dibuat otomatis dari prefix Payment Method."]</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label>
+                <span>@T["Reference Code"]</span>
+                <input asp-for="Input.ReferenceCode" />
+            </label>
+            <label>
+                <span>@T["Nama"]</span>
+                <input asp-for="Input.Name" required />
+            </label>
+            <label>
+                <span>@T["Tipe Method"]</span>
+                <select asp-for="Input.MethodType">
+                    @foreach (var type in Model.MethodTypes)
+                    {
+                        <option value="@type">@type</option>
+                    }
+                </select>
+            </label>
+            <label>
+                <span>@T["Clearing Days"]</span>
+                <input asp-for="Input.ClearingDays" type="number" min="0" />
+            </label>
+            <label class="checkbox-field">
+                <input asp-for="Input.SupportsInbound" />
+                <span>@T["Dukung Inbound"]</span>
+            </label>
+            <label class="checkbox-field">
+                <input asp-for="Input.SupportsOutbound" />
+                <span>@T["Dukung Outbound"]</span>
+            </label>
+            <label class="checkbox-field">
+                <input asp-for="Input.RequiresBankAccount" />
+                <span>@T["Wajib Cash/Bank Account"]</span>
+            </label>
+            <label class="checkbox-field">
+                <input asp-for="Input.RequiresInstrument" />
+                <span>@T["Wajib Instrument"]</span>
+            </label>
+            <label class="checkbox-field">
+                <input asp-for="Input.SupportsGateway" />
+                <span>@T["Payment Gateway"]</span>
+            </label>
+            <label class="form-grid-full">
+                <span>@T["Catatan internal"]</span>
+                <textarea asp-for="Input.InternalNote" rows="4"></textarea>
+            </label>
+        </div>
+    </section>
+    <div class="action-bar">
+        <a asp-page="/MasterData/Index" asp-route-type="payment-method" class="btn btn-outline">@T["Kembali"]</a>
+        <button type="submit" class="btn btn-primary">@T["Simpan"]</button>
+    </div>
+</form>

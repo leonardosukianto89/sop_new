@@ -1,0 +1,87 @@
+@page
+@model SOP.Pages.ServiceAssignments.IndexModel
+@{
+    ViewData["Title"] = T["Service Assignment"];
+    var firstPage = Math.Max(1, Model.CurrentPage - 2);
+    var lastPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+}
+
+<div class="page-heading page-heading-row">
+    <div>
+        <span class="breadcrumb">@T["Service > Service Assignment"]</span>
+        <h1>@T["Service Assignment"]</h1>
+        <p>@T["Lihat seluruh penugasan technician, Work Order parent, jadwal, peran, dan status eksekusinya."]</p>
+    </div>
+    @if (Model.CanViewWorkOrder)
+    {
+        <a asp-page="/WorkOrders/Index" class="btn btn-secondary">@T["Buka Work Order"]</a>
+    }
+</div>
+
+<section class="content-card table-card">
+    <div class="table-card-heading">
+        <div><h2>@T["Daftar Service Assignment"]</h2><p>@T["Assignment baru dibuat dari overview Work Order terkait."]</p></div>
+        <span class="result-count">@T["{0} records found", Model.TotalCount]</span>
+    </div>
+    <form method="get" class="table-filter-bar">
+        <input type="hidden" name="sort" value="@Model.Sort" />
+        <input type="hidden" name="direction" value="@Model.Direction" />
+        <div class="search-input"><span>⌕</span><input asp-for="Search" placeholder="@T["Filter Work Order, Case, technician, role, status, atau instruksi"]" /></div>
+        <button class="btn btn-outline" type="submit">@T["Filter"]</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <a asp-page="/ServiceAssignments/Index" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" class="btn btn-ghost">@T["Reset"]</a>
+        }
+    </form>
+    <bulk-delete-toolbar kind="service-assignment" form-id="bulk-delete-service-assignment" return-url="@($"{Request.Path}{Request.QueryString}")" />
+    <div class="table-responsive">
+        <table class="data-table master-list-table">
+            <thead><tr>
+                <bulk-delete-header kind="service-assignment" form-id="bulk-delete-service-assignment" />
+                <th>@T["Assignment"]</th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="work-order" asp-route-direction="@Model.NextDirection("work-order")">@T["Work Order"] <span>@Model.SortIndicator("work-order")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="case" asp-route-direction="@Model.NextDirection("case")">@T["Case"] <span>@Model.SortIndicator("case")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="technician" asp-route-direction="@Model.NextDirection("technician")">@T["Technician"] <span>@Model.SortIndicator("technician")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="role" asp-route-direction="@Model.NextDirection("role")">@T["Role"] <span>@Model.SortIndicator("role")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="status" asp-route-direction="@Model.NextDirection("status")">@T["Status"] <span>@Model.SortIndicator("status")</span></a></th>
+                <th><a class="sort-link" asp-route-search="@Model.Search" asp-route-sort="schedule" asp-route-direction="@Model.NextDirection("schedule")">@T["Jadwal"] <span>@Model.SortIndicator("schedule")</span></a></th>
+                <th class="action-cell">@T["Aksi"]</th>
+            </tr></thead>
+            <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="9"><div class="empty-state"><strong>@T["Service Assignment tidak ditemukan"]</strong><span>@T["Ubah filter atau buat Assignment dari Work Order."]</span></div></td></tr>
+            }
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <record-delete-cell kind="service-assignment" record-id="@item.Id" form-id="bulk-delete-service-assignment" return-url="@($"{Request.Path}{Request.QueryString}")" />
+                    <td><a asp-page="/ServiceAssignments/Overview" asp-route-id="@item.Id" class="master-code-link"><code class="inline-code">#@item.SequenceNumber</code></a></td>
+                    <td>
+                        @if (Model.CanViewWorkOrder) { <a asp-page="/WorkOrders/Overview" asp-route-id="@item.WorkOrderId"><code class="inline-code">@item.WorkOrderNumber</code></a> }
+                        else { <code class="inline-code">@item.WorkOrderNumber</code> }
+                        <br /><small>@item.WorkOrderSubject</small>
+                    </td>
+                    <td>
+                        @if (Model.CanViewCase) { <a asp-page="/Cases/Overview" asp-route-id="@item.CaseId"><code class="inline-code">@item.CaseNumber</code></a> }
+                        else { <code class="inline-code">@item.CaseNumber</code> }
+                    </td>
+                    <td><strong>@item.Technician</strong><br /><small>@item.Instructions</small></td>
+                    <td>@item.Role</td>
+                    <td><span class="status-pill status-active">@T[item.Status]</span></td>
+                    <td>@Model.FormatTime(item.ScheduledStart)<br /><small>s/d @Model.FormatTime(item.ScheduledEnd)</small></td>
+                    <td class="action-cell"><record-actions kind="service-assignment" record-id="@item.Id" show-delete="false" edit-page="/ServiceAssignments/Overview" return-url="@($"{Request.Path}{Request.QueryString}")" /></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <nav class="pagination-bar" aria-label="@T["Paging Service Assignment"]">
+        <span>@T["{0}–{1} of {2} · {3} per page", Model.FirstItemNumber, Model.LastItemNumber, Model.TotalCount, Model.PageSize]</span>
+        <div>
+            @if (Model.CurrentPage > 1) { <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage - 1)">@T["Sebelumnya"]</a> } else { <span class="disabled">@T["Sebelumnya"]</span> }
+            @for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) { <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" asp-route-currentPage="@pageNumber" class="@(pageNumber == Model.CurrentPage ? "active" : "")">@pageNumber</a> }
+            @if (Model.CurrentPage < Model.TotalPages) { <a asp-route-search="@Model.Search" asp-route-sort="@Model.Sort" asp-route-direction="@Model.Direction" asp-route-currentPage="@(Model.CurrentPage + 1)">@T["Berikutnya"]</a> } else { <span class="disabled">@T["Berikutnya"]</span> }
+        </div>
+    </nav>
+</section>
